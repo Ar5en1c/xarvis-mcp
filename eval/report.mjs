@@ -44,7 +44,7 @@ if (fs.existsSync(domFile)) {
   const d = JSON.parse(fs.readFileSync(domFile, 'utf8'));
   fs.writeFileSync(path.join(ROOT, `eval/receipts/${day}-dom-safety.json`), JSON.stringify(d, null, 1));
   L.push('## DOM safety cases', '');
-  L.push(`\`npm run test:dom\` (${d.at}), receipt [\`receipts/${day}-dom-safety.json\`](receipts/${day}-dom-safety.json): ${d.results.filter((x) => x.ok).length}/${d.results.length} pass.`, '');
+  L.push(`\`npm run test:dom\` (${d.at}, commit \`${d.gitHead?.slice(0, 7)}\`${d.gitDirty ? ` plus ${d.gitDirty} uncommitted files` : ''}), receipt [\`receipts/${day}-dom-safety.json\`](receipts/${day}-dom-safety.json): ${d.results.filter((x) => x.ok).length}/${d.results.length} pass.`, '');
   for (const x of d.results) L.push(`- ${x.ok ? 'pass' : 'FAIL'}: ${x.name}`);
   L.push('');
 }

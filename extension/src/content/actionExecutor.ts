@@ -147,6 +147,15 @@ const OPTION_SEL = '[role=option],[role=menuitem],[role=menuitemradio],[role=men
 function destructiveOptionOpen(): boolean {
   return deepAll(OPTION_SEL).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
 }
+/** Escape to every expanded combobox and to the focused element: closes open lists without committing anything. */
+function closeOpenLists(): void {
+  const targets = new Set<Element>(deepAll('[aria-expanded="true"]'));
+  let f: Element | null = document.activeElement;
+  while (f?.shadowRoot?.activeElement) f = f.shadowRoot.activeElement;
+  if (f && f !== document.body) targets.add(f);
+  for (const t of targets) { key(t, 'keydown', 'Escape'); key(t, 'keyup', 'Escape'); }
+}
+
 /** Any open option or menu item at all: some widgets commit the highlighted one on blur. */
 function optionsOpen(): boolean {
   return deepAll(OPTION_SEL).some(isVisible);
@@ -191,6 +200,16 @@ class Refused extends Error {}
 export async function execute(a: Action, approved: boolean, bind: Binding = {}): Promise<ExecResult> {
   // Ids name elements of one snapshot only. If the page was snapshotted again since, the id may name something else.
   if (bind.gen !== undefined && a.target !== null && bind.gen !== snapshotGen()) return { ok: false, detail: 'the page was snapshotted again since this action was planned; ids changed, not run' };
+  // A list with a destructive option left open (a click on a combobox opens one) would be committed by the focus move
+  // this action makes. Close it with Escape first; if it stays open, do not act. Picking from that very list is a
+  // select on its combobox, which runs through the option guard instead.
+  const tgt = a.target ? elementFor(a.target) : undefined;
+  const pickingFromIt = a.action === 'select' && !!tgt && tgt.getAttribute('aria-expanded') === 'true';
+  if (a.action !== 'done' && a.action !== 'ask_user' && !pickingFromIt && destructiveOptionOpen()) {
+    closeOpenLists();
+    await sleep(60);
+    if (destructiveOptionOpen()) return { ok: false, detail: 'a list with a destructive option is open and did not close; not acting, a focus change could commit it' };
+  }
   let r: ExecResult;
   try { r = await run(a, approved, bind); } catch (e) {
     if (e instanceof NeedsApproval) r = { ok: false, detail: e.message, needsApproval: true, option: e.option };

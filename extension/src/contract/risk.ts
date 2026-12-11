@@ -6,7 +6,8 @@ const PATTERNS: RegExp[] = CONTRACT.safety.destructive_patterns.map((p) => new R
 const KINDS = new Set<string>(CONTRACT.safety.applies_to_kinds);
 export const APPROVAL_ACTIONS = new Set<string>(CONTRACT.safety.approval_actions);
 
-export const normText = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** Lower case, whitespace collapsed, invisible characters (soft hyphen, zero width spaces and joiners, BOM) removed. */
+export const normText = (s: string | null | undefined): string => String(s ?? '').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** True when any of the element's texts matches a destructive pattern. */
 export function isDestructiveText(texts: (string | null | undefined)[]): boolean {

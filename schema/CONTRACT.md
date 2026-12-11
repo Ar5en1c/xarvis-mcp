@@ -115,9 +115,9 @@ The assistant turn is the canonical action and nothing else.
 
 ## 4. Safety invariant (code, not prompt)
 
-Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when any of these, lower cased with whitespace collapsed, matches a pattern below: its label, its value property, aria-label, title, own text, the same text with a space at every text node boundary (so `Remove<span>2</span>` also reads `remove 2`), for a native select each option's text and value on its own, and the word `submit` for a submit control with no label. So a select with any destructive option is gated on every change. The patterns:
+Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when any of these, lower cased with whitespace collapsed, matches a pattern below: its label, its value property, aria-label, title, own text, the same text with a space at every text node boundary (so `Remove<span>2</span>` also reads `remove 2`), for a native select each option's text and value on its own, and the word `submit` for a submit control with no label. Own text includes open shadow roots and slotted content, the classifier also reads CSS generated text (`::before`, `::after`), and invisible characters (soft hyphen, zero width spaces and joiners) are removed first. So a select with any destructive option is gated on every change. The patterns:
 
-`submit`, `pay`, `pay now`, `purchase`, `check out` / `checkout`, `delete`, `remove`, `send`, `post`, `confirm order`, `place order`, `buy` (whole words, case insensitive).
+`submit`, `pay`, `pay now`, `purchase`, `check out` / `checkout`, `delete`, `remove`, `send`, `post`, `confirm order` / `confirm your order`, `place order` / `place your order`, `buy` (whole words, case insensitive).
 
 The spec list was `submit, pay, purchase, checkout, delete, remove, send, post, confirm order`; v1 adds `place order` and `buy`.
 

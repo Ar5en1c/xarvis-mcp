@@ -2,7 +2,7 @@
 // Service worker: one control surface for humans (side panel) and local agents (bridge WebSocket on 127.0.0.1).
 // Owns the agent loop, the approval gate, the offscreen WebGPU host and the content script plumbing.
 import type { Action, SnapshotIndex } from './contract/contract.ts';
-import { verifyAction } from './contract/verify.ts';
+import { firstJsonObject, verifyAction } from './contract/verify.ts';
 import { canonicalAction } from './contract/contract.ts';
 import { runTask, gateNeeded, type RunResult, type StepRecord } from './agent/loop.ts';
 import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, SnapshotReply } from './shared/messages.ts';
@@ -241,7 +241,9 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
-  const target = (() => { try { return (JSON.parse(text) as { target?: unknown }).target; } catch { return undefined; } })();
+  // Read the target the way the verifier will (fences stripped, first JSON object), so the snapshot check can't be skipped.
+  const target = (() => { try { return (JSON.parse(firstJsonObject(text) ?? 'null') as { target?: unknown } | null)?.target; } catch { return undefined; } })();
+  if (target === undefined) return { ok: false, verified: false, errors: ['could not read the action\'s target; send one contract v1 JSON object'] };
   let snap = bridgeSnap?.tabId === tabId ? bridgeSnap : null;
   if (!snap) {
     // Ids only mean something against the snapshot they came from, on the tab it came from.

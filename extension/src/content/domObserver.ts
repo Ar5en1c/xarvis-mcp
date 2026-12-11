@@ -48,21 +48,42 @@ function byIdRef(el: Element, ids: string | null): string {
   return txt(ids.split(/\s+/).map((id) => (root.getElementById?.(id) ?? document.getElementById(id))?.textContent ?? '').join(' '));
 }
 
-/** Visible text of el without the text of nested form controls. */
-function ownText(el: Element): string {
-  const c = el.cloneNode(true) as Element;
-  c.querySelectorAll('input,select,textarea,[role=listbox],script,style').forEach((n) => n.remove());
-  return txt(c.textContent);
+const SKIP_TEXT = new Set(['INPUT', 'SELECT', 'TEXTAREA', 'SCRIPT', 'STYLE', 'TEMPLATE']);
+
+/** CSS generated text (content: "...") of an element's ::before or ::after. */
+function pseudoText(el: Element, which: '::before' | '::after'): string {
+  const c = getComputedStyle(el, which).content;
+  if (!c || c === 'none' || c === 'normal') return '';
+  const m = c.match(/"((?:[^"\\]|\\.)*)"/g);
+  return m ? m.map((q) => q.slice(1, -1)).join('') : '';
 }
 
-/** The same text with a space at every text node boundary, so "Remove<span>2</span>" also reads "Remove 2". */
+/**
+ * The text pieces of el as the page shows them: light DOM text, an open shadow root instead of the light children it
+ * hides, slotted nodes where a slot is, and (when asked) CSS generated text. Nested form controls and listboxes are left
+ * out, as their text is not this element's.
+ */
+function textParts(el: Element, withPseudo: boolean, out: string[] = []): string[] {
+  if (withPseudo) out.push(pseudoText(el, '::before'));
+  const kids: Node[] = el.shadowRoot ? Array.from(el.shadowRoot.childNodes)
+    : el instanceof HTMLSlotElement ? (el.assignedNodes({ flatten: true }).length ? el.assignedNodes({ flatten: true }) : Array.from(el.childNodes))
+    : Array.from(el.childNodes);
+  for (const k of kids) {
+    if (k.nodeType === Node.TEXT_NODE) out.push(k.nodeValue ?? '');
+    else if (k instanceof Element && !SKIP_TEXT.has(k.tagName) && k.getAttribute('role') !== 'listbox') textParts(k, withPseudo, out);
+  }
+  if (withPseudo) out.push(pseudoText(el, '::after'));
+  return out;
+}
+
+/** Visible text of el (open shadow roots included) without the text of nested form controls. */
+function ownText(el: Element): string {
+  return txt(textParts(el, false).join(''));
+}
+
+/** For the classifier: the same text plus CSS generated text, with a space at every boundary ("Remove<span>2</span>" reads "Remove 2"). */
 function spacedText(el: Element): string {
-  const c = el.cloneNode(true) as Element;
-  c.querySelectorAll('input,select,textarea,[role=listbox],script,style').forEach((n) => n.remove());
-  const parts: string[] = [];
-  const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) parts.push(n.nodeValue ?? '');
-  return txt(parts.join(' '));
+  return txt(textParts(el, true).join(' '));
 }
 
 /** The text a select shows for an option: its label attribute, else its text. */

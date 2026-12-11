@@ -157,3 +157,11 @@ test('click and targeted scroll values normalize to "", clipped options map to t
   assert.equal(sel.ok, true); assert.equal(sel.action?.value, 'Enterprise with dedicated support');
   assert.equal(verifyAction('{"thought":"Pick it.","action":"select","target":"e2","value":"Gold","requires_approval":false}', index).ok, false);
 });
+
+test('invisible characters are ignored and "place your order" matches', () => {
+  assert.equal(isDestructiveText(['Del​ete account']), true);
+  assert.equal(isDestructiveText(['Del­ete account']), true);
+  assert.equal(isDestructiveText(['Place your order']), true);
+  assert.equal(isDestructiveText(['Confirm your order']), true);
+  assert.equal(isDestructiveText(['Your order history']), false);
+});

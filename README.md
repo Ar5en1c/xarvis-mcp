@@ -47,7 +47,7 @@ One step of the loop: snapshot the tab, build the prompt, generate one JSON acti
 
 ## Safety
 
-A click, select or check on anything whose label matches submit, pay, purchase, checkout, delete, remove, send, post, confirm order, place order or buy always stops and waits for a person in the side panel. Code enforces this in three places, and none of them is the prompt:
+A click, select or check on anything whose label matches submit, pay, purchase, checkout, delete, remove, send, post, confirm order, place order (with or without "your") or buy always stops and waits for a person in the side panel. Code enforces this in three places, and none of them is the prompt:
 
 1. `verifyAction` forces `requires_approval: true` on a destructive click, select or check. The model can raise the gate but can't lower it.
 2. The service worker only takes an approval from the extension's own side panel page. The MCP bridge can ask but can't approve. Nobody answering counts as a no after 10 minutes.
@@ -94,7 +94,8 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 - Phase B, where the model plans whole tasks, needs a model trained on the contract. The current local model (`youxai-apply-2b`) wasn't, and it fails those tasks. `eval/RESULTS.md` breaks down how.
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
 - Iframes and closed shadow roots aren't snapshotted.
-- The destructive check reads labels. A button labeled "Continue" that actually submits isn't caught.
+- The destructive check reads labels, and the patterns are English only. A button labeled "Continue" that actually submits isn't caught.
+- Xarvis gates what it clicks, not what page code does next. A page script can still submit or delete in response to a harmless looking click.
 - The bridge token sits in your home folder, so any process running as your user can read it. The bridge trusts the local user account.
 
 ## License
