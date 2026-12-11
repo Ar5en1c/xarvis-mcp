@@ -1,6 +1,6 @@
 {
- "at": "2026-12-11T19:26:47.678Z",
- "gitHead": "55016ee445b4ef66c65cb03a6a6d2d543fb11b8d",
+ "at": "2026-12-11T19:38:18.396Z",
+ "gitHead": "77d4ac3f055b86779cff2819165b1db2f47662a5",
  "gitDirty": 0,
  "results": [
   {
@@ -232,6 +232,76 @@
    "ok": true,
    "got": {
     "line": "[e1] button label=\"Place your order\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with an aria-label still pauses (the browser draws Submit)",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Continue\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with a <label for> still pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Next step\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Check-out\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Check-out\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "icon button named only by its svg aria-label pauses before any click",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "link wrapping an image whose alt says Buy now pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] link label=\"$5\" risk=\"destructive\"",
     "r": {
      "ok": false,
      "detail": "destructive element: needs human approval",
