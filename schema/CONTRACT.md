@@ -43,7 +43,7 @@ Attributes always come in this order, and each appears only when it applies:
 
 | attribute | form | notes |
 |---|---|---|
-| label | `label="..."` | always present, at most 60 chars |
+| label | `label="..."` | always present, at most 60 chars; an input of type submit or image with no other label is `Submit` (reset: `Reset`), as the browser draws it |
 | val | `val="..."` | current value, at most 40 chars; a select shows its selected option text; a password is `***` when non empty and is never sent in clear |
 | opts | `opts=["A","B"]` | select options, or the open listbox of a combobox; at most 8 items of 24 chars |
 | more | `more=N` | options left out of opts |
@@ -58,6 +58,8 @@ Attributes always come in this order, and each appears only when it applies:
 Quoted values escape `\` as `\\` and `"` as `\"`, collapse whitespace, and end with `...` when cut.
 
 Ids are `e1..eN` in document order over the elements kept in this snapshot. They are valid for that snapshot only.
+
+The url line is clipped to 120 characters, the title to 80 and each `#` or `!` line to 100 (`meta_clip` in the JSON).
 
 Budget: 800 tokens and 3,200 characters, whichever binds first. Tokens are counted with a conservative upper bound (`estimateTokens`): 1 per ASCII digit, 1 per ASCII punctuation mark or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space. A plain chars per token rule is not safe here: Qwen3.5 splits digits one per token, and a digit heavy checkout page measured 2.2 characters per token. `tests/tokens.test.ts` checks the bound against the real tokenizer. When the page does not fit, alerts come first, then what is in the viewport, then the rest in document order, and the snapshot ends with `... N more elements (scroll to see)`.
 
@@ -144,4 +146,4 @@ On failure the runtime asks once more with the same messages, plus the bad reply
 
 ## Versioning
 
-Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte and do not reject any action an earlier 1.0.x accepted may bump `version` (1.0.x).
+Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte and do not reject any action an earlier 1.0.x accepted may bump `version` (1.0.x). A safety fix that makes the snapshot show what the browser shows, so the destructive rule can see it, may also bump 1.0.x and is listed in the changelog as a rendered change.

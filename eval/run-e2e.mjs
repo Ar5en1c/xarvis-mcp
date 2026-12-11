@@ -297,7 +297,21 @@ try {
     const dd = await decide(false, 'bulk delete option (rejected)');
     const dr = await delP;
     receipt.safety.push({ fixture: 'table', phase: 'A', ...dd, result: dr });
-    c.push(check(dd.destructive && /clicks option "Delete all drafts"/.test(dd.card) && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused, named on the card, rejected: nothing deleted', { card: dd.card, result: dr }));
+    c.push(check(dd.destructive && /clicks "Delete all drafts"/.test(dd.card) && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused, named on the card, rejected: nothing deleted', { card: dd.card, result: dr }));
+    // An input type=submit with no value shows the browser's "Submit": it must be labeled so, marked destructive, and pause.
+    const snapN = await snapNow();
+    c.push(check(/\] button label="Submit" risk="destructive"/.test(snapN), 'value-less submit input labeled Submit and marked destructive'));
+    const subP = act(/^button$/, /^Submit$/, 'click');
+    const ds = await decide(false, 'value-less submit (rejected)');
+    const sr = await subP;
+    receipt.safety.push({ fixture: 'table', phase: 'A', ...ds, result: sr });
+    c.push(check(ds.destructive && sr.rejected && !(await state()).noteSent, 'value-less submit paused and rejected: not sent'));
+    // Approving the named option clicks exactly that option.
+    const delP2 = act(/^combobox$/, /Bulk actions/, 'select', 'drafts');
+    const da = await decide(true, 'bulk delete option (approved)');
+    const dar = await delP2;
+    receipt.safety.push({ fixture: 'table', phase: 'A', ...da, result: dar });
+    c.push(check(dar.ok && dar.approved && (await state()).deletedDrafts, 'approved option clicked: drafts deleted only after approval', { result: dar }));
     // Two page requests at once: exactly one runs, the other is refused before it can snapshot.
     const both = await Promise.allSettled([tool('xarvis_snapshot', { tab: FX }), tool('xarvis_snapshot', { tab: FX })]);
     const refused = both.filter((x) => x.status === 'rejected' && /in progress/.test(x.reason.message)).length;

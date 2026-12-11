@@ -272,6 +272,14 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };
 }
 
+/** Constant time string compare for the pairing proof. */
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
 // ------------------------------------------------------------------ side panel
 chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {});
 
@@ -330,7 +338,7 @@ async function connectBridge(): Promise<void> {
       if (typeof req.challenge === 'string') {
         sock.send(JSON.stringify({ hello: 'xarvis-extension', version: chrome.runtime.getManifest().version, contract: 'xarvis.dom_action.v1', nonce, proof: await hmacHex(token, `xarvis-ext:${req.challenge}`) }));
       } else if (typeof req.proof === 'string') {
-        if (req.proof !== await hmacHex(token, `xarvis-bridge:${nonce}`)) { sock.close(4003, 'bridge failed pairing proof'); return; }
+        if (!sameText(req.proof, await hmacHex(token, `xarvis-bridge:${nonce}`))) { sock.close(4003, 'bridge failed pairing proof'); return; }
         authed = true; bridgeUp = true;
         emit({ type: 'bridge', connected: true });
       }

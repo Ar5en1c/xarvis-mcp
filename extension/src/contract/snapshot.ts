@@ -4,6 +4,7 @@
 import { CONTRACT, SNAPSHOT_MAX_CHARS, SNAPSHOT_MAX_TOKENS, type ElState, type IndexEntry, type Kind, type SnapshotIndex } from './contract.ts';
 
 const A = CONTRACT.snapshot.attributes;
+const CLIP = CONTRACT.snapshot.meta_clip;
 
 export interface ElementDesc {
   kind: Kind;
@@ -95,8 +96,8 @@ export function elementBody(e: ElementDesc): string {
 
 const header = (m: PageMeta): string[] => [
   CONTRACT.snapshot.header,
-  `url: ${clip(m.url, 120)}`,
-  `title: ${clip(m.title, 80)}`,
+  `url: ${clip(m.url, CLIP.url)}`,
+  `title: ${clip(m.title, CLIP.title)}`,
   `scroll: ${Math.max(0, Math.round(m.scrollY))}/${Math.max(0, Math.round(m.scrollHeight))}`,
   CONTRACT.snapshot.separator,
 ];
@@ -109,7 +110,7 @@ const header = (m: PageMeta): string[] => [
 export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNAPSHOT_MAX_CHARS, maxTokens = SNAPSHOT_MAX_TOKENS): SnapshotResult {
   const head = header(meta).join('\n');
   const FOOTER = '\n... 9999 more elements (scroll to see)';
-  const lineOf = (it: SnapItem): string => '\n' + (it.t === 'ctx' ? `${it.prefix} ${clip(it.text, 100)}` : `[e9999] ${elementBody(it.el)}`);
+  const lineOf = (it: SnapItem): string => '\n' + (it.t === 'ctx' ? `${it.prefix} ${clip(it.text, CLIP.context_line)}` : `[e9999] ${elementBody(it.el)}`);
   const cost = items.map((it) => { const l = lineOf(it); return { c: l.length, t: estimateTokens(l) }; });
   const order = items.map((_, i) => i);
   const rank = (i: number): number => {
@@ -135,7 +136,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
   let n = 0, omitted = 0;
   items.forEach((it, i) => {
     if (!keep.has(i)) { if (it.t === 'el') omitted++; return; }
-    if (it.t === 'ctx') { lines.push(`${it.prefix} ${clip(it.text, 100)}`); return; }
+    if (it.t === 'ctx') { lines.push(`${it.prefix} ${clip(it.text, CLIP.context_line)}`); return; }
     const id = `e${++n}`;
     lines.push(`[${id}] ${elementBody(it.el)}`);
     const entry: IndexEntry = { kind: it.el.kind, label: clip(it.el.label || '', LABEL_MAX) };

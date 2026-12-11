@@ -122,6 +122,8 @@ async function fillTyped(el: Element, value: string): Promise<void> {
   } else {
     h.textContent = value; fireInput(el, value);
   }
+  // Blur commits the change on many inputs, but on a widget with an open list it may commit the highlighted option.
+  if (optionsOpen()) return;
   h.blur?.();
   el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 }
@@ -140,9 +142,14 @@ function visibleOptions(el: Element): Element[] {
   return Array.from(document.querySelectorAll('[role=listbox] [role=option]')).filter(isVisible);
 }
 
-/** Any open listbox option on the page that the destructive rule matches (keys could commit it without a click). */
+const OPTION_SEL = '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]';
+/** Any open option or menu item on the page that the destructive rule matches (keys or blur could commit it without a click). */
 function destructiveOptionOpen(): boolean {
-  return Array.from(document.querySelectorAll('[role=option]')).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
+  return Array.from(document.querySelectorAll(OPTION_SEL)).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
+}
+/** Any open option or menu item at all: some widgets commit the highlighted one on blur. */
+function optionsOpen(): boolean {
+  return Array.from(document.querySelectorAll(OPTION_SEL)).some(isVisible);
 }
 
 function matchOption(opts: Element[], want: string): Element | undefined {
@@ -175,6 +182,7 @@ function clickTarget(el: Element): Element {
 class NeedsApproval extends Error {
   constructor(msg: string, readonly option?: string) { super(msg); }
 }
+class Refused extends Error {}
 
 /**
  * Run one action that already passed verifyAction. `approved` is the human's yes from the side panel, bound to
@@ -185,21 +193,28 @@ export async function execute(a: Action, approved: boolean, bind: Binding = {}):
   if (bind.gen !== undefined && a.target !== null && bind.gen !== snapshotGen()) return { ok: false, detail: 'the page was snapshotted again since this action was planned; ids changed, not run' };
   try { return await run(a, approved, bind); } catch (e) {
     if (e instanceof NeedsApproval) return { ok: false, detail: e.message, needsApproval: true, option: e.option };
+    if (e instanceof Refused) return { ok: false, detail: e.message };
     throw e;
   }
 }
 
 async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecResult> {
   const approvedLabel = bind.label;
-  /** Every click this executor dispatches goes through here: a destructive node needs the human, whatever the action is called. */
+  /** The target and the nodes that stand for it (its click target, its labels): what an approval of the target covers. */
+  let self: Element[] = [];
+  /**
+   * Every click this executor dispatches goes through here. A destructive node needs the human, whatever the action is
+   * called. Without approval it pauses and names the node; with approval it clicks only the approved target (or the
+   * nodes that stand for it) or the exact node named on the card, and refuses any other destructive node.
+   */
   const click = (node: Element): void => {
-    if (!approved) {
-      const k = kindOf(node);
-      const kk = !k || k === 'table' ? 'button' : k;
-      if (classifyRisk(kk, riskTexts(node, k ? labelFor(node, k) : (node.textContent ?? '')))) {
-        const option = node.getAttribute('role') === 'option' ? txt(node.textContent) : undefined;
-        throw new NeedsApproval(`destructive ${option !== undefined ? 'option' : 'element'} "${txt(node.textContent).slice(0, 60)}": needs human approval`, option);
-      }
+    const k = kindOf(node);
+    const kk = !k || k === 'table' ? 'button' : k;
+    const text = txt(k ? labelFor(node, k) : node.textContent);
+    if (classifyRisk(kk, riskTexts(node, text))) {
+      const named = bind.option !== undefined && normText(text) === normText(bind.option);
+      if (!approved) throw new NeedsApproval(`destructive ${node.getAttribute('role') === 'option' ? 'option' : 'element'} "${text.slice(0, 60)}": needs human approval`, self.includes(node) ? undefined : text);
+      if (!self.includes(node) && !named) throw new Refused(`would click destructive "${text.slice(0, 60)}", which is not what was approved; not run`);
     }
     pointerClick(node);
   };
@@ -222,6 +237,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   if (!el.isConnected) return { ok: false, detail: `target ${a.target} left the page; take a new snapshot` };
   const kind = kindOf(el);
   if (!kind) return { ok: false, detail: `target ${a.target} is no longer an interactive element` };
+  self = [el, clickTarget(el), ...Array.from((el as HTMLInputElement).labels ?? [])];
 
   // Hard gate, recomputed from the live element: no destructive click without a human approval.
   const liveLabel = labelFor(el, kind);

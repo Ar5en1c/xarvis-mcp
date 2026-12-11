@@ -23,6 +23,8 @@ export function startModelServer({ port = PORTS.model, modelDir = MODEL_DIR, mtp
   const stats = { requests: 0, bytes: 0 };
   const server = http.createServer((req, res) => {
     stats.requests++;
+    // Only loopback names: a page that rebinds its own DNS name to 127.0.0.1 sends its own Host and is refused.
+    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? '')) { res.writeHead(421).end(); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     const file = resolveFile(req.url ?? '', modelDir, mtpFile);
     if (!file || !fs.existsSync(file)) { res.writeHead(404).end(); return; }

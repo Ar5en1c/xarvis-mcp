@@ -10,6 +10,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import crypto from 'node:crypto';
 import WebSocket from 'ws';
+import http from 'node:http';
 // @ts-ignore plain .mjs module
 import { startModelServer, resolveFile } from '../bridge/model-server.mjs';
 
@@ -94,6 +95,12 @@ test('model server: Range reads, 416, allow list, no path escape', async () => {
       assert.equal((await fetch(`${base}/model/..%2Fsecret.txt`)).status, 404);
       assert.equal((await fetch(`${base}/model/config.json`, { method: 'POST' })).status, 405);
       assert.equal(resolveFile('/model/../../etc/passwd', dir, mtp), null);
+      // DNS rebinding: a page on its own name that resolves to 127.0.0.1 sends that Host and is refused.
+      const rebound = await new Promise<number>((res, rej) => {
+        const rq = http.request({ host: '127.0.0.1', port: (server.address() as any).port, path: '/model/config.json', headers: { Host: 'evil.example:17891' } }, (r) => { r.resume(); res(r.statusCode ?? 0); });
+        rq.on('error', rej); rq.end();
+      });
+      assert.equal(rebound, 421);
     } finally { server.close(); }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

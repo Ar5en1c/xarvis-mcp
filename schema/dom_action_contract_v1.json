@@ -2,7 +2,7 @@
   "contract": "xarvis.dom_action.v1",
   "version": "1.0.2",
   "status": "locked",
-  "changelog": ["1.0.2: the verifier normalizes the value of click and of scroll with a target to \"\" (it is ignored, as the actions table says), and a select value equal to an option as clipped in the snapshot is accepted and rewritten to the full option text. Every action 1.0.1 accepted is still accepted; no change to the snapshot, keys or prompt text.", "1.0.1: select and check on destructive targets also need approval (forced by code, no reply is rejected for it); the verifier enforces the schema's 160 character thought limit and the disabled target rule now listed in verifier.steps; history values escape backslash like snapshot values; descriptive text for label sources, ! lines and truncation aligned with the code. No change to the snapshot format, keys or prompt text."],
+  "changelog": ["1.0.2: the verifier normalizes the value of click and of scroll with a target to \"\" (it is ignored, as the actions table says), and a select value equal to an option as clipped in the snapshot is accepted and rewritten to the full option text. Every action 1.0.1 accepted is still accepted. Safety fix, recorded as the one rendered change: an input of type submit or image with no value or other label is labeled Submit (reset: Reset), which is what the browser shows, so the destructive rule sees it; a datalist combobox lists no opts while closed, as the opts rule says; meta_clip documents the existing url, title and context line limits. No change to keys or prompt text.", "1.0.1: select and check on destructive targets also need approval (forced by code, no reply is rejected for it); the verifier enforces the schema's 160 character thought limit and the disabled target rule now listed in verifier.steps; history values escape backslash like snapshot values; descriptive text for label sources, ! lines and truncation aligned with the code. No change to the snapshot format, keys or prompt text."],
   "description": "Shared contract between the Xarvis extension runtime and the youxai-dom-2b model. The extension renders a page as a compact snapshot, the model answers with exactly one JSON action, and code verifies that action before anything runs. CONTRACT.md is the human readable spec; this file is the machine readable one and the runtime imports it directly.",
 
   "snapshot": {
@@ -10,6 +10,7 @@
     "max_tokens": 800,
     "max_chars": 3200,
     "token_estimate": "upper bound used for the budget: 1 per ASCII digit, 1 per ASCII punctuation or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space, summed and rounded up. Qwen3.5 splits digits one per token, so a plain chars per token rule undercounts; tests/tokens.test.ts checks the bound against the real tokenizer.",
+    "meta_clip": { "url": 120, "title": 80, "context_line": 100 },
     "meta_lines": ["url", "title", "scroll"],
     "separator": "---",
     "context_line_prefixes": {
@@ -25,9 +26,9 @@
     },
     "attribute_order": ["label", "val", "opts", "more", "state", "group", "hint", "rows", "cols", "req", "disabled", "risk"],
     "attributes": {
-      "label": { "form": "label=\"<text>\"", "max_chars": 60, "required": true, "source": "first non empty of: aria-labelledby, aria-label, <label for>, wrapping <label>; then for a table its caption or the nearest preceding heading (else Table); for a button or link its own text, value, alt or img alt; for a custom checkbox or radio its own text; then placeholder, title, name" },
+      "label": { "form": "label=\"<text>\"", "max_chars": 60, "required": true, "source": "first non empty of: aria-labelledby, aria-label, <label for>, wrapping <label>; then for a table its caption or the nearest preceding heading (else Table); for a button or link its own text, value, alt or img alt, and for an input of type submit or image with none of these Submit, for type reset Reset (the text the browser draws); for a custom checkbox or radio its own text; then placeholder, title, name" },
       "val": { "form": "val=\"<text>\"", "max_chars": 40, "kinds": ["input", "textarea", "select", "combobox"], "rule": "current value; select shows the selected option text; password inputs are never serialized: val=\"***\" when non empty, val=\"\" when empty" },
-      "opts": { "form": "opts=[\"A\",\"B\"]", "max_items": 8, "max_item_chars": 24, "kinds": ["select", "combobox"], "rule": "option texts in order; for a combobox, the options of its open listbox (none while closed)" },
+      "opts": { "form": "opts=[\"A\",\"B\"]", "max_items": 8, "max_item_chars": 24, "kinds": ["select", "combobox"], "rule": "option texts in order; for a combobox, the options of its open listbox (none while closed, a datalist included)" },
       "more": { "form": "more=<N>", "rule": "count of options left out of opts" },
       "state": { "form": "state=<checked|unchecked|expanded|collapsed>", "kinds": ["checkbox", "radio", "combobox", "button"] },
       "group": { "form": "group=\"<text>\"", "max_chars": 40, "kinds": ["radio", "checkbox"], "rule": "radio name group or fieldset legend" },

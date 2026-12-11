@@ -98,6 +98,9 @@ export function labelFor(el: Element, kind: Kind): string {
   if (kind === 'button' || kind === 'link') {
     const t = ownText(el) || txt((el as HTMLInputElement).value) || txt(el.getAttribute('alt'));
     if (t) return t;
+    // An input button with no value shows the browser's default text; the label must say what the human sees.
+    if (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image')) return 'Submit';
+    if (el instanceof HTMLInputElement && el.type === 'reset') return 'Reset';
     const img = el.querySelector('img[alt]');
     if (img) return txt(img.getAttribute('alt'));
   }
@@ -194,7 +197,7 @@ function describe(el: Element, kind: Kind, ref: number): ElementDesc {
   else if (kind === 'combobox') {
     const lb = listboxOf(el);
     const expanded = el.getAttribute('aria-expanded') === 'true';
-    if (lb instanceof HTMLDataListElement || expanded) { const o = optionTexts(lb, !(lb instanceof HTMLDataListElement)); if (o.length) d.opts = o; }
+    if (expanded) { const o = optionTexts(lb, !(lb instanceof HTMLDataListElement)); if (o.length) d.opts = o; }
   }
   const st = stateOf(el, kind);
   if (st) d.state = st;
