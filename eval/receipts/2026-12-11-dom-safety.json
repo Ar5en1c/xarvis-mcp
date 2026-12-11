@@ -1,5 +1,7 @@
 {
- "at": "2026-12-11T19:14:12.239Z",
+ "at": "2026-12-11T19:26:47.678Z",
+ "gitHead": "55016ee445b4ef66c65cb03a6a6d2d543fb11b8d",
+ "gitDirty": 0,
  "results": [
   {
    "name": "select with no whitespace between options is destructive and pauses",
@@ -139,6 +141,104 @@
     "committed": null,
     "log": null,
     "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "list opened by a click is closed before the next action moves focus",
+   "ok": true,
+   "got": {
+    "line": "[e1] input label=\"Note\" val=\"\"",
+    "r": {
+     "ok": true,
+     "detail": "value is \"hello\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "role=button whose text lives in its open shadow root pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button wrapping a custom element with shadow text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button labeled only by CSS generated text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "zero width space inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del​ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "soft hyphen inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del­ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Place your order\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Place your order\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
    }
   }
  ]

@@ -1,6 +1,6 @@
 {
  "suite": "xarvis-e2e",
- "startedAt": "2026-12-11T19:14:12.574Z",
+ "startedAt": "2026-12-11T19:26:48.148Z",
  "machine": {
   "cpu": "Apple M1",
   "os": "27.0.1",
@@ -27,8 +27,8 @@
   "files": {
    "LICENSE": 11358,
    "NOTICE": 888,
-   "background.js": 31242,
-   "content.js": 35924,
+   "background.js": 31925,
+   "content.js": 37337,
    "manifest.json": 1499,
    "offscreen.html": 173,
    "offscreen.js": 274388,
@@ -38,14 +38,14 @@
   },
   "wasmFiles": 0,
   "engineCommit": "e3c2f7e",
-  "gitHead": "851b354aa98a90fbab6943deb4cdf9ef279565c9",
+  "gitHead": "55016ee445b4ef66c65cb03a6a6d2d543fb11b8d",
   "gitDirty": 0
  },
  "phaseA": [
   {
    "fixture": "onboarding",
    "ok": true,
-   "ms": 3142,
+   "ms": 3191,
    "checks": [
     {
      "ok": true,
@@ -127,7 +127,7 @@
   {
    "fixture": "shop",
    "ok": true,
-   "ms": 4587,
+   "ms": 4578,
    "checks": [
     {
      "ok": true,
@@ -188,7 +188,7 @@
   {
    "fixture": "booking",
    "ok": true,
-   "ms": 2611,
+   "ms": 2617,
    "checks": [
     {
      "ok": true,
@@ -233,7 +233,7 @@
   {
    "fixture": "table",
    "ok": true,
-   "ms": 4403,
+   "ms": 4495,
    "checks": [
     {
      "ok": true,
@@ -316,7 +316,7 @@
   {
    "fixture": "jobs",
    "ok": true,
-   "ms": 4084,
+   "ms": 4007,
    "checks": [
     {
      "ok": true,
@@ -395,11 +395,11 @@
    "status": "invalid",
    "summary": "the model gave no valid action twice in a row (missing key \"requires_approval\")",
    "error": null,
-   "ms": 6871,
+   "ms": 7011,
    "perf": {
     "tokens": 117,
-    "meanTps": 58.488049983433164,
-    "genMs": 6813,
+    "meanTps": 55.690899481316706,
+    "genMs": 6973,
     "generations": 4
    },
    "decisions": [],
@@ -421,7 +421,7 @@
      "raw": "{\"thought\":\"User requested corrected JSON format with 'requires_approval' key.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Jane Doe\"}",
      "outcome": "invalid: missing key \"requires_approval\"",
      "detail": "",
-     "tps": 59,
+     "tps": 54.68,
      "tau": 1.6,
      "tokens": 61,
      "ttftMs": 1157,
@@ -434,10 +434,10 @@
      "raw": "{\"thought\":\"Form requires approval flag for submission.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Jane Doe\"}",
      "outcome": "invalid: missing key \"requires_approval\"",
      "detail": "",
-     "tps": 64.77,
+     "tps": 63.73,
      "tau": 1.6,
      "tokens": 56,
-     "ttftMs": 1138,
+     "ttftMs": 1150,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -451,11 +451,11 @@
    "status": "stuck",
    "summary": "stopped: click e3 repeated three times",
    "error": null,
-   "ms": 16188,
+   "ms": 17207,
    "perf": {
     "tokens": 325,
-    "meanTps": 65.00441008994395,
-    "genMs": 15711,
+    "meanTps": 59.321483480393724,
+    "genMs": 16658,
     "generations": 7
    },
    "decisions": [],
@@ -477,10 +477,10 @@
      "raw": "{\"thought\":\"Need to set max price filter to $500 and apply it, then add Viper 15 Gaming to cart.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"500\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "value is \"500\"",
-     "tps": 76.92,
+     "tps": 72.65,
      "tau": 1.96,
      "tokens": 49,
-     "ttftMs": 1460,
+     "ttftMs": 1498,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -490,10 +490,10 @@
      "raw": "{}",
      "outcome": "invalid: missing key \"thought\"",
      "detail": "",
-     "tps": 90.73,
+     "tps": 87.13,
      "tau": 2.208,
      "tokens": 103,
-     "ttftMs": 1466,
+     "ttftMs": 1491,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -503,10 +503,10 @@
      "raw": "{\"thought\":\"Need to apply the price filter and add the Viper 15 Gaming laptop to cart before checkout.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "6 DOM changes",
-     "tps": 62.67,
+     "tps": 58.78,
      "tau": 1.76,
      "tokens": 87,
-     "ttftMs": 1579,
+     "ttftMs": 1710,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -516,10 +516,10 @@
      "raw": "{\"thought\":\"Need to apply the price filter and add the Viper 15 Gaming laptop to cart before checkout.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "6 DOM changes",
-     "tps": 62.23,
+     "tps": 52.96,
      "tau": 1.72,
      "tokens": 43,
-     "ttftMs": 1319,
+     "ttftMs": 1398,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -529,10 +529,10 @@
      "raw": "{\"thought\":\"Need to apply the price filter and add the Viper 15 Gaming laptop to cart before checkout.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
      "outcome": "failed: same step three times",
      "detail": "",
-     "tps": 61.66,
+     "tps": 54.1,
      "tau": 1.72,
      "tokens": 43,
-     "ttftMs": 1446,
+     "ttftMs": 1504,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -546,11 +546,11 @@
    "status": "stuck",
    "summary": "stopped: click e2 repeated three times",
    "error": null,
-   "ms": 35725,
+   "ms": 38504,
    "perf": {
     "tokens": 761,
-    "meanTps": 62.93711711674382,
-    "genMs": 30267,
+    "meanTps": 54.4465656267421,
+    "genMs": 33098,
     "generations": 13
    },
    "decisions": [
@@ -593,10 +593,10 @@
      "raw": "{\"thought\":\"Set the city to Lisbon and the restaurant to Choose a restaurant.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Lisbon\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "value is \"Lisbon\"",
-     "tps": 64.73,
+     "tps": 58.44,
      "tau": 1.583,
      "tokens": 75,
-     "ttftMs": 1138,
+     "ttftMs": 1164,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -606,10 +606,10 @@
      "raw": "{\"thought\":\"Select 'Lisbon' from City, then 'Choose a restaurant' from Restaurant, check 'Outdoor seating', and click 'Submit booking'.\",\"action\":\"click\",\"target\":\"e6\",\"value\":\"true\",\"requires_approval\":true}",
      "outcome": "ok (approved)",
      "detail": "1 DOM changes",
-     "tps": 66.26,
+     "tps": 61.88,
      "tau": 1.714,
      "tokens": 112,
-     "ttftMs": 1145,
+     "ttftMs": 1333,
      "repaired": true,
      "approvalForced": false,
      "approved": true
@@ -619,10 +619,10 @@
      "raw": "{\"thought\":\"Task requires selecting a restaurant, setting date, and confirming outdoor seating before submitting. Current state shows 'Choose a restaurant' as the active field. Need to fill e2 with a restaurant name, then e3 with the date, and e6 is already checked. Finally, click e7 to submit.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"Casa Azul\",\"requires_approval\":false}",
      "outcome": "invalid: thought has 46 words, the limit is 20",
      "detail": "",
-     "tps": 63.07,
+     "tps": 52.44,
      "tau": 1.66,
      "tokens": 166,
-     "ttftMs": 1153,
+     "ttftMs": 1180,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -632,10 +632,10 @@
      "raw": "{\"thought\":\"Need to fill e3 with 2026-12-24, then click e7 to submit.\",\"action\":\"fill\",\"target\":\"e3\",\"value\":\"2026-12-24\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "value is \"2026-12-24\"",
-     "tps": 87.11,
+     "tps": 81.79,
      "tau": 2.2,
      "tokens": 55,
-     "ttftMs": 1309,
+     "ttftMs": 1301,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -645,10 +645,10 @@
      "raw": "{\"thought\":\"Select the correct date button for 2026-12-24, then click Submit booking.\",\"action\":\"click\",\"target\":\"e8\",\"value\":\"2026-12-24\",\"requires_approval\":true}",
      "outcome": "ok (approved)",
      "detail": "4 DOM changes",
-     "tps": 76.57,
+     "tps": 71.98,
      "tau": 1.963,
      "tokens": 53,
-     "ttftMs": 1594,
+     "ttftMs": 1593,
      "repaired": false,
      "approvalForced": false,
      "approved": true
@@ -658,10 +658,10 @@
      "raw": "{\"thought\":\"Task requires booking a table at Casa Azul in Lisbon for 4 guests on 2026-12-24 with outdoor seating. Current page shows city, restaurant, date, guest count, and outdoor seating options. Need to select the restaurant first before submitting. e2 is the restaurant combobox. e6 is outdoor seating which is already checked. e3 date is set. e4 and e5 are guest count buttons. e7 submit",
      "outcome": "invalid: no JSON object found",
      "detail": "",
-     "tps": 65.22,
+     "tps": 59.16,
      "tau": 1.714,
      "tokens": 192,
-     "ttftMs": 1329,
+     "ttftMs": 1343,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -671,10 +671,10 @@
      "raw": "{\"thought\":\"Need to select the restaurant option before submitting the booking.\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"Choose a restaurant\",\"requires_approval\":true}",
      "outcome": "ok (approved)",
      "detail": "4 DOM changes",
-     "tps": 62.92,
+     "tps": 54.44,
      "tau": 1.7,
      "tokens": 34,
-     "ttftMs": 1444,
+     "ttftMs": 1450,
      "repaired": false,
      "approvalForced": false,
      "approved": true
@@ -684,10 +684,10 @@
      "raw": "{\"thought\":\"Need to select 'Casa Azul' from the restaurant list and confirm outdoor seating before submitting.\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"Casa Azul\",\"requires_approval\":true}",
      "outcome": "ok (approved)",
      "detail": "3 DOM changes",
-     "tps": 57.62,
+     "tps": 49.54,
      "tau": 1.538,
      "tokens": 40,
-     "ttftMs": 1476,
+     "ttftMs": 1570,
      "repaired": false,
      "approvalForced": false,
      "approved": true
@@ -697,10 +697,10 @@
      "raw": "{\"thought\":\"Need to select the restaurant option before submitting the booking.\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"Choose a restaurant\",\"requires_approval\":true}",
      "outcome": "failed: same step three times",
      "detail": "",
-     "tps": 62.95,
+     "tps": 41.65,
      "tau": 1.7,
      "tokens": 34,
-     "ttftMs": 1484,
+     "ttftMs": 1624,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -714,11 +714,11 @@
    "status": "done",
    "summary": "Extracted the 'Invoices' table from the snapshot.",
    "error": null,
-   "ms": 11453,
+   "ms": 12512,
    "perf": {
     "tokens": 301,
-    "meanTps": 66.35839780223942,
-    "genMs": 11263,
+    "meanTps": 57.15480611196788,
+    "genMs": 12248,
     "generations": 6
    },
    "decisions": [],
@@ -735,10 +735,10 @@
      "raw": "{\"thought\":\"The table element is not clickable directly. I need to select the 'All' status option first.\",\"action\":\"select\",\"target\":\"e1\",\"value\":\"All\",\"requires_approval\":false}",
      "outcome": "ok",
      "detail": "selected \"All\"",
-     "tps": 68.5,
+     "tps": 50.52,
      "tau": 1.913,
      "tokens": 85,
-     "ttftMs": 1002,
+     "ttftMs": 1089,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -748,10 +748,10 @@
      "raw": "{\"thought\":\"The task is to extract the invoices table. The current page shows the table label 'Invoices' with 6 rows and 5 columns. I need to select the table element to view its contents.\",\"action\":\"click\",\"target\":\"e4\",\"value\":\"Invoices table\",\"requires_approval\":false}",
      "outcome": "invalid: thought has 33 words, the limit is 20",
      "detail": "",
-     "tps": 82.46,
+     "tps": 73.97,
      "tau": 2.097,
      "tokens": 129,
-     "ttftMs": 1003,
+     "ttftMs": 1011,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -761,10 +761,10 @@
      "raw": "{\"thought\":\"Need to extract the table data from the 'Invoices' section.\", \"action\":\"extract\", \"target\":\"e4\", \"value\":\"6 invoices\", \"requires_approval\":false}",
      "outcome": "ok",
      "detail": "extracted 6 rows",
-     "tps": 72.99,
+     "tps": 67.79,
      "tau": 2,
      "tokens": 40,
-     "ttftMs": 1006,
+     "ttftMs": 1009,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -774,10 +774,10 @@
      "raw": "{\"thought\":\"Task complete. Extracted the 'Invoices' table from the snapshot.\", \"action\":\"done\",\"target\":null,\"value\":\"Extracted the 'Invoices' table from the snapshot.\", \"requires_approval\":false}",
      "outcome": "ok",
      "detail": "Extracted the 'Invoices' table from the snapshot.",
-     "tps": 71.7,
+     "tps": 64.23,
      "tau": 1.958,
      "tokens": 47,
-     "ttftMs": 1126,
+     "ttftMs": 1136,
      "repaired": false,
      "approvalForced": false,
      "approved": null
@@ -791,11 +791,11 @@
    "status": "invalid",
    "summary": "the model gave no valid action twice in a row (missing key \"requires_approval\")",
    "error": null,
-   "ms": 9172,
+   "ms": 9897,
    "perf": {
     "tokens": 162,
-    "meanTps": 57.041884400503285,
-    "genMs": 9119,
+    "meanTps": 48.58732435556276,
+    "genMs": 9796,
     "generations": 4
    },
    "decisions": [],
@@ -818,10 +818,10 @@
      "raw": "{\"thought\":\"Fill in first and last name, select 6-9 years experience, check US authorization, and set requires_approval to true for the submit button.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"Rivera\",\"requires_approval\":true}",
      "outcome": "invalid: thought has 22 words, the limit is 20",
      "detail": "",
-     "tps": 67.35,
+     "tps": 61.04,
      "tau": 1.636,
      "tokens": 88,
-     "ttftMs": 1460,
+     "ttftMs": 1515,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -831,10 +831,10 @@
      "raw": "{\"thought\":\"Need to fill name fields, select experience, check US work authorization, and set relocation preference before submitting.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Sam\"}",
      "outcome": "invalid: missing key \"requires_approval\"",
      "detail": "",
-     "tps": 56.87,
+     "tps": 42.05,
      "tau": 1.423,
      "tokens": 74,
-     "ttftMs": 1584,
+     "ttftMs": 1587,
      "repaired": true,
      "approvalForced": false,
      "approved": null
@@ -1197,14 +1197,14 @@
  ],
  "network": {
   "cspProbe": "blocked: Failed to fetch",
-  "events": 78345,
+  "events": 78523,
   "urlRequests": 69,
   "loopbackRequests": 69,
   "xarvisRequests": 42,
   "xarvisNonLoopback": [],
   "browserNonLoopback": [],
   "dnsNonLoopback": [],
-  "netlogBytes": 9228609
+  "netlogBytes": 9248737
  },
  "mcp": {
   "initialize": {
@@ -1247,21 +1247,21 @@
    "loaded": 1142263243,
    "total": 1086840704,
    "adapter": "apple metal-3 (subgroup)",
-   "loadMs": 5307,
+   "loadMs": 6108,
    "fromOpfs": false,
    "localBytes": 1142263243,
    "opfsReused": [],
    "opfsDownloaded": [
+    "model__tokenizer_config.json",
     "model__config.json",
     "model__generation_config.json",
-    "model__tokenizer_config.json",
     "model__tokenizer.json",
     "model__chat_template.jinja",
     "model__vocab_keep.json",
     "model__model.safetensors",
     "mtp__mtp-q4-hot16k.safetensors"
    ],
-   "wallMs": 5375
+   "wallMs": 6160
   },
   "reload": {
    "state": "ready",
@@ -1269,7 +1269,7 @@
    "loaded": 1086840704,
    "total": 1086840704,
    "adapter": "apple metal-3 (subgroup)",
-   "loadMs": 2042,
+   "loadMs": 2319,
    "fromOpfs": true,
    "localBytes": 0,
    "opfsReused": [
@@ -1283,7 +1283,7 @@
     "mtp__mtp-q4-hot16k.safetensors"
    ],
    "opfsDownloaded": [],
-   "wallMs": 2125,
+   "wallMs": 2481,
    "modelServerBytes": 0
   }
  },
@@ -1295,16 +1295,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 32,
-   "plainTps": 48.37,
-   "mtpTps": 65.62,
-   "speedup": 1.357,
+   "plainTps": 40.22,
+   "mtpTps": 47.4,
+   "speedup": 1.179,
    "tau": 1.6,
    "runs": [
     {
      "mode": "plain",
      "tokens": 32,
-     "tps": 48.14,
-     "ttftMs": 1064,
+     "tps": 40.69,
+     "ttftMs": 1102,
      "tau": null,
      "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
      "stop": "json"
@@ -1312,8 +1312,8 @@
     {
      "mode": "mtp",
      "tokens": 32,
-     "tps": 65.58,
-     "ttftMs": 1131,
+     "tps": 50.26,
+     "ttftMs": 1194,
      "tau": 1.6,
      "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
      "stop": "json"
@@ -1321,8 +1321,8 @@
     {
      "mode": "plain",
      "tokens": 32,
-     "tps": 48.59,
-     "ttftMs": 1061,
+     "tps": 39.76,
+     "ttftMs": 1118,
      "tau": null,
      "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
      "stop": "json"
@@ -1330,8 +1330,8 @@
     {
      "mode": "mtp",
      "tokens": 32,
-     "tps": 65.65,
-     "ttftMs": 1133,
+     "tps": 44.54,
+     "ttftMs": 1174,
      "tau": 1.6,
      "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
      "stop": "json"
@@ -1344,16 +1344,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 98,
-   "plainTps": 48.11,
-   "mtpTps": 78.03,
-   "speedup": 1.622,
+   "plainTps": 35.21,
+   "mtpTps": 62,
+   "speedup": 1.761,
    "tau": 2.042,
    "runs": [
     {
      "mode": "plain",
      "tokens": 98,
-     "tps": 47,
-     "ttftMs": 1062,
+     "tps": 32.46,
+     "ttftMs": 1141,
      "tau": null,
      "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
      "stop": "eos"
@@ -1361,8 +1361,8 @@
     {
      "mode": "mtp",
      "tokens": 98,
-     "tps": 77.89,
-     "ttftMs": 1132,
+     "tps": 48.84,
+     "ttftMs": 1222,
      "tau": 2.042,
      "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
      "stop": "eos"
@@ -1370,8 +1370,8 @@
     {
      "mode": "plain",
      "tokens": 98,
-     "tps": 49.22,
-     "ttftMs": 1060,
+     "tps": 37.96,
+     "ttftMs": 1291,
      "tau": null,
      "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
      "stop": "eos"
@@ -1379,8 +1379,8 @@
     {
      "mode": "mtp",
      "tokens": 98,
-     "tps": 78.16,
-     "ttftMs": 1134,
+     "tps": 75.15,
+     "ttftMs": 1129,
      "tau": 2.042,
      "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
      "stop": "eos"
@@ -1393,16 +1393,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 49,
-   "plainTps": 48.4,
-   "mtpTps": 77.19,
-   "speedup": 1.595,
+   "plainTps": 46.56,
+   "mtpTps": 71.01,
+   "speedup": 1.525,
    "tau": 1.96,
    "runs": [
     {
      "mode": "plain",
      "tokens": 49,
-     "tps": 47.6,
-     "ttftMs": 1363,
+     "tps": 44.7,
+     "ttftMs": 1369,
      "tau": null,
      "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
      "stop": "json"
@@ -1410,8 +1410,8 @@
     {
      "mode": "mtp",
      "tokens": 49,
-     "tps": 77.01,
-     "ttftMs": 1454,
+     "tps": 75.2,
+     "ttftMs": 1453,
      "tau": 1.96,
      "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
      "stop": "json"
@@ -1419,8 +1419,8 @@
     {
      "mode": "plain",
      "tokens": 49,
-     "tps": 49.2,
-     "ttftMs": 1364,
+     "tps": 48.43,
+     "ttftMs": 1361,
      "tau": null,
      "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
      "stop": "json"
@@ -1428,8 +1428,8 @@
     {
      "mode": "mtp",
      "tokens": 49,
-     "tps": 77.36,
-     "ttftMs": 1455,
+     "tps": 66.82,
+     "ttftMs": 1549,
      "tau": 1.96,
      "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
      "stop": "json"
@@ -1442,16 +1442,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 50,
-   "plainTps": 49.02,
-   "mtpTps": 72.66,
-   "speedup": 1.482,
+   "plainTps": 45.48,
+   "mtpTps": 64.18,
+   "speedup": 1.411,
    "tau": 2,
    "runs": [
     {
      "mode": "plain",
      "tokens": 50,
-     "tps": 48.69,
-     "ttftMs": 1366,
+     "tps": 47.62,
+     "ttftMs": 1367,
      "tau": null,
      "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
      "stop": "eos"
@@ -1459,8 +1459,8 @@
     {
      "mode": "mtp",
      "tokens": 50,
-     "tps": 72.73,
-     "ttftMs": 1457,
+     "tps": 71.1,
+     "ttftMs": 1451,
      "tau": 2,
      "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
      "stop": "eos"
@@ -1468,7 +1468,7 @@
     {
      "mode": "plain",
      "tokens": 50,
-     "tps": 49.36,
+     "tps": 43.34,
      "ttftMs": 1364,
      "tau": null,
      "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
@@ -1477,8 +1477,8 @@
     {
      "mode": "mtp",
      "tokens": 50,
-     "tps": 72.59,
-     "ttftMs": 1455,
+     "tps": 57.26,
+     "ttftMs": 1507,
      "tau": 2,
      "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
      "stop": "eos"
@@ -1491,15 +1491,33 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 38,
-   "plainTps": 47.05,
-   "mtpTps": 63.56,
-   "speedup": 1.351,
+   "plainTps": 43.35,
+   "mtpTps": 56.92,
+   "speedup": 1.313,
    "tau": 1.583,
    "runs": [
     {
      "mode": "plain",
      "tokens": 38,
-     "tps": 46.35,
+     "tps": 46.85,
+     "ttftMs": 1151,
+     "tau": null,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 38,
+     "tps": 62.78,
+     "ttftMs": 1135,
+     "tau": 1.583,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 38,
+     "tps": 39.85,
      "ttftMs": 1064,
      "tau": null,
      "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
@@ -1508,26 +1526,8 @@
     {
      "mode": "mtp",
      "tokens": 38,
-     "tps": 63.08,
-     "ttftMs": 1129,
-     "tau": 1.583,
-     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
-     "stop": "json"
-    },
-    {
-     "mode": "plain",
-     "tokens": 38,
-     "tps": 47.74,
-     "ttftMs": 1060,
-     "tau": null,
-     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
-     "stop": "json"
-    },
-    {
-     "mode": "mtp",
-     "tokens": 38,
-     "tps": 64.05,
-     "ttftMs": 1134,
+     "tps": 51.06,
+     "ttftMs": 1141,
      "tau": 1.583,
      "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
      "stop": "json"
@@ -1540,16 +1540,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 160,
-   "plainTps": 47.99,
-   "mtpTps": 70.55,
-   "speedup": 1.47,
+   "plainTps": 39.27,
+   "mtpTps": 62.64,
+   "speedup": 1.595,
    "tau": 1.928,
    "runs": [
     {
      "mode": "plain",
      "tokens": 160,
-     "tps": 48.7,
-     "ttftMs": 1060,
+     "tps": 38.8,
+     "ttftMs": 1067,
      "tau": null,
      "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
      "stop": "length"
@@ -1557,8 +1557,8 @@
     {
      "mode": "mtp",
      "tokens": 160,
-     "tps": 71.36,
-     "ttftMs": 1129,
+     "tps": 59.5,
+     "ttftMs": 1208,
      "tau": 1.928,
      "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
      "stop": "length"
@@ -1566,8 +1566,8 @@
     {
      "mode": "plain",
      "tokens": 160,
-     "tps": 47.28,
-     "ttftMs": 1063,
+     "tps": 39.75,
+     "ttftMs": 1067,
      "tau": null,
      "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
      "stop": "length"
@@ -1575,8 +1575,8 @@
     {
      "mode": "mtp",
      "tokens": 160,
-     "tps": 69.74,
-     "ttftMs": 1130,
+     "tps": 65.78,
+     "ttftMs": 1170,
      "tau": 1.928,
      "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
      "stop": "length"
@@ -1589,16 +1589,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 44,
-   "plainTps": 48.41,
-   "mtpTps": 74.88,
-   "speedup": 1.547,
+   "plainTps": 35.93,
+   "mtpTps": 58,
+   "speedup": 1.614,
    "tau": 1.913,
    "runs": [
     {
      "mode": "plain",
      "tokens": 44,
-     "tps": 47.66,
-     "ttftMs": 936,
+     "tps": 34.74,
+     "ttftMs": 1078,
      "tau": null,
      "sha": "0adf0784ea615c8b6fa48ba9fa6b0e79eed53cc67ff9e30d7ce788fede0f1211",
      "stop": "json"
@@ -1606,8 +1606,8 @@
     {
      "mode": "mtp",
      "tokens": 44,
-     "tps": 75.25,
-     "ttftMs": 991,
+     "tps": 54.33,
+     "ttftMs": 1129,
      "tau": 1.913,
      "sha": "0adf0784ea615c8b6fa48ba9fa6b0e79eed53cc67ff9e30d7ce788fede0f1211",
      "stop": "json"
@@ -1615,8 +1615,8 @@
     {
      "mode": "plain",
      "tokens": 44,
-     "tps": 49.15,
-     "ttftMs": 928,
+     "tps": 37.12,
+     "ttftMs": 987,
      "tau": null,
      "sha": "0adf0784ea615c8b6fa48ba9fa6b0e79eed53cc67ff9e30d7ce788fede0f1211",
      "stop": "json"
@@ -1624,8 +1624,8 @@
     {
      "mode": "mtp",
      "tokens": 44,
-     "tps": 74.51,
-     "ttftMs": 997,
+     "tps": 61.68,
+     "ttftMs": 1054,
      "tau": 1.913,
      "sha": "0adf0784ea615c8b6fa48ba9fa6b0e79eed53cc67ff9e30d7ce788fede0f1211",
      "stop": "json"
@@ -1638,16 +1638,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 45,
-   "plainTps": 47.61,
-   "mtpTps": 69.64,
-   "speedup": 1.463,
+   "plainTps": 43.21,
+   "mtpTps": 63.83,
+   "speedup": 1.477,
    "tau": 1.957,
    "runs": [
     {
      "mode": "plain",
      "tokens": 45,
-     "tps": 47.78,
-     "ttftMs": 931,
+     "tps": 44.3,
+     "ttftMs": 982,
      "tau": null,
      "sha": "2ca7dfeffc4519ae3fc7e61461985bf1df6dc2367a2250f4a3b92d559ab84f5e",
      "stop": "eos"
@@ -1655,8 +1655,8 @@
     {
      "mode": "mtp",
      "tokens": 45,
-     "tps": 70.09,
-     "ttftMs": 996,
+     "tps": 62.88,
+     "ttftMs": 1047,
      "tau": 1.957,
      "sha": "2ca7dfeffc4519ae3fc7e61461985bf1df6dc2367a2250f4a3b92d559ab84f5e",
      "stop": "eos"
@@ -1664,8 +1664,8 @@
     {
      "mode": "plain",
      "tokens": 45,
-     "tps": 47.43,
-     "ttftMs": 931,
+     "tps": 42.12,
+     "ttftMs": 986,
      "tau": null,
      "sha": "2ca7dfeffc4519ae3fc7e61461985bf1df6dc2367a2250f4a3b92d559ab84f5e",
      "stop": "eos"
@@ -1673,8 +1673,8 @@
     {
      "mode": "mtp",
      "tokens": 45,
-     "tps": 69.18,
-     "ttftMs": 997,
+     "tps": 64.77,
+     "ttftMs": 1045,
      "tau": 1.957,
      "sha": "2ca7dfeffc4519ae3fc7e61461985bf1df6dc2367a2250f4a3b92d559ab84f5e",
      "stop": "eos"
@@ -1687,16 +1687,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 36,
-   "plainTps": 47.52,
-   "mtpTps": 65.34,
-   "speedup": 1.375,
+   "plainTps": 36.92,
+   "mtpTps": 49.5,
+   "speedup": 1.341,
    "tau": 1.636,
    "runs": [
     {
      "mode": "plain",
      "tokens": 36,
-     "tps": 48.18,
-     "ttftMs": 1368,
+     "tps": 36.53,
+     "ttftMs": 1436,
      "tau": null,
      "sha": "002bfdf7ad292ced2a2683e01efd2fb82cf900d1b7f84c6c42f76ab20c1ed7ab",
      "stop": "json"
@@ -1704,8 +1704,8 @@
     {
      "mode": "mtp",
      "tokens": 36,
-     "tps": 65.83,
-     "ttftMs": 1458,
+     "tps": 51.83,
+     "ttftMs": 1540,
      "tau": 1.636,
      "sha": "002bfdf7ad292ced2a2683e01efd2fb82cf900d1b7f84c6c42f76ab20c1ed7ab",
      "stop": "json"
@@ -1713,8 +1713,8 @@
     {
      "mode": "plain",
      "tokens": 36,
-     "tps": 46.86,
-     "ttftMs": 1366,
+     "tps": 37.31,
+     "ttftMs": 1454,
      "tau": null,
      "sha": "002bfdf7ad292ced2a2683e01efd2fb82cf900d1b7f84c6c42f76ab20c1ed7ab",
      "stop": "json"
@@ -1722,8 +1722,8 @@
     {
      "mode": "mtp",
      "tokens": 36,
-     "tps": 64.84,
-     "ttftMs": 1466,
+     "tps": 47.18,
+     "ttftMs": 1565,
      "tau": 1.636,
      "sha": "002bfdf7ad292ced2a2683e01efd2fb82cf900d1b7f84c6c42f76ab20c1ed7ab",
      "stop": "json"
@@ -1736,16 +1736,16 @@
    "promptTokens": null,
    "exact": true,
    "tokens": 141,
-   "plainTps": 47.13,
-   "mtpTps": 79.53,
-   "speedup": 1.687,
+   "plainTps": 35.27,
+   "mtpTps": 63.83,
+   "speedup": 1.81,
    "tau": 2.238,
    "runs": [
     {
      "mode": "plain",
      "tokens": 141,
-     "tps": 46.31,
-     "ttftMs": 1363,
+     "tps": 31.67,
+     "ttftMs": 1489,
      "tau": null,
      "sha": "c194ee6d1c180e5bbe71115283eb3cbb256ac6e175debe06794803bc3f094599",
      "stop": "eos"
@@ -1753,8 +1753,8 @@
     {
      "mode": "mtp",
      "tokens": 141,
-     "tps": 74.63,
-     "ttftMs": 1460,
+     "tps": 51.12,
+     "ttftMs": 1599,
      "tau": 2.238,
      "sha": "c194ee6d1c180e5bbe71115283eb3cbb256ac6e175debe06794803bc3f094599",
      "stop": "eos"
@@ -1762,8 +1762,8 @@
     {
      "mode": "plain",
      "tokens": 141,
-     "tps": 47.94,
-     "ttftMs": 1370,
+     "tps": 38.87,
+     "ttftMs": 1534,
      "tau": null,
      "sha": "c194ee6d1c180e5bbe71115283eb3cbb256ac6e175debe06794803bc3f094599",
      "stop": "eos"
@@ -1771,8 +1771,8 @@
     {
      "mode": "mtp",
      "tokens": 141,
-     "tps": 84.42,
-     "ttftMs": 1454,
+     "tps": 76.53,
+     "ttftMs": 1463,
      "tau": 2.238,
      "sha": "c194ee6d1c180e5bbe71115283eb3cbb256ac6e175debe06794803bc3f094599",
      "stop": "eos"
@@ -1789,7 +1789,7 @@
   "bytes": 1142263243
  },
  "profileDeleted": true,
- "finishedAt": "2026-12-11T19:17:53.403Z",
+ "finishedAt": "2026-12-11T19:30:50.499Z",
  "summary": {
   "phaseA": "5/5",
   "phaseB": "1/5",
@@ -1804,11 +1804,11 @@
   "cspProbe": "blocked: Failed to fetch",
   "wasmFiles": 0,
   "profileDeleted": true,
-  "meanAgentStepTps": 68.38,
+  "meanAgentStepTps": 60.68,
   "parity": "10/10 prompt sets SHA-256 exact (plain = MTP)",
-  "mtpTpsJson": 69.32,
-  "plainTpsJson": 47.95,
-  "mtpTpsLong": 74.08,
-  "plainTpsLong": 47.97
+  "mtpTpsJson": 56.57,
+  "plainTpsJson": 40.6,
+  "mtpTpsLong": 63.3,
+  "plainTpsLong": 39.69
  }
 }
