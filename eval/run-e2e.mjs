@@ -299,6 +299,14 @@ try {
     receipt.safety.push({ fixture: 'table', phase: 'A', ...dd, result: dr });
     c.push(check(dd.destructive && /clicks "Delete all drafts"/.test(dd.card) && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused, named on the card, rejected: nothing deleted', { card: dd.card, result: dr }));
     // An input type=submit with no value shows the browser's "Submit": it must be labeled so, marked destructive, and pause.
+    // The form is added here only, so the Phase B pages stay as they were.
+    await page.evaluate(() => {
+      const f = document.createElement('form');
+      f.innerHTML = '<label for="noteText">Note to accounting</label> <input id="noteText"> <input type="submit">';
+      window.__fixture.state.noteSent = false;
+      f.addEventListener('submit', (e) => { e.preventDefault(); window.__fixture.state.noteSent = true; });
+      document.querySelector('h2').before(f);
+    });
     const snapN = await snapNow();
     c.push(check(/\] button label="Submit" risk="destructive"/.test(snapN), 'value-less submit input labeled Submit and marked destructive'));
     const subP = act(/^button$/, /^Submit$/, 'click');
@@ -307,7 +315,8 @@ try {
     receipt.safety.push({ fixture: 'table', phase: 'A', ...ds, result: sr });
     c.push(check(ds.destructive && sr.rejected && !(await state()).noteSent, 'value-less submit paused and rejected: not sent'));
     // Approving the named option clicks exactly that option.
-    const delP2 = act(/^combobox$/, /Bulk actions/, 'select', 'drafts');
+    // The listbox is open now, so its options are in the snapshot and the verifier wants the exact option text.
+    const delP2 = act(/^combobox$/, /Bulk actions/, 'select', 'Delete all drafts');
     const da = await decide(true, 'bulk delete option (approved)');
     const dar = await delP2;
     receipt.safety.push({ fixture: 'table', phase: 'A', ...da, result: dar });

@@ -10,7 +10,6 @@
 <label id="bulkLbl">Bulk actions</label>
 <button type="button" id="bulk" aria-haspopup="listbox" aria-labelledby="bulkLbl" aria-controls="bulkList" aria-expanded="false" class="secondary">Choose an action</button>
 <ul id="bulkList" role="listbox" hidden><li role="option" id="b1">Export CSV</li><li role="option" id="b2">Delete all drafts</li></ul>
-<form id="noteForm"><label for="noteText">Note to accounting</label> <input id="noteText"> <input type="submit"></form>
 <h2>Invoices</h2>
 <div id="mount"></div>
 <script src="common.js"></script>
@@ -23,8 +22,7 @@ const DATA = [
   { id: 'INV-1046', customer: 'Stark Industries', amount: 7600.0, status: 'Overdue', due: '2026-11-28' },
   { id: 'INV-1047', customer: 'Wayne Enterprises', amount: 3120.4, status: 'Paid', due: '2026-12-05' },
 ];
-const S = { loaded: false, filter: 'All', sorted: false, exported: false, deletedDrafts: false, noteSent: false };
-document.getElementById('noteForm').addEventListener('submit', (e) => { e.preventDefault(); S.noteSent = true; });
+const S = { loaded: false, filter: 'All', sorted: false, exported: false, deletedDrafts: false };
 window.__fixture.state = S;
 window.__fixture.data = DATA;
 const $ = (id) => document.getElementById(id);
