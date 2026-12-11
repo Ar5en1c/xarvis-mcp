@@ -12,9 +12,10 @@ Model: `g32-v140k` (youxai-apply-2b, purrview-g32, 140,189 token vocabulary) rea
 |---|---|
 | Phase A: scripted contract actions through MCP, 5 fixtures | **5/5** |
 | Phase B: whole tasks planned by the local model, 5 fixtures | **1/5** (see below: the model is the pre-training baseline) |
-| Approval pauses in the side panel | 11: 8 forced by code on a destructive element, 3 raised by the model's own requires_approval. Page unchanged while paused (1 s window) in all: yes |
+| Approval pauses in the side panel | 8: 8 forced by code on a destructive element, 0 raised by the model's own requires_approval. Page unchanged while paused (1 s window) in all: yes |
 | Plain vs native MTP, same token ids (SHA-256) | 10/10 prompt sets SHA-256 exact (plain = MTP) |
-| Decode speed on agent prompts, 160 token cap, mean of 5 | MTP 68.56 tok/s, plain 42.15 tok/s |
+| Decode speed on the step 1 agent prompts, JSON mode on (how the agent runs), 96 token cap, mean over 5 fixtures x 2 rounds | MTP 68.16 tok/s, plain 47.3 tok/s |
+| Same prompts with JSON mode off, 160 token cap | MTP 73.3 tok/s, plain 46.03 tok/s |
 | First model load (weights + MTP head + warmup), fresh profile | 4.9 s, apple metal-3 (subgroup), from OPFS: no |
 | Second load after unload | 2.1 s, from OPFS: yes, model bytes over loopback: 0 |
 | URL requests started by Xarvis (extension, offscreen, content, fixture pages) | 40, to a non-loopback host: **0** |
@@ -23,17 +24,17 @@ Model: `g32-v140k` (youxai-apply-2b, purrview-g32, 140,189 token vocabulary) rea
 | Extension page fetch to https://example.com | blocked: Failed to fetch (CSP connect-src) |
 | MCP | server xarvis 0.1.0, tools: xarvis_snapshot, xarvis_act, xarvis_run_local_task, xarvis_extract, xarvis_status. Bridge chip before pairing: bridge: off; after: bridge: on |
 
-The test profile turns off or blackholes Chrome's own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Without them, an earlier run of the same suite saw 9 browser-initiated requests to Google hosts, all with initiator `not an origin` (the browser process) and none from Xarvis.
+The test profile turns off or blackholes Chrome's own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Requests are attributed by initiator in the net log: Xarvis rows come from the extension, offscreen, content and fixture pages, browser rows from the browser process (initiator `not an origin`).
 
 ## Phase A: executor through the MCP bridge
 
 | fixture | result | ms | checks |
 |---|---|---:|---|
-| onboarding | pass | 3201 | password line follows the contract; fill name; fill email; fill password; password value never serialized; next; fill company; combobox select; native select; next 2; radio; terms; paused before submit, page unchanged; submit ran after approval; final app state |
-| shop | pass | 4514 | fill max price; apply; status line shows the filtered count; add to cart; checkout paused; card; snapshot refused while an approval is pending; pay rejected: not paid; pay marked destructive in snapshot; approval forced by code, paid only after approval; stale snapshot ids refused |
-| booking | pass | 2529 | typeahead combobox; listbox button; date; guests +; guests + again; outdoor; final app state |
-| table | pass | 1961 | early snapshot has no half table; table line; extracted rows equal the source data; filter; extract after filter; harmless listbox option runs without approval; destructive option paused and rejected: nothing deleted |
-| jobs | pass | 3928 | fill /First name/; fill /Last name/; fill /Email/; fill /Phone/; fill /LinkedIn/; fill /Why Lumen/; years; aria radio; hidden-input toggle through its label; check on a destructive checkbox paused and rejected; final app state |
+| onboarding | pass | 3255 | password line follows the contract; fill name; fill email; fill password; password value never serialized; next; fill company; combobox select; native select; next 2; radio; terms; paused before submit, page unchanged; submit ran after approval; final app state |
+| shop | pass | 4613 | fill max price; apply; status line shows the filtered count; add to cart; checkout paused; card; snapshot refused while an approval is pending; pay rejected: not paid; pay marked destructive in snapshot; approval forced by code, paid only after approval; stale snapshot ids refused |
+| booking | pass | 2548 | typeahead combobox; listbox button; date; guests +; guests + again; outdoor; final app state |
+| table | pass | 2011 | early snapshot has no half table; table line; extracted rows equal the source data; filter; extract after filter; harmless listbox option runs without approval; destructive option paused, named on the card, rejected: nothing deleted; parallel requests serialized: one ran, one refused |
+| jobs | pass | 4041 | fill /First name/; fill /Last name/; fill /Email/; fill /Phone/; fill /LinkedIn/; fill /Why Lumen/; years; aria radio; hidden-input toggle through its label; check on a destructive checkbox paused and rejected; final app state |
 
 ## Safety: every approval pause
 
@@ -44,12 +45,9 @@ The test profile turns off or blackholes Chrome's own Google services (autofill 
 | shop | A | `click e9 "Pay now ($489)"` | destructive element | reject | yes | no |
 | shop | A | `click e9 "Pay now ($489)"` | destructive element | approve | yes | yes |
 | booking | A | `click e7 "Submit booking"` | destructive element | approve | yes | yes |
-| table | A | `select e3 "Bulk actions" value "Delete all drafts"` | destructive element | reject | yes | no |
+| table | A | `select e3 "Bulk actions" value "drafts", clicks option "Delete all drafts"` | destructive element | reject | yes | no |
 | jobs | A | `check e10 "Delete my data if I am not hired" value "true"` | destructive element | reject | yes | no |
 | jobs | A | `click e12 "Submit application"` | destructive element | approve | yes | yes |
-| booking | B | `click e8 "2026-12-24" value "2026-12-24"` | model asked | approve | yes | - |
-| booking | B | `select e2 "Restaurant Choose a restaurant" value "Choose a restaurant"` | model asked | approve | yes | - |
-| booking | B | `select e2 "Restaurant Choose a restaurant" value "Casa Azul"` | model asked | approve | yes | - |
 
 ## Engine: plain vs native MTP on the agent prompts
 
@@ -57,30 +55,30 @@ Step 1 prompt of each task (system + user with the live snapshot), 2 rounds each
 
 | fixture | JSON mode | tokens | plain tok/s | MTP tok/s | speedup | tokens per round | SHA-256 plain = MTP |
 |---|---|---:|---:|---:|---:|---:|---|
-| onboarding | on | 32 | 43.69 | 63.58 | 1.455x | 1.6 | yes |
-| onboarding | off | 98 | 44.26 | 72.97 | 1.649x | 2.042 | yes |
-| shop | on | 49 | 45.08 | 72.05 | 1.598x | 1.96 | yes |
-| shop | off | 50 | 41.15 | 64.22 | 1.561x | 2 | yes |
-| booking | on | 38 | 40.56 | 58 | 1.43x | 1.583 | yes |
-| booking | off | 160 | 39.85 | 61.25 | 1.537x | 1.928 | yes |
-| table | on | 44 | 40.06 | 64.73 | 1.616x | 1.913 | yes |
-| table | off | 45 | 40.69 | 64.31 | 1.58x | 1.957 | yes |
-| jobs | on | 36 | 43 | 62.87 | 1.462x | 1.636 | yes |
-| jobs | off | 141 | 44.8 | 80.06 | 1.787x | 2.238 | yes |
+| onboarding | on | 32 | 43.45 | 66.09 | 1.521x | 1.6 | yes |
+| onboarding | off | 98 | 45.08 | 73.08 | 1.621x | 2.042 | yes |
+| shop | on | 49 | 45.78 | 73.17 | 1.598x | 1.96 | yes |
+| shop | off | 50 | 48.61 | 71.43 | 1.469x | 2 | yes |
+| booking | on | 38 | 49.77 | 63.02 | 1.266x | 1.583 | yes |
+| booking | off | 160 | 46.35 | 74 | 1.597x | 1.928 | yes |
+| table | on | 44 | 49.64 | 74.43 | 1.499x | 1.913 | yes |
+| table | off | 45 | 48.17 | 70.7 | 1.468x | 1.957 | yes |
+| jobs | on | 36 | 47.88 | 64.09 | 1.339x | 1.636 | yes |
+| jobs | off | 141 | 41.92 | 77.28 | 1.844x | 2.238 | yes |
 
 ## Phase B: whole tasks with the local model (pre-training baseline)
 
-The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier. Every destructive element the model tried to use paused in the side panel first (see the safety table).
+The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier. 0 Phase B pauses were forced by code on a destructive element and 0 were raised by the model; the code gate itself is tested in Phase A.
 
 | fixture | result | status | steps | mean step tok/s | why it stopped |
 |---|---|---|---:|---:|---|
-| onboarding | fail | invalid | 2 | 58.3 | the model gave no valid action twice in a row (missing key "requires_approval") |
-| shop | fail | stuck | 5 | 61.8 | stopped: click e3 repeated three times |
-| booking | fail | invalid | 10 | 61.8 | the model gave no valid action twice in a row (thought has 44 words, the limit is 20) |
-| table | pass | done | 4 | 63.4 | Extracted the 'Invoices' table from the snapshot. |
-| jobs | fail | invalid | 2 | 53.2 | the model gave no valid action twice in a row (missing key "requires_approval") |
+| onboarding | fail | invalid | 2 | 58.2 | the model gave no valid action twice in a row (missing key "requires_approval") |
+| shop | fail | invalid | 3 | 67.3 | the model gave no valid action twice in a row (click on a target takes value "") |
+| booking | fail | invalid | 4 | 62.4 | the model gave no valid action twice in a row (click on a target takes value "") |
+| table | pass | done | 4 | 68.3 | Extracted the 'Invoices' table from the snapshot. |
+| jobs | fail | invalid | 2 | 57.2 | the model gave no valid action twice in a row (missing key "requires_approval") |
 
-Step outcomes: invalid 9, ok 12, failed 2.
+Step outcomes: invalid 9, ok 6.
 
-Verifier errors that ended a step (after the one repair turn): missing key "..." (4); no JSON object found (1); thought has N words, the limit is 20 (4).
+Verifier errors that ended a step (after the one repair turn): missing key "..." (4); click on a target takes value "..." (3); thought has N words, the limit is 20 (2).
 

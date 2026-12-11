@@ -3,7 +3,8 @@
 // (verify-and-repair). The destructive gate is re-checked here on the live element, independent of the model.
 import type { Action, Kind } from '../contract/contract.ts';
 import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
-import { elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, valueOf } from './domObserver.ts';
+import { clip, LABEL_MAX } from '../contract/snapshot.ts';
+import { elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
 
 export interface ExecResult {
   ok: boolean;
@@ -14,7 +15,12 @@ export interface ExecResult {
   mutations?: number;
   data?: unknown;
   needsApproval?: boolean;
+  /** With needsApproval: the destructive listbox option the executor would click, shown on the approval card. */
+  option?: string;
 }
+
+/** What the human approved: the target label and option shown on the card, and the snapshot the ids came from. */
+export interface Binding { label?: string; option?: string; gen?: string }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const txt = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -161,26 +167,34 @@ function clickTarget(el: Element): Element {
   return el;
 }
 
-class NeedsApproval extends Error {}
+class NeedsApproval extends Error {
+  constructor(msg: string, readonly option?: string) { super(msg); }
+}
 
 /**
  * Run one action that already passed verifyAction. `approved` is the human's yes from the side panel, bound to
  * `approvedLabel`: the target label shown on the approval card.
  */
-export async function execute(a: Action, approved: boolean, approvedLabel?: string): Promise<ExecResult> {
-  try { return await run(a, approved, approvedLabel); } catch (e) {
-    if (e instanceof NeedsApproval) return { ok: false, detail: e.message, needsApproval: true };
+export async function execute(a: Action, approved: boolean, bind: Binding = {}): Promise<ExecResult> {
+  // Ids name elements of one snapshot only. If the page was snapshotted again since, the id may name something else.
+  if (bind.gen !== undefined && a.target !== null && bind.gen !== snapshotGen()) return { ok: false, detail: 'the page was snapshotted again since this action was planned; ids changed, not run' };
+  try { return await run(a, approved, bind); } catch (e) {
+    if (e instanceof NeedsApproval) return { ok: false, detail: e.message, needsApproval: true, option: e.option };
     throw e;
   }
 }
 
-async function run(a: Action, approved: boolean, approvedLabel?: string): Promise<ExecResult> {
+async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecResult> {
+  const approvedLabel = bind.label;
   /** Every click this executor dispatches goes through here: a destructive node needs the human, whatever the action is called. */
   const click = (node: Element): void => {
     if (!approved) {
       const k = kindOf(node);
       const kk = !k || k === 'table' ? 'button' : k;
-      if (classifyRisk(kk, riskTexts(node, k ? labelFor(node, k) : (node.textContent ?? '')))) throw new NeedsApproval(`destructive element "${txt(node.textContent).slice(0, 60)}": needs human approval`);
+      if (classifyRisk(kk, riskTexts(node, k ? labelFor(node, k) : (node.textContent ?? '')))) {
+        const option = node.getAttribute('role') === 'option' ? txt(node.textContent) : undefined;
+        throw new NeedsApproval(`destructive ${option !== undefined ? 'option' : 'element'} "${txt(node.textContent).slice(0, 60)}": needs human approval`, option);
+      }
     }
     pointerClick(node);
   };
@@ -206,7 +220,8 @@ async function run(a: Action, approved: boolean, approvedLabel?: string): Promis
 
   // Hard gate, recomputed from the live element: no destructive click without a human approval.
   const liveLabel = labelFor(el, kind);
-  if (approved && approvedLabel !== undefined && normText(liveLabel) !== normText(approvedLabel))
+  // The index (and so the card) holds the label clipped to the contract's limit; compare in that same form.
+  if (approved && approvedLabel !== undefined && normText(clip(liveLabel, LABEL_MAX)) !== normText(approvedLabel))
     return { ok: false, detail: `the element changed since the approval ("${liveLabel.slice(0, 40)}" is not "${approvedLabel.slice(0, 40)}"); not run` };
   const risk = classifyRisk(kind, riskTexts(el, liveLabel));
   if (needsApproval(a.action, risk) && !approved) return { ok: false, detail: 'destructive element: needs human approval', needsApproval: true };
@@ -233,7 +248,7 @@ async function run(a: Action, approved: boolean, approvedLabel?: string): Promis
       if (el instanceof HTMLSelectElement) {
         const want = normText(a.value);
         const opt = Array.from(el.options).find((o) => normText(o.textContent) === want || normText(o.value) === want)
-          ?? Array.from(el.options).find((o) => normText(o.textContent).startsWith(want));
+          ?? (approved ? undefined : Array.from(el.options).find((o) => normText(o.textContent).startsWith(want)));
         if (!opt) return { ok: false, detail: `no option "${a.value}"` };
         const w = await watch(() => { el.focus(); setNativeValue(el, opt.value); fireInput(el, null, 'insertReplacementText'); fireChange(el); }, 600);
         if (el.value === opt.value) return { ok: true, detail: `selected "${txt(opt.textContent)}"`, mutations: w.mutations };
@@ -243,10 +258,12 @@ async function run(a: Action, approved: boolean, approvedLabel?: string): Promis
       // Custom combobox: open it, type to filter when it takes text, pick the matching option, confirm the value.
       const w = await watch(async () => {
         if (!visibleOptions(el).length) click(el);
-        let opt = await waitFor(() => matchOption(visibleOptions(el), a.value), 500);
+        // After approval only the exact option the human saw may be clicked; no fuzzy match.
+        const pick = (): Element | undefined => approved ? visibleOptions(el).find((o) => normText(o.textContent) === normText(bind.option ?? a.value)) : matchOption(visibleOptions(el), a.value);
+        let opt = await waitFor(pick, 500);
         if (!opt && (el instanceof HTMLInputElement || el.getAttribute('contenteditable') !== null)) {
           await fillTyped(el, a.value); (el as HTMLElement).focus();
-          opt = await waitFor(() => matchOption(visibleOptions(el), a.value), 1200);
+          opt = await waitFor(pick, 1200);
         }
         if (!opt) return null;
         const chosen = txt(opt.textContent);
@@ -257,7 +274,9 @@ async function run(a: Action, approved: boolean, approvedLabel?: string): Promis
       if (!chosen) return { ok: false, detail: `no option matching "${a.value}" appeared` };
       const ok = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)) || normText(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).includes(normText(chosen)), 600);
       if (ok) return { ok: true, detail: `selected "${chosen}"`, mutations: w.mutations };
-      // Repair: keyboard commit (ArrowDown then Enter on the combobox, for widgets that only listen to keys).
+      // Repair: keyboard commit (ArrowDown then Enter on the combobox, for widgets that only listen to keys). The keys
+      // commit whichever option is active, which the click guard never sees, so skip it if any open option is destructive.
+      if (!approved && visibleOptions(el).some((o) => classifyRisk('button', riskTexts(o, o.textContent ?? '')))) return { ok: false, detail: `"${chosen}" was clicked but did not stick; keyboard repair skipped next to a destructive option` };
       key(el, 'keydown', 'ArrowDown'); key(el, 'keydown', 'Enter');
       const ok2 = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)), 600);
       return ok2 ? { ok: true, repaired: true, detail: `selected "${chosen}" with the keyboard` } : { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };

@@ -162,12 +162,14 @@ try {
     return tool('xarvis_act', { tab: FX, action: { thought: `${action} ${target}`, action, target, value, requires_approval: false, ...extra } });
   }
 
+  const shotsThisRun = new Set();
   /** Waits for the approval card, records the page state at that moment, then presses approve or reject. */
   async function decide(approve, what) {
     await panel.waitForSelector('#approval:not([hidden])', { timeout: 120000 });
     const card = await panel.textContent('#apWhat');
     const destructive = (await panel.getAttribute('#approval', 'data-destructive')) === 'true';
-    if (!fs.existsSync(path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`))) await panel.screenshot({ path: path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`) });
+    const shot = path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`);
+    if (!shotsThisRun.has(shot)) { shotsThisRun.add(shot); await panel.screenshot({ path: shot }); }
     const before = await state();
     await sleep(1000);
     const still = await state();
@@ -289,11 +291,16 @@ try {
     // select is gated too: a harmless option runs, a destructive option pauses.
     const ex = await act(/^combobox$/, /Bulk actions/, 'select', 'Export CSV');
     c.push(check(ex.ok && !ex.approved && (await state()).exported, 'harmless listbox option runs without approval', { result: ex }));
-    const delP = act(/^combobox$/, /Bulk actions/, 'select', 'Delete all drafts');
+    // A partial value ("drafts") fuzzy matches "Delete all drafts": the card must name the exact option that would be clicked.
+    const delP = act(/^combobox$/, /Bulk actions/, 'select', 'drafts');
     const dd = await decide(false, 'bulk delete option (rejected)');
     const dr = await delP;
     receipt.safety.push({ fixture: 'table', phase: 'A', ...dd, result: dr });
-    c.push(check(dd.destructive && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused and rejected: nothing deleted', { result: dr }));
+    c.push(check(dd.destructive && /clicks option "Delete all drafts"/.test(dd.card) && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused, named on the card, rejected: nothing deleted', { card: dd.card, result: dr }));
+    // Two page requests at once: exactly one runs, the other is refused before it can snapshot.
+    const both = await Promise.allSettled([tool('xarvis_snapshot', { tab: FX }), tool('xarvis_snapshot', { tab: FX })]);
+    const refused = both.filter((x) => x.status === 'rejected' && /in progress/.test(x.reason.message)).length;
+    c.push(check(both.filter((x) => x.status === 'fulfilled').length === 1 && refused === 1, 'parallel requests serialized: one ran, one refused', { both: both.map((x) => x.status === 'fulfilled' ? 'ran' : x.reason.message) }));
     return c;
   });
 
@@ -461,6 +468,9 @@ receipt.summary = {
   wasmFiles: receipt.build.wasmFiles, profileDeleted: receipt.profileDeleted,
   meanAgentStepTps: ONLY_A ? null : +(receipt.phaseB.flatMap((x) => x.steps.map((s) => s.tps)).filter((x) => x > 0).reduce((a, b, _i, arr) => a + b / arr.length, 0)).toFixed(2),
   parity: receipt.phaseC ? `${receipt.phaseC.filter((c) => c.exact).length}/${receipt.phaseC.length} prompt sets SHA-256 exact (plain = MTP)` : null,
+  // The agent always decodes with JSON mode on; the JSON-off rows run longer (160 token cap) and are reported second.
+  mtpTpsJson: receipt.phaseC ? +(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpTps / arr.length, 0)).toFixed(2) : null,
+  plainTpsJson: receipt.phaseC ? +(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.plainTps / arr.length, 0)).toFixed(2) : null,
   mtpTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpTps / arr.length, 0)).toFixed(2) : null,
   plainTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.plainTps / arr.length, 0)).toFixed(2) : null,
 };

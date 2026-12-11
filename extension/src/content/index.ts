@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Content script entry: answers the background worker only (chrome.runtime messages; pages cannot reach this).
-import { takeSnapshot } from './domObserver.ts';
+import { snapshotGen, takeSnapshot } from './domObserver.ts';
 import { execute } from './actionExecutor.ts';
 import type { ContentRequest } from '../shared/messages.ts';
 
@@ -15,9 +15,9 @@ if (!window.__xarvisContent) {
       try {
         if (msg.type === 'snapshot') {
           const r = takeSnapshot();
-          reply({ ok: true, text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens });
+          reply({ ok: true, gen: snapshotGen(), text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens });
         } else if (msg.type === 'execute') {
-          reply(await execute(msg.action, msg.approved === true, msg.approvedLabel));
+          reply(await execute(msg.action, msg.approved === true, { label: msg.approvedLabel, option: msg.approvedOption, gen: msg.gen }));
         } else reply({ ok: false, detail: 'unknown request' });
       } catch (e) {
         reply({ ok: false, detail: `content script error: ${(e as Error).message}` });

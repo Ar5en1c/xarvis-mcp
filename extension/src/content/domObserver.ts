@@ -16,7 +16,9 @@ const ANY = `${INTERACTIVE},${CONTEXT}`;
 const BUTTON_INPUTS = new Set(['submit', 'button', 'reset', 'image']);
 
 /** The latest snapshot: id -> element. Ids from an older snapshot are gone. */
-let current: { byId: Map<string, Element>; result: SnapshotResult } | null = null;
+let current: { byId: Map<string, Element>; result: SnapshotResult; gen: string } | null = null;
+/** A fresh token per snapshot: an action carries the token of the snapshot its ids came from. */
+export const snapshotGen = (): string | null => current?.gen ?? null;
 export const elementFor = (id: string): Element | undefined => current?.byId.get(id);
 export const lastSnapshot = (): SnapshotResult | null => current?.result ?? null;
 
@@ -248,7 +250,7 @@ export function takeSnapshot(): SnapshotResult {
   const result = formatSnapshot(meta, items);
   const byId = new Map<string, Element>();
   for (const [id, ref] of Object.entries(result.refs)) byId.set(id, els[ref]);
-  current = { byId, result };
+  current = { byId, result, gen: crypto.randomUUID() };
   return result;
 }
 

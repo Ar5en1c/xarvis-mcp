@@ -16,7 +16,7 @@ function showApproval(): void {
   if (!ev) return;
   $('approval').dataset.destructive = String(ev.destructive);
   $('apSource').textContent = `${ev.destructive ? 'destructive element' : 'the model asked'}${ev.source === 'bridge' ? ', requested by a local agent' : ''}${queue.length > 1 ? `, ${queue.length - 1} more waiting` : ''}`;
-  $('apWhat').textContent = `${ev.action.action} ${ev.action.target ?? ''} "${ev.label}"${ev.action.value ? ` value "${ev.action.value}"` : ''}`;
+  $('apWhat').textContent = `${ev.action.action} ${ev.action.target ?? ''} "${ev.label}"${ev.action.value ? ` value "${ev.action.value}"` : ''}${ev.option ? `, clicks option "${ev.option}"` : ''}`;
   $('apUrl').textContent = ev.url;
 }
 let running = false;

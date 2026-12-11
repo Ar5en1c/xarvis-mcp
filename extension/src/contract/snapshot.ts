@@ -57,6 +57,9 @@ export function estimateTokens(text: string): number {
 }
 
 /** Collapse whitespace, cut to max chars with a trailing ..., escape for a double quoted value. */
+/** Labels kept in the snapshot index (and so on approval cards) are clipped to this many characters. */
+export const LABEL_MAX = 60;
+
 export function clip(s: string, max: number): string {
   let t = s.replace(/\s+/g, ' ').trim();
   if (t.length > max) t = t.slice(0, Math.max(0, max - 3)).trimEnd() + '...';
@@ -135,7 +138,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
     if (it.t === 'ctx') { lines.push(`${it.prefix} ${clip(it.text, 100)}`); return; }
     const id = `e${++n}`;
     lines.push(`[${id}] ${elementBody(it.el)}`);
-    const entry: IndexEntry = { kind: it.el.kind, label: clip(it.el.label || '', 60) };
+    const entry: IndexEntry = { kind: it.el.kind, label: clip(it.el.label || '', LABEL_MAX) };
     if (it.el.opts) entry.opts = it.el.opts.slice();
     if (it.el.risk) entry.risk = it.el.risk;
     if (it.el.disabled) entry.disabled = true;

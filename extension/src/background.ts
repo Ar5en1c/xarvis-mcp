@@ -26,7 +26,8 @@ const APPROVAL_TIMEOUT_MS = 10 * 60_000;
 
 let model: ModelStatus = { state: 'idle' };
 let lastWebTab: number | null = null;
-const indexByTab = new Map<number, SnapshotIndex>();
+/** The latest snapshot per tab: its index, and the content script's token for it (actions carry it back). */
+const indexByTab = new Map<number, { index: SnapshotIndex; gen?: string }>();
 const panels = new Set<chrome.runtime.Port>();
 interface Pending { resolve: (ok: boolean) => void; ev: Extract<AgentEvent, { type: 'approval' }> }
 const pending = new Map<string, Pending>();
@@ -94,14 +95,14 @@ async function snapshot(tabId: number): Promise<SnapshotReply> {
   await waitForLoad(tabId);
   const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot' });
   if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
-  indexByTab.set(tabId, r.index);
+  indexByTab.set(tabId, { index: r.index, gen: r.gen });
   return r;
 }
 
-async function executeOn(tabId: number, action: Action, approved: boolean, approvedLabel?: string) {
+async function executeOn(tabId: number, action: Action, approved: boolean, bind: { label?: string; option?: string; gen?: string } = {}) {
   const url0 = (await chrome.tabs.get(tabId)).url;
   try {
-    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel });
+    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel: bind.label, approvedOption: bind.option, gen: bind.gen });
     return r ?? { ok: false, detail: 'no reply from the page' };
   } catch (e) {
     // A click that navigates tears down the content script before it can answer.
@@ -149,9 +150,9 @@ async function generate(messages: ChatMsg[], o: { structured?: boolean } = {}): 
 }
 
 // ------------------------------------------------------------------ approval gate
-function requestApproval(runId: string, action: Action, label: string, url: string, source: 'panel' | 'bridge', destructive: boolean): Promise<boolean> {
+function requestApproval(runId: string, action: Action, label: string, url: string, source: 'panel' | 'bridge', destructive: boolean, option?: string): Promise<boolean> {
   const approvalId = crypto.randomUUID();
-  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label, url, source, destructive };
+  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label, url, source, destructive, option };
   chrome.action.setBadgeText({ text: '!' }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#d4a017' }).catch(() => {});
   return new Promise<boolean>((resolve) => {
@@ -174,16 +175,28 @@ function decide(approvalId: string, approved: boolean): boolean {
 }
 
 // ------------------------------------------------------------------ tasks
-let acting = false;
-/** Nothing new may touch a page while a run, an agent action or an approval is open: a new snapshot would remap ids under it. */
+/**
+ * One page operation at a time. Nothing new may touch a page while a run, an agent action, a snapshot or an approval
+ * is open: a new snapshot would remap ids under it. The claim is taken synchronously, before any await, so two
+ * requests that arrive together cannot both pass.
+ */
+let busy: string | null = null;
 function assertIdle(): void {
   if (pending.size) throw Error('an approval is pending in the Xarvis side panel; wait for it');
   if (run) throw Error(`a task is running ("${run.task.slice(0, 60)}")`);
-  if (acting) throw Error('another action is in progress');
+  if (busy) throw Error(`another ${busy} is in progress`);
+}
+async function exclusive<T>(what: string, fn: () => Promise<T>): Promise<T> {
+  assertIdle();
+  busy = what;
+  try { return await fn(); } finally { busy = null; }
 }
 
-async function runOnTab(task: string, tabHint: string | undefined, source: 'panel' | 'bridge', maxSteps?: number) {
-  assertIdle();
+function runOnTab(task: string, tabHint: string | undefined, source: 'panel' | 'bridge', maxSteps?: number) {
+  return exclusive('task', () => runOnTabInner(task, tabHint, source, maxSteps));
+}
+
+async function runOnTabInner(task: string, tabHint: string | undefined, source: 'panel' | 'bridge', maxSteps?: number) {
   const s = await settings();
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
@@ -191,13 +204,14 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
   run = { id, stop: false, steps: [], task };
   emit({ type: 'run-start', runId: id, task, tabUrl: tab.url ?? '', source });
   const perf = { tokens: 0, genMs: 0, tpsSum: 0, gens: 0 };
+  let gen: string | undefined; // token of this run's latest snapshot; a snapshot taken by anything else makes actions refuse
   let result: RunResult;
   try {
     result = await runTask(task, {
-      snapshot: async () => { const r = await snapshot(tabId); return { text: r.text, index: r.index }; },
+      snapshot: async () => { const r = await snapshot(tabId); gen = r.gen; return { text: r.text, index: r.index }; },
       generate: async (m, o) => { const g = await generate(m, o); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
-      execute: (a, approved, label) => executeOn(tabId, a, approved, label),
-      requestApproval: async (a, label, destructive) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source, destructive),
+      execute: (a, approved, label, option) => executeOn(tabId, a, approved, { label, option, gen }),
+      requestApproval: async (a, label, destructive, option) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source, destructive, option),
       onStep: (r) => {
         run?.steps.push(r);
         emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail });
@@ -207,17 +221,15 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
   } catch (e) {
     result = { status: 'error', summary: (e as Error).message, steps: run?.steps ?? [], extracted: [] };
   } finally {
-    run = null;
+    if (run?.id === id) run = null;
   }
   emit({ type: 'run-end', runId: id, status: result.status, summary: result.summary });
   return { runId: id, ...result, perf: { tokens: perf.tokens, meanTps: perf.gens ? perf.tpsSum / perf.gens : 0, genMs: Math.round(perf.genMs), generations: perf.gens } };
 }
 
 /** One action from an agent: verified against the tab's latest snapshot, gated, executed. */
-async function actOnTab(raw: unknown, tabHint?: string) {
-  assertIdle();
-  acting = true;
-  try { return await actOnTabInner(raw, tabHint); } finally { acting = false; }
+function actOnTab(raw: unknown, tabHint?: string) {
+  return exclusive('action', () => actOnTabInner(raw, tabHint));
 }
 
 async function actOnTabInner(raw: unknown, tabHint?: string) {
@@ -225,12 +237,14 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   const tabId = tab.id!;
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
   const target = (() => { try { return (JSON.parse(text) as { target?: unknown }).target; } catch { return undefined; } })();
-  let index = indexByTab.get(tabId);
-  if (!index) {
+  let snap = indexByTab.get(tabId);
+  if (!snap) {
     // Ids only mean something against the snapshot they came from. After the page changed, an id could name a different element.
     if (typeof target === 'string') return { ok: false, verified: false, errors: ['the page changed since the last snapshot; call xarvis_snapshot again and use its ids'] };
-    index = (await snapshot(tabId)).index;
+    const r = await snapshot(tabId);
+    snap = { index: r.index, gen: r.gen };
   }
+  const { index, gen } = snap;
   const v = verifyAction(text, index);
   if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
   const a = v.action;
@@ -242,11 +256,12 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
     approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', destructive);
     if (!approved) return rejected;
   }
-  let r = await executeOn(tabId, a, approved, approved ? label : undefined);
+  let r = await executeOn(tabId, a, approved, { label: approved ? label : undefined, gen });
   if (!r.ok && r.needsApproval && !approved) {
-    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', true);
+    const option = r.option;
+    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', true, option);
     if (!approved) { indexByTab.delete(tabId); return rejected; }
-    r = await executeOn(tabId, a, true, label);
+    r = await executeOn(tabId, a, true, { label, option, gen });
   }
   indexByTab.delete(tabId); // the page changed; the next act verifies against a new snapshot
   return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };
@@ -329,7 +344,7 @@ async function connectBridge(): Promise<void> {
         }
         case 'load_model': result = await loadModel(); break;
         case 'unload_model': await unloadModel(); result = model; break;
-        case 'snapshot': { assertIdle(); const t = await targetTab(tab); const r = await snapshot(t.id!); result = { url: t.url, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; break; }
+        case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const r = await snapshot(t.id!); return { url: t.url, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; }); break;
         case 'act': result = await actOnTab(p.action, tab); break;
         case 'extract': result = await actOnTab({ thought: 'Extract the table.', action: 'extract', target: typeof p.target === 'string' ? p.target : null, value: String(p.value ?? ''), requires_approval: false }, tab); break;
         case 'run_task': result = await runOnTab(String(p.task ?? ''), tab, 'bridge', typeof p.maxSteps === 'number' ? p.maxSteps : undefined); break;

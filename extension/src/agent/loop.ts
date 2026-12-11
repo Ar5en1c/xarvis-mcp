@@ -8,16 +8,19 @@ import { needsApproval } from '../contract/risk.ts';
 
 export interface PageSnapshot { text: string; index: SnapshotIndex }
 export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number; tau?: number | null }
-export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }
+export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }
 
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
   /** structured: the repair turn, where the runtime may force the contract's key spans. */
   generate(messages: ChatMsg[], o?: { structured?: boolean }): Promise<GenOut>;
-  /** approvedLabel: the target label the human saw on the approval card (the executor refuses if the element changed). */
-  execute(action: Action, approved: boolean, approvedLabel?: string): Promise<ExecOut>;
-  /** Resolves true only when a human approved in the side panel. */
-  requestApproval(action: Action, label: string, destructive: boolean): Promise<boolean>;
+  /**
+   * approvedLabel and approvedOption: the target label and listbox option the human saw on the approval card. The
+   * executor refuses if the element changed, and after approval clicks only that exact option.
+   */
+  execute(action: Action, approved: boolean, approvedLabel?: string, approvedOption?: string): Promise<ExecOut>;
+  /** Resolves true only when a human approved in the side panel. option: the destructive option the executor found. */
+  requestApproval(action: Action, label: string, destructive: boolean, option?: string): Promise<boolean>;
   onStep?(s: StepRecord): void;
   shouldStop?(): boolean;
 }
@@ -109,10 +112,10 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     let r = await deps.execute(a, approved, approved ? rec.label : undefined);
     // The executor found a destructive node on the way (a combobox option, a label): ask, then run once more.
     if (!r.ok && r.needsApproval && !approved) {
-      approved = await deps.requestApproval(a, rec.label, true);
+      approved = await deps.requestApproval(a, rec.label, true, r.option);
       rec.approved = approved;
       if (!approved) return reject();
-      r = await deps.execute(a, true, rec.label);
+      r = await deps.execute(a, true, rec.label, r.option);
     }
     rec.detail = r.detail;
     rec.repaired = rec.repaired || !!r.repaired;

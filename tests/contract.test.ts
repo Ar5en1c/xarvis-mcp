@@ -146,3 +146,10 @@ test('risk check tolerates non-string values (an <li> has a numeric .value)', ()
   assert.equal(isDestructiveText([0 as unknown as string, 'Delete all drafts']), true);
   assert.equal(isDestructiveText([3 as unknown as string, 'Export CSV']), false);
 });
+
+test('click and targeted scroll take value "" (contract 1.0.2)', () => {
+  const index: SnapshotIndex = { e1: { kind: 'button', label: 'Next' } };
+  assert.equal(verifyAction('{"thought":"Next.","action":"click","target":"e1","value":"2026-12-24","requires_approval":false}', index).ok, false);
+  assert.equal(verifyAction('{"thought":"Next.","action":"click","target":"e1","value":"","requires_approval":false}', index).ok, true);
+  assert.equal(verifyAction('{"thought":"See it.","action":"scroll","target":"e1","value":"down","requires_approval":false}', index).ok, false);
+});

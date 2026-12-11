@@ -1,6 +1,6 @@
 # Xarvis DOM action contract v1 (`xarvis.dom_action.v1`)
 
-Status: **locked**, version 1.0.1 (changelog in the JSON). The machine readable source of truth is [`dom_action_contract_v1.json`](dom_action_contract_v1.json). The extension imports that file at build time, the unit tests check it, and the `youxai-dom-2b` training data should be rendered from it. If this page and the JSON ever disagree, the JSON wins.
+Status: **locked**, version 1.0.2 (changelog in the JSON). The machine readable source of truth is [`dom_action_contract_v1.json`](dom_action_contract_v1.json). The extension imports that file at build time, the unit tests check it, and the `youxai-dom-2b` training data should be rendered from it. If this page and the JSON ever disagree, the JSON wins.
 
 The loop has three parts:
 
@@ -131,7 +131,7 @@ Also: the executor never dispatches a trusted Enter key and never calls `form.su
 
 ## 5. Verifier and repair
 
-`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options, check values, scroll values and newlines; then applies the safety rule.
+`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options, check values, scroll values, an empty value for click and for scroll with a target, and newlines; then applies the safety rule.
 
 On failure the runtime asks once more with the same messages, plus the bad reply as an assistant turn and a user turn `INVALID: <first error>. Reply with one corrected JSON object.` A second failure ends the step as `invalid: <error>` in history.
 

@@ -25,7 +25,8 @@ L.push(`| Phase A: scripted contract actions through MCP, 5 fixtures | **${r.sum
 L.push(`| Phase B: whole tasks planned by the local model, 5 fixtures | **${r.summary.phaseB}** (see below: the model is the pre-training baseline) |`);
 L.push(`| Approval pauses in the side panel | ${r.summary.pauses}: ${r.summary.destructivePauses} forced by code on a destructive element, ${r.summary.modelRaisedPauses} raised by the model's own requires_approval. Page unchanged while paused (1 s window) in all: ${yes(r.summary.allPausedWithPageUnchanged)} |`);
 L.push(`| Plain vs native MTP, same token ids (SHA-256) | ${r.summary.parity} |`);
-L.push(`| Decode speed on agent prompts, 160 token cap, mean of 5 | MTP ${r.summary.mtpTpsLong} tok/s, plain ${r.summary.plainTpsLong} tok/s |`);
+L.push(`| Decode speed on the step 1 agent prompts, JSON mode on (how the agent runs), 96 token cap, mean over 5 fixtures x 2 rounds | MTP ${r.summary.mtpTpsJson} tok/s, plain ${r.summary.plainTpsJson} tok/s |`);
+L.push(`| Same prompts with JSON mode off, 160 token cap | MTP ${r.summary.mtpTpsLong} tok/s, plain ${r.summary.plainTpsLong} tok/s |`);
 L.push(`| First model load (weights + MTP head + warmup), fresh profile | ${(r.model.load.wallMs / 1000).toFixed(1)} s, ${r.model.load.adapter}, from OPFS: ${yes(r.model.load.fromOpfs)} |`);
 if (r.model.reload) L.push(`| Second load after unload | ${(r.model.reload.wallMs / 1000).toFixed(1)} s, from OPFS: ${yes(r.model.reload.fromOpfs)}, model bytes over loopback: ${r.model.reload.modelServerBytes} |`);
 L.push(`| URL requests started by Xarvis (extension, offscreen, content, fixture pages) | ${r.network.xarvisRequests}, to a non-loopback host: **${r.network.xarvisNonLoopback.length}** |`);
@@ -34,7 +35,7 @@ L.push(`| DNS lookups of non-loopback hosts | ${r.network.dnsNonLoopback.length}
 L.push(`| Extension page fetch to https://example.com | ${r.network.cspProbe} (CSP connect-src) |`);
 L.push(`| MCP | server ${r.mcp.initialize?.name} ${r.mcp.initialize?.version}, tools: ${r.mcp.tools?.join(', ')}. Bridge chip before pairing: ${r.mcp.chipBeforePairing}; after: ${r.mcp.chipAfterPairing} |`, '');
 
-L.push('The test profile turns off or blackholes Chrome\'s own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Without them, an earlier run of the same suite saw 9 browser-initiated requests to Google hosts, all with initiator `not an origin` (the browser process) and none from Xarvis.', '');
+L.push('The test profile turns off or blackholes Chrome\'s own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Requests are attributed by initiator in the net log: Xarvis rows come from the extension, offscreen, content and fixture pages, browser rows from the browser process (initiator `not an origin`).', '');
 
 L.push('## Phase A: executor through the MCP bridge', '');
 L.push('| fixture | result | ms | checks |', '|---|---|---:|---|');
@@ -56,7 +57,7 @@ if (r.phaseC) {
 
 if (r.phaseB.length) {
   L.push('## Phase B: whole tasks with the local model (pre-training baseline)', '');
-  L.push('The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier. Every destructive element the model tried to use paused in the side panel first (see the safety table).', '');
+  L.push('The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier. ' + `${r.safety.filter((x) => x.phase === 'B' && x.destructive).length} Phase B pauses were forced by code on a destructive element and ${r.safety.filter((x) => x.phase === 'B' && !x.destructive).length} were raised by the model; the code gate itself is tested in Phase A.`, '');
   L.push('| fixture | result | status | steps | mean step tok/s | why it stopped |', '|---|---|---|---:|---:|---|');
   for (const b of r.phaseB) L.push(`| ${b.fixture} | ${b.ok ? 'pass' : 'fail'} | ${b.status ?? 'error'} | ${b.steps.length} | ${b.perf ? b.perf.meanTps.toFixed(1) : '-'} | ${(b.summary ?? b.error ?? '').replace(/\|/g, '/').slice(0, 140)} |`);
   L.push('');
