@@ -106,7 +106,7 @@
     "history_line": "{n}. {action} {target} \"{value}\" -> {outcome}",
     "history_empty": "(none)",
     "history_max_lines": 8,
-    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>",
+    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>. A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
     "assistant": "the canonical one line JSON action and nothing else"
   },
 

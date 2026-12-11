@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xarvis</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Xarvis</div>
+    <div class="chips">
+      <span id="model" class="chip" data-state="idle" title="Local WebGPU model">model: idle</span>
+      <span id="bridge" class="chip" data-state="off" title="Local agent bridge on 127.0.0.1:17890">bridge: off</span>
+    </div>
+  </header>
+
+  <section class="cloud" title="The extension's content security policy only allows connections to itself and 127.0.0.1. Model, prompts and page snapshots never leave this machine.">
+    <span class="dot" aria-hidden="true"></span><b>0 bytes sent to cloud</b><span class="muted">CSP allows 127.0.0.1 only</span>
+  </section>
+
+  <section id="loadRow" class="row">
+    <button id="load" class="ghost">Load local model</button>
+    <span id="loadInfo" class="muted"></span>
+  </section>
+
+  <section id="approval" class="approval" hidden>
+    <div class="approval-head">Approval needed <span id="apSource" class="muted"></span></div>
+    <div id="apWhat" class="approval-what"></div>
+    <div id="apUrl" class="muted small"></div>
+    <div class="row">
+      <button id="approve" class="danger">Approve and run</button>
+      <button id="reject" class="ghost">Reject</button>
+    </div>
+  </section>
+
+  <form id="taskForm">
+    <label for="task" class="muted small">Task for the current tab</label>
+    <textarea id="task" rows="3" placeholder="fill this form with my details, extract this table, filter under $500"></textarea>
+    <div class="row">
+      <button id="run" type="submit">Run</button>
+      <button id="stop" type="button" class="ghost" disabled>Stop</button>
+      <span id="perf" class="perf"></span>
+    </div>
+  </form>
+
+  <ol id="steps" class="steps"></ol>
+  <div id="result" class="result" hidden></div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

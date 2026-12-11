@@ -12,7 +12,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "useDefineForClassFields": true,
-    "types": ["@webgpu/types", "chrome", "node"]
+    "types": ["@webgpu/types", "chrome", "node", "ws"]
   },
   "include": ["extension/src", "extension/vendor/youxai-webgpu/src", "tests"]
 }

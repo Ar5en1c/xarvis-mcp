@@ -7,7 +7,8 @@ const P = CONTRACT.prompt;
 /** Fill {key} slots. A function replacer, so $ sequences in page text are never read as patterns. */
 const fill = (tpl: string, vals: Record<string, string>): string => tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vals ? vals[k] : m));
 
-export interface HistoryStep { action: Action['action']; target: string | null; value: string; outcome: string }
+/** action is '?' for a step whose model reply failed verification. */
+export interface HistoryStep { action: Action['action'] | '?'; target: string | null; value: string; outcome: string }
 export interface ChatMsg { role: 'system' | 'user' | 'assistant'; content: string }
 
 export function historyText(steps: HistoryStep[]): string {

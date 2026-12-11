@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Xarvis",
+  "version": "0.1.0",
+  "description": "Local browser agent. A WebGPU model in your browser plans page actions. No cloud, no API keys, no screenshots sent anywhere.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArdftkwkK+8GNH0h9EYuTRN/zPX5fNdMLgn5r1E3HKWOPfY8rk4NlmdxsZh+Mv6CaVR5kbinIfvZEXcpXicBTHnyxM8sWY6URQ6M0d79KLDFkpyOKoc4y1LFGjsys00yjJLkk6zDNbABNid7QaAxvpfj9rdiJHWAm3ePB0vB0oV/m+Mo1hkxxcx68v8/Rla98vLoriJhkw8QqH/rQOY5QEAD99mGkleYwlIee8kiUzsimfsOt54dBxOgCGTzyfK/93N/V6Bbr7E44GgPJCujiq0BCE3wVIgP+ZUwI+2wy9ztZAfoHFrXPIDPwjWSQNkYOhv+LTTYlIRTBCG2n9D0zPwIDAQAB",
+  "minimum_chrome_version": "121",
+  "permissions": [
+    "sidePanel",
+    "offscreen",
+    "storage",
+    "scripting",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Xarvis"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  }
+}

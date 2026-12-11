@@ -6,7 +6,9 @@
   "license": "Apache-2.0",
   "author": "Kuldeep Singh",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -22,6 +24,7 @@
   "devDependencies": {
     "@types/chrome": "0.1.27",
     "@types/node": "22.19.1",
+    "@types/ws": "^8.18.1",
     "@webgpu/types": "0.1.72",
     "esbuild": "0.28.2",
     "playwright-core": "1.59.1",

@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: Apache-2.0
+// The agent loop, written against injected dependencies so it runs the same in the extension and in unit tests:
+// snapshot -> prompt -> local model -> verifyAction (one repair turn) -> safety gate -> execute -> history.
+import type { Action, SnapshotIndex } from '../contract/contract.ts';
+import { buildMessages, repairMessages, type ChatMsg, type HistoryStep } from '../contract/prompt.ts';
+import { verifyAction } from '../contract/verify.ts';
+import { needsApproval } from '../contract/risk.ts';
+
+export interface PageSnapshot { text: string; index: SnapshotIndex }
+export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number }
+export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }
+
+export interface AgentDeps {
+  snapshot(): Promise<PageSnapshot>;
+  generate(messages: ChatMsg[]): Promise<GenOut>;
+  execute(action: Action, approved: boolean): Promise<ExecOut>;
+  /** Resolves true only when a human approved in the side panel. */
+  requestApproval(action: Action, label: string): Promise<boolean>;
+  onStep?(s: StepRecord): void;
+  shouldStop?(): boolean;
+}
+
+export interface StepRecord {
+  step: number;
+  raw: string;
+  action: Action | null;
+  label: string;
+  outcome: string;
+  detail: string;
+  tokens: number;
+  tps: number;
+  ttftMs: number;
+  repaired: boolean;
+  approvalForced: boolean;
+  approved: boolean | null;
+  data?: unknown;
+}
+
+export interface RunResult {
+  status: 'done' | 'ask_user' | 'rejected' | 'max_steps' | 'stuck' | 'invalid' | 'stopped' | 'error';
+  summary: string;
+  steps: StepRecord[];
+  extracted: unknown[];
+}
+
+/** Whether this action must wait for a human: the model's flag (it may only raise the gate) or code's own rule. */
+export function gateNeeded(a: Action, index: SnapshotIndex): boolean {
+  const e = a.target ? index[a.target] : undefined;
+  return a.requires_approval || needsApproval(a.action, e?.risk);
+}
+
+export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Promise<RunResult> {
+  const history: HistoryStep[] = [];
+  const steps: StepRecord[] = [];
+  const extracted: unknown[] = [];
+  let lastKey = '', repeats = 0, invalidRun = 0;
+  const end = (status: RunResult['status'], summary: string): RunResult => ({ status, summary, steps, extracted });
+  for (let step = 1; step <= maxSteps; step++) {
+    if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
+    const snap = await deps.snapshot();
+    const msgs = buildMessages(task, step, maxSteps, history, snap.text);
+    let gen = await deps.generate(msgs);
+    let v = verifyAction(gen.text, snap.index);
+    let repaired = false, tokens = gen.tokens;
+    const tps = gen.tps, ttftMs = gen.ttftMs;
+    if (!v.ok) {
+      gen = await deps.generate(repairMessages(msgs, gen.text, v.errors[0]));
+      tokens += gen.tokens;
+      v = verifyAction(gen.text, snap.index);
+      repaired = true;
+    }
+    const rec: StepRecord = { step, raw: gen.text, action: v.action, label: '', outcome: '', detail: '', tokens, tps, ttftMs, repaired, approvalForced: v.approval_forced, approved: null };
+    if (!v.ok || !v.action) {
+      rec.outcome = `invalid: ${v.errors[0]}`;
+      history.push({ action: '?', target: null, value: '', outcome: rec.outcome });
+      steps.push(rec); deps.onStep?.(rec);
+      if (++invalidRun >= 2) return end('invalid', `the model gave no valid action twice in a row (${v.errors[0]})`);
+      continue;
+    }
+    invalidRun = 0;
+    const a = v.action;
+    rec.label = a.target ? snap.index[a.target]?.label ?? '' : '';
+    if (a.action === 'done' || a.action === 'ask_user') {
+      rec.outcome = 'ok'; rec.detail = a.value;
+      steps.push(rec); deps.onStep?.(rec);
+      return end(a.action, a.value);
+    }
+    const key = `${a.action}|${a.target}|${a.value}`;
+    repeats = key === lastKey ? repeats + 1 : 0; lastKey = key;
+    if (repeats >= 2) {
+      rec.outcome = 'failed: same step three times'; steps.push(rec); deps.onStep?.(rec);
+      return end('stuck', `stopped: ${a.action} ${a.target ?? ''} repeated three times`);
+    }
+    let approved = false;
+    if (gateNeeded(a, snap.index)) {
+      approved = await deps.requestApproval(a, rec.label);
+      rec.approved = approved;
+      if (!approved) {
+        rec.outcome = 'rejected by user';
+        history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
+        steps.push(rec); deps.onStep?.(rec);
+        return end('rejected', `the human rejected: ${a.action} "${rec.label}"`);
+      }
+    }
+    const r = await deps.execute(a, approved);
+    rec.detail = r.detail;
+    rec.repaired = rec.repaired || !!r.repaired;
+    rec.outcome = r.ok ? (approved ? 'ok (approved)' : 'ok') : `failed: ${r.detail}`;
+    if (r.data !== undefined) { rec.data = r.data; extracted.push(r.data); }
+    history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
+    steps.push(rec); deps.onStep?.(rec);
+  }
+  return end('max_steps', `reached ${maxSteps} steps`);
+}

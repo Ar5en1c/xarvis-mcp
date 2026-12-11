@@ -107,7 +107,7 @@ PAGE:
 <snapshot>
 ```
 
-History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars, and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. An empty history is `(none)`.
+History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars, and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. A step whose reply failed verification twice is shown as `3. ? - "" -> invalid: <first error>`. An empty history is `(none)`.
 
 The assistant turn is the canonical action and nothing else.
 

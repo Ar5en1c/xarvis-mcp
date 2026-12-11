@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: Apache-2.0
+// Content script, part 2: run one verified action on the live page, then check that it took effect
+// (verify-and-repair). The destructive gate is re-checked here on the live element, independent of the model.
+import type { Action, Kind } from '../contract/contract.ts';
+import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
+import { elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, valueOf } from './domObserver.ts';
+
+export interface ExecResult {
+  ok: boolean;
+  /** How the effect was confirmed, or why it failed. */
+  detail: string;
+  /** The first strategy failed verification and a repair strategy fixed it. */
+  repaired?: boolean;
+  mutations?: number;
+  data?: unknown;
+  needsApproval?: boolean;
+}
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const txt = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+/** Count DOM mutations while fn runs plus a settle window (quiet for 120 ms, at most maxMs). */
+async function watch<T>(fn: () => Promise<T> | T, maxMs = 1500): Promise<{ value: T; mutations: number; urlChanged: boolean }> {
+  let n = 0, last = performance.now();
+  const mo = new MutationObserver((recs) => { n += recs.length; last = performance.now(); });
+  mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const url = location.href;
+  const t0 = performance.now();
+  try {
+    const value = await fn();
+    await sleep(30);
+    while (performance.now() - t0 < maxMs && performance.now() - last < 120) await sleep(30);
+    return { value, mutations: n, urlChanged: location.href !== url };
+  } finally { mo.disconnect(); }
+}
+
+function center(el: Element): { x: number; y: number } {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
+ * The full pointer and mouse sequence a real click produces, at the element's center, then the native
+ * activation (el.click()). Events from a content script have isTrusted false; this reaches handlers on
+ * pointerdown, mousedown, mouseup and click, which covers React, Vue and most custom widgets.
+ */
+export function pointerClick(el: Element): void {
+  const h = el as HTMLElement;
+  h.scrollIntoView?.({ block: 'center', inline: 'center' });
+  const { x, y } = center(el);
+  const base = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window, button: 0 };
+  const pe = (t: string, buttons: number) => el.dispatchEvent(new PointerEvent(t, { ...base, buttons, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  const me = (t: string, buttons: number) => el.dispatchEvent(new MouseEvent(t, { ...base, buttons }));
+  pe('pointerover', 0); pe('pointerenter', 0); me('mouseover', 0);
+  pe('pointerdown', 1); me('mousedown', 1);
+  h.focus?.({ preventScroll: true });
+  pe('pointerup', 0); me('mouseup', 0);
+  h.click?.();
+}
+
+/** Set a value the way a framework's input tracker sees it (native setter, then input and change events). */
+export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string): void {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  const set = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+  if (set) set.call(el, value); else el.value = value;
+}
+
+function fireInput(el: Element, data: string | null, inputType = 'insertText'): void {
+  el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data, inputType }));
+}
+const fireChange = (el: Element) => el.dispatchEvent(new Event('change', { bubbles: true }));
+const key = (el: Element, type: 'keydown' | 'keyup' | 'keypress', k: string) =>
+  el.dispatchEvent(new KeyboardEvent(type, { key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, bubbles: true, cancelable: true, composed: true }));
+
+/** Best effort normalization to the YYYY-MM-DD a date input needs. */
+export function toIsoDate(v: string): string {
+  const s = v.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return s;
+}
+
+/** fill: one shot with the native setter. */
+function fillOnce(el: Element, value: string): void {
+  const h = el as HTMLElement;
+  h.scrollIntoView?.({ block: 'center' });
+  h.focus?.({ preventScroll: true });
+  el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    setNativeValue(el, value);
+    fireInput(el, value);
+    fireChange(el);
+  } else {
+    h.textContent = value;
+    fireInput(el, value);
+  }
+}
+
+/** fill repair: clear, then type key by key (keydown, value, input, keyup), then blur. */
+async function fillTyped(el: Element, value: string): Promise<void> {
+  const h = el as HTMLElement;
+  h.focus?.({ preventScroll: true });
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    setNativeValue(el, ''); fireInput(el, null, 'deleteContentBackward');
+    let cur = '';
+    for (const ch of value) {
+      key(el, 'keydown', ch); key(el, 'keypress', ch);
+      cur += ch; setNativeValue(el, cur); fireInput(el, ch);
+      key(el, 'keyup', ch);
+      await sleep(4);
+    }
+    fireChange(el);
+  } else {
+    h.textContent = value; fireInput(el, value);
+  }
+  h.blur?.();
+  el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
+function currentValue(el: Element, kind: Kind): string { return valueOf(el, kind) ?? ''; }
+function fillOk(el: Element, kind: Kind, want: string): boolean {
+  const got = currentValue(el, kind);
+  return el instanceof HTMLInputElement && el.type === 'date' ? got === toIsoDate(want) : txt(got) === txt(want);
+}
+
+/** Visible options of a combobox's listbox, or of any listbox that is open on the page. */
+function visibleOptions(el: Element): Element[] {
+  const lb = listboxOf(el);
+  const scope: ParentNode = lb && !(lb instanceof HTMLDataListElement) ? lb : document;
+  return Array.from(scope.querySelectorAll('[role=option]')).filter(isVisible);
+}
+
+function matchOption(opts: Element[], want: string): Element | undefined {
+  const w = normText(want);
+  const t = (o: Element) => normText(o.textContent);
+  return opts.find((o) => t(o) === w) ?? opts.find((o) => t(o).startsWith(w)) ?? opts.find((o) => t(o).includes(w));
+}
+
+async function waitFor<T>(fn: () => T | undefined | null | false, ms = 1200): Promise<T | undefined> {
+  const t0 = performance.now();
+  for (;;) {
+    const v = fn();
+    if (v) return v;
+    if (performance.now() - t0 > ms) return undefined;
+    await sleep(40);
+  }
+}
+
+function checkedOf(el: Element): boolean {
+  if (el instanceof HTMLInputElement) return el.checked;
+  return el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-pressed') === 'true';
+}
+
+function clickTarget(el: Element): Element {
+  // A hidden native checkbox or radio is pressed through its visible label.
+  if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio') && !isVisible(el) && el.labels?.[0]) return el.labels[0];
+  return el;
+}
+
+/** Run one action that already passed verifyAction. */
+export async function execute(a: Action, approved: boolean): Promise<ExecResult> {
+  if (a.action === 'ask_user' || a.action === 'done') return { ok: true, detail: 'no page action' };
+  if (a.action === 'scroll' && a.target === null) {
+    const y0 = scrollY;
+    window.scrollBy({ top: (a.value === 'up' ? -1 : 1) * Math.round(innerHeight * 0.8), behavior: 'instant' as ScrollBehavior });
+    await sleep(80);
+    const moved = scrollY !== y0;
+    return { ok: true, detail: moved ? `scrolled to ${Math.round(scrollY)}` : 'already at the edge' };
+  }
+  if (a.action === 'extract' && a.target === null) {
+    const t = Array.from(document.querySelectorAll('table,[role=grid],[role=table]')).find(isVisible);
+    if (!t) return { ok: false, detail: 'no table on the page' };
+    const data = extractTable(t);
+    return { ok: true, detail: `extracted ${data.rows.length} rows`, data };
+  }
+  const el = a.target ? elementFor(a.target) : undefined;
+  if (!el) return { ok: false, detail: `target ${a.target} is not in the latest snapshot` };
+  if (!el.isConnected) return { ok: false, detail: `target ${a.target} left the page; take a new snapshot` };
+  const kind = kindOf(el);
+  if (!kind) return { ok: false, detail: `target ${a.target} is no longer an interactive element` };
+
+  // Hard gate, recomputed from the live element: no destructive click without a human approval.
+  const risk = classifyRisk(kind, riskTexts(el, labelFor(el, kind)));
+  if (needsApproval(a.action, risk) && !approved) return { ok: false, detail: 'destructive element: needs human approval', needsApproval: true };
+
+  switch (a.action) {
+    case 'scroll': {
+      (el as HTMLElement).scrollIntoView({ block: 'center' });
+      await sleep(80);
+      return { ok: true, detail: 'scrolled into view' };
+    }
+    case 'extract': {
+      const data = extractTable(el);
+      return { ok: true, detail: `extracted ${data.rows.length} rows`, data };
+    }
+    case 'fill': {
+      const value = el instanceof HTMLInputElement && el.type === 'date' ? toIsoDate(a.value) : a.value;
+      const w = await watch(() => fillOnce(el, value), 600);
+      if (fillOk(el, kind, value)) return { ok: true, detail: `value is "${txt(currentValue(el, kind)).slice(0, 40)}"`, mutations: w.mutations };
+      const w2 = await watch(() => fillTyped(el, value), 900);
+      if (fillOk(el, kind, value)) return { ok: true, repaired: true, detail: 'typed key by key after the setter did not stick', mutations: w2.mutations };
+      return { ok: false, detail: `value is "${txt(currentValue(el, kind)).slice(0, 40)}" after fill and typed repair` };
+    }
+    case 'select': {
+      if (el instanceof HTMLSelectElement) {
+        const want = normText(a.value);
+        const opt = Array.from(el.options).find((o) => normText(o.textContent) === want || normText(o.value) === want)
+          ?? Array.from(el.options).find((o) => normText(o.textContent).startsWith(want));
+        if (!opt) return { ok: false, detail: `no option "${a.value}"` };
+        const w = await watch(() => { el.focus(); setNativeValue(el, opt.value); fireInput(el, null, 'insertReplacementText'); fireChange(el); }, 600);
+        if (el.value === opt.value) return { ok: true, detail: `selected "${txt(opt.textContent)}"`, mutations: w.mutations };
+        opt.selected = true; fireChange(el);
+        return el.value === opt.value ? { ok: true, repaired: true, detail: `selected "${txt(opt.textContent)}" via option.selected` } : { ok: false, detail: 'select value did not change' };
+      }
+      // Custom combobox: open it, type to filter when it takes text, pick the matching option, confirm the value.
+      const w = await watch(async () => {
+        if (!visibleOptions(el).length) pointerClick(el);
+        let opt = await waitFor(() => matchOption(visibleOptions(el), a.value), 500);
+        if (!opt && (el instanceof HTMLInputElement || el.getAttribute('contenteditable') !== null)) {
+          await fillTyped(el, a.value); (el as HTMLElement).focus();
+          opt = await waitFor(() => matchOption(visibleOptions(el), a.value), 1200);
+        }
+        if (!opt) return null;
+        const chosen = txt(opt.textContent);
+        pointerClick(opt);
+        return chosen;
+      }, 1500);
+      const chosen = w.value;
+      if (!chosen) return { ok: false, detail: `no option matching "${a.value}" appeared` };
+      const ok = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)) || normText(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).includes(normText(chosen)), 600);
+      if (ok) return { ok: true, detail: `selected "${chosen}"`, mutations: w.mutations };
+      // Repair: keyboard commit (ArrowDown then Enter on the combobox, for widgets that only listen to keys).
+      key(el, 'keydown', 'ArrowDown'); key(el, 'keydown', 'Enter');
+      const ok2 = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)), 600);
+      return ok2 ? { ok: true, repaired: true, detail: `selected "${chosen}" with the keyboard` } : { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };
+    }
+    case 'check': {
+      const want = a.value === 'true';
+      if (checkedOf(el) === want) return { ok: true, detail: `already ${want ? 'checked' : 'unchecked'}` };
+      const w = await watch(() => pointerClick(clickTarget(el)), 600);
+      if (checkedOf(el) === want) return { ok: true, detail: want ? 'checked' : 'unchecked', mutations: w.mutations };
+      // Repair: press through the label, then the keyboard.
+      const lab = (el as HTMLInputElement).labels?.[0];
+      if (lab) { pointerClick(lab); await sleep(120); if (checkedOf(el) === want) return { ok: true, repaired: true, detail: 'checked through its label' }; }
+      key(el, 'keydown', ' '); key(el, 'keyup', ' ');
+      await sleep(120);
+      return checkedOf(el) === want ? { ok: true, repaired: true, detail: 'checked with the space key' } : { ok: false, detail: 'checked state did not change' };
+    }
+    case 'click': {
+      const target = clickTarget(el);
+      const before = { checked: checkedOf(el), expanded: el.getAttribute('aria-expanded'), focus: document.activeElement };
+      const w = await watch(() => pointerClick(target), 1500);
+      const changed = (w2: { mutations: number; urlChanged: boolean }) => w2.mutations > 0 || w2.urlChanged || checkedOf(el) !== before.checked || el.getAttribute('aria-expanded') !== before.expanded;
+      if (changed(w)) return { ok: true, detail: w.urlChanged ? 'navigated' : `${w.mutations} DOM changes`, mutations: w.mutations };
+      // Repair: the handler may sit on an inner element (hit test at the center), or listen to keys only.
+      const { x, y } = center(target);
+      const hit = document.elementFromPoint(x, y);
+      if (hit && hit !== target && target.contains(hit)) {
+        const w2 = await watch(() => pointerClick(hit), 1200);
+        if (changed(w2)) return { ok: true, repaired: true, detail: `clicked inner <${hit.tagName.toLowerCase()}>`, mutations: w2.mutations };
+      }
+      const w3 = await watch(() => { key(target, 'keydown', 'Enter'); key(target, 'keyup', 'Enter'); }, 800);
+      if (changed(w3)) return { ok: true, repaired: true, detail: 'activated with the Enter key', mutations: w3.mutations };
+      return { ok: true, detail: 'clicked, no visible change', mutations: 0 };
+    }
+  }
+  return { ok: false, detail: `unsupported action ${a.action}` };
+}
+
+/** Options a combobox would offer right now (for the bridge). */
+export function comboboxOptions(id: string): string[] {
+  const el = elementFor(id);
+  return el ? optionTexts(listboxOf(el), true) : [];
+}
