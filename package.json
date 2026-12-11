@@ -1,0 +1,30 @@
+{
+  "name": "xarvis-browser-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Xarvis: a zero-cloud in-browser DOM action extension and local agent bridge. Local WebGPU model, no WASM, no API keys, no screenshots sent anywhere.",
+  "license": "Apache-2.0",
+  "author": "Kuldeep Singh",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test 'tests/*.test.ts'",
+    "serve:model": "node bridge/model-server.mjs",
+    "bridge": "node bridge/mcp-server.mjs",
+    "e2e": "node eval/run-e2e.mjs",
+    "preflight": "node scripts/preflight-files.mjs"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.1.27",
+    "@types/node": "22.19.1",
+    "@webgpu/types": "0.1.72",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.59.1",
+    "typescript": "7.0.2"
+  }
+}

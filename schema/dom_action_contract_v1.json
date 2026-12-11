@@ -1,0 +1,149 @@
+{
+  "contract": "xarvis.dom_action.v1",
+  "version": "1.0.0",
+  "status": "locked",
+  "description": "Shared contract between the Xarvis extension runtime and the youxai-dom-2b model. The extension renders a page as a compact snapshot, the model answers with exactly one JSON action, and code verifies that action before anything runs. CONTRACT.md is the human readable spec; this file is the machine readable one and the runtime imports it directly.",
+
+  "snapshot": {
+    "header": "XARVIS/SNAPSHOT v1",
+    "max_tokens": 800,
+    "max_chars": 3200,
+    "token_estimate": "upper bound used for the budget: 1 per ASCII digit, 1 per ASCII punctuation or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space, summed and rounded up. Qwen3.5 splits digits one per token, so a plain chars per token rule undercounts; tests/tokens.test.ts checks the bound against the real tokenizer.",
+    "meta_lines": ["url", "title", "scroll"],
+    "separator": "---",
+    "context_line_prefixes": {
+      "#": "heading (h1 to h3, legend, dialog title)",
+      "!": "alert, validation error or status message (role=alert, role=status, aria-invalid hint)"
+    },
+    "element_line": "[e<N>] <kind>[<qualifier>] <attributes>",
+    "id_pattern": "^e[1-9][0-9]{0,3}$",
+    "id_rules": "Ids are assigned 1..N in document order of the elements that made the snapshot. They are valid only for the snapshot they came from; the runtime keeps the id to element map of the latest snapshot only.",
+    "kinds": ["input", "textarea", "select", "combobox", "checkbox", "radio", "button", "link", "table"],
+    "qualifiers": {
+      "input": "[type=<type>] when the type is not text, e.g. input[type=email], input[type=date], input[type=password]. Inputs of type submit, button, reset and image are kind button."
+    },
+    "attribute_order": ["label", "val", "opts", "more", "state", "group", "hint", "rows", "cols", "req", "disabled", "risk"],
+    "attributes": {
+      "label": { "form": "label=\"<text>\"", "max_chars": 60, "required": true, "source": "aria-labelledby, aria-label, <label for>, wrapping <label>, fieldset legend + text, placeholder, title, text content, value, name (first non empty)" },
+      "val": { "form": "val=\"<text>\"", "max_chars": 40, "kinds": ["input", "textarea", "select", "combobox"], "rule": "current value; select shows the selected option text; password inputs are never serialized: val=\"***\" when non empty, val=\"\" when empty" },
+      "opts": { "form": "opts=[\"A\",\"B\"]", "max_items": 8, "max_item_chars": 24, "kinds": ["select", "combobox"], "rule": "option texts in order; for a combobox, the options of its open listbox (none while closed)" },
+      "more": { "form": "more=<N>", "rule": "count of options left out of opts" },
+      "state": { "form": "state=<checked|unchecked|expanded|collapsed>", "kinds": ["checkbox", "radio", "combobox", "button"] },
+      "group": { "form": "group=\"<text>\"", "max_chars": 40, "kinds": ["radio", "checkbox"], "rule": "radio name group or fieldset legend" },
+      "hint": { "form": "hint=\"<text>\"", "max_chars": 30, "rule": "placeholder or input format (e.g. YYYY-MM-DD) when it differs from label" },
+      "rows": { "form": "rows=<N>", "kinds": ["table"] },
+      "cols": { "form": "cols=<N>", "kinds": ["table"] },
+      "req": { "form": "req", "rule": "bare flag: required or aria-required" },
+      "disabled": { "form": "disabled", "rule": "bare flag: disabled or aria-disabled" },
+      "risk": { "form": "risk=\"destructive\"", "rule": "set by code from safety.destructive_patterns; the only risk value in v1" }
+    },
+    "escaping": "Inside quoted values, backslash becomes \\\\ and double quote becomes \\\". Newlines and runs of whitespace collapse to one space. Values longer than their limit are cut and end with ...",
+    "truncation": "The budget is max_tokens by token_estimate and max_chars, whichever binds first. When it is reached, elements inside the viewport come first, then the rest in document order; the snapshot then ends with the line: ... <N> more elements (scroll to see)",
+    "example": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:17892/onboarding.html\ntitle: Acme Cloud signup\nscroll: 0/1480\n---\n# Create your workspace\n! Work email is required\n[e1] input[type=email] label=\"Work Email\" val=\"\" req\n[e2] select label=\"Country\" val=\"Choose...\" opts=[\"Choose...\",\"US\",\"CA\",\"UK\"]\n[e3] combobox label=\"Team size\" val=\"\" state=collapsed\n[e4] checkbox label=\"I agree to the Terms\" state=unchecked req\n[e5] button label=\"Submit Application\" risk=\"destructive\""
+  },
+
+  "action": {
+    "json_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "xarvis.dom_action.v1.action",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thought", "action", "target", "value", "requires_approval"],
+      "properties": {
+        "thought": { "type": "string", "maxLength": 160, "description": "At most 20 words, one short sentence." },
+        "action": { "enum": ["click", "fill", "select", "check", "scroll", "extract", "ask_user", "done"] },
+        "target": { "oneOf": [{ "type": "string", "pattern": "^e[1-9][0-9]{0,3}$" }, { "type": "null" }] },
+        "value": { "type": "string", "maxLength": 500 },
+        "requires_approval": { "type": "boolean" }
+      }
+    },
+    "key_order": ["thought", "action", "target", "value", "requires_approval"],
+    "canonical_form": "One line of compact JSON (JSON.stringify with no spacing) with the keys in key_order. The model is trained to emit exactly this; the verifier also accepts any whitespace and a leading ```json fence.",
+    "thought_max_words": 20,
+    "actions": {
+      "click": { "target": "required", "kinds": ["button", "link", "checkbox", "radio", "combobox"], "value": "\"\"" },
+      "fill": { "target": "required", "kinds": ["input", "textarea", "combobox"], "value": "the text to enter; replaces the current value; newlines are rejected for input and combobox" },
+      "select": { "target": "required", "kinds": ["select", "combobox"], "value": "the option text to choose, matched case insensitively against opts (combobox: against the listbox that opens after typing it)" },
+      "check": { "target": "required", "kinds": ["checkbox", "radio"], "value": "\"true\" to check or \"false\" to uncheck" },
+      "scroll": { "target": "optional", "kinds": "any", "value": "\"down\" or \"up\" with a null target scrolls one viewport; with a target, scrolls that element into view and value is \"\"" },
+      "extract": { "target": "optional", "kinds": ["table"], "value": "short description of what to extract, e.g. \"rows with price under $500\"; the runtime returns the table as JSON rows by code, the model never copies data out" },
+      "ask_user": { "target": "null", "value": "the question for the human, when the task needs information the page and task do not give" },
+      "done": { "target": "null", "value": "a short summary of what was done or the answer to the task" }
+    }
+  },
+
+  "safety": {
+    "invariant": "Any click on an element whose risk is destructive pauses and waits for an explicit human confirmation in the Xarvis side panel before it runs. This is enforced by code in three places (verifier, background gate, content script executor) and never by the prompt. requires_approval from the model can raise the gate but can never lower it. Agents on the local bridge cannot approve; only the human UI can.",
+    "destructive_patterns": [
+      "\\bsubmit\\b",
+      "\\bpay\\b",
+      "\\bpay now\\b",
+      "\\bpurchase\\b",
+      "\\bcheck ?out\\b",
+      "\\bdelete\\b",
+      "\\bremove\\b",
+      "\\bsend\\b",
+      "\\bpost\\b",
+      "\\bconfirm order\\b",
+      "\\bplace order\\b",
+      "\\bbuy\\b"
+    ],
+    "pattern_flags": "i",
+    "matched_text": "the element's label, its value attribute (input type=submit/button), its aria-label, its title, and its visible text, each normalized to lower case with whitespace collapsed",
+    "applies_to_kinds": ["button", "link", "input", "checkbox", "radio", "select", "combobox"],
+    "approval_actions": ["click"],
+    "extra_rules": [
+      "the executor never sends a trusted Enter key and never calls form.submit() or form.requestSubmit()",
+      "fill values for input and combobox may not contain newlines"
+    ]
+  },
+
+  "prompt": {
+    "chat_template": "Qwen3.5 chat template, string messages, enable_thinking false (the engine's tokenizer.chatPrompt)",
+    "messages": ["system", "user"],
+    "system": "You are Xarvis, a browser agent that runs locally. You see a web page as a snapshot of numbered elements and you complete the user's task one step at a time. Reply with exactly one JSON object and nothing else: {\"thought\":\"<at most 20 words>\",\"action\":\"click|fill|select|check|scroll|extract|ask_user|done\",\"target\":\"e<N>\" or null,\"value\":\"<text>\",\"requires_approval\":true|false}. Rules: use only element ids from the current PAGE. fill types text into input, textarea or combobox. select picks an option of a select or combobox by its text. check sets a checkbox or radio (value \"true\" or \"false\"). click presses a button or link. extract reads a table. scroll moves the page (value \"down\" or \"up\"). Use ask_user when the task is missing information you need. Use done with a short summary when the task is complete. Set requires_approval to true for any element marked risk=\"destructive\" and for anything that submits, pays, sends, posts or deletes. Do not repeat a step that HISTORY shows as ok.",
+    "user_template": "TASK: {task}\nSTEP: {step}/{max_steps}\nHISTORY:\n{history}\nPAGE:\n{snapshot}",
+    "history_line": "{n}. {action} {target} \"{value}\" -> {outcome}",
+    "history_empty": "(none)",
+    "history_max_lines": 8,
+    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>",
+    "assistant": "the canonical one line JSON action and nothing else"
+  },
+
+  "verifier": {
+    "name": "verifyAction(raw_text, snapshot_index) -> { ok, action, errors[], approval_forced }",
+    "steps": [
+      "strip a leading ```json or ``` fence and surrounding whitespace; take the first top level JSON object",
+      "parse; reject on syntax error",
+      "reject unknown or missing keys, wrong types, unknown action",
+      "reject thought longer than 20 words",
+      "reject a target that is not in the snapshot index, a missing target where required, a non null target where it must be null",
+      "reject a target whose kind the action does not accept",
+      "select: reject a value that matches none of the target's opts when opts are known (case insensitive, trimmed)",
+      "check: reject a value other than true or false",
+      "scroll without target: reject a value other than down or up",
+      "fill on input or combobox: reject a value containing a newline",
+      "safety: if action is click and the target is destructive, set requires_approval to true and approval_forced to true when the model said false"
+    ],
+    "repair": "When verification fails, the runtime asks the model once more: the same messages, then the bad reply as an assistant turn (cut to 400 chars), then a user turn: INVALID: <first error>. Reply with one corrected JSON object. A second failure ends the step as invalid and is recorded in HISTORY."
+  },
+
+  "examples": [
+    {
+      "task": "Sign up with jane@acme.io, country Canada, and accept the terms",
+      "snapshot": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:17892/onboarding.html\ntitle: Acme Cloud signup\nscroll: 0/1480\n---\n# Create your workspace\n[e1] input[type=email] label=\"Work Email\" val=\"\" req\n[e2] select label=\"Country\" val=\"Choose...\" opts=[\"Choose...\",\"US\",\"CA\",\"UK\"]\n[e3] checkbox label=\"I agree to the Terms\" state=unchecked req\n[e4] button label=\"Submit Application\" risk=\"destructive\"",
+      "history": "(none)",
+      "output": "{\"thought\":\"Enter the work email first.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"jane@acme.io\",\"requires_approval\":false}"
+    },
+    {
+      "task": "Sign up with jane@acme.io, country Canada, and accept the terms",
+      "history": "1. fill e1 \"jane@acme.io\" -> ok\n2. select e2 \"CA\" -> ok\n3. check e3 \"true\" -> ok",
+      "output": "{\"thought\":\"All fields are set, submit the form.\",\"action\":\"click\",\"target\":\"e4\",\"value\":\"\",\"requires_approval\":true}"
+    },
+    {
+      "task": "Book a table for 4 people",
+      "history": "(none)",
+      "output": "{\"thought\":\"The date for the booking is not given.\",\"action\":\"ask_user\",\"target\":null,\"value\":\"Which date and time should I book?\",\"requires_approval\":false}"
+    }
+  ]
+}
