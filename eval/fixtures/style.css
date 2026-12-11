@@ -1,0 +1,18 @@
+body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #1c1d1f; background: #fafaf8; }
+label { display: block; margin: 10px 0 4px; font-weight: 500; }
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=url], input[type=number], input[type=date], select, textarea, [role=combobox] { width: 100%; padding: 8px; border: 1px solid #c9c9c4; border-radius: 6px; font: inherit; box-sizing: border-box; background: #fff; }
+button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid #1c1d1f; background: #1c1d1f; color: #fff; cursor: pointer; margin: 12px 8px 0 0; }
+button.secondary { background: #fff; color: #1c1d1f; }
+[role=listbox] { list-style: none; margin: 2px 0 0; padding: 4px 0; border: 1px solid #c9c9c4; border-radius: 6px; background: #fff; max-height: 180px; overflow: auto; }
+[role=option] { padding: 4px 10px; cursor: pointer; }
+[role=option]:hover { background: #eee; }
+.error { color: #b3261e; }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 8px 0; background: #fff; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+td, th { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9c9c4; border-radius: 99px; padding: 4px 12px; margin: 4px 6px 0 0; cursor: pointer; }
+.pill[aria-checked=true] { background: #1c1d1f; color: #fff; }
+.toggle input { display: none; }
+.toggle span { display: inline-block; padding: 4px 12px; border: 1px solid #c9c9c4; border-radius: 6px; cursor: pointer; }
+.toggle input:checked + span { background: #1c1d1f; color: #fff; }

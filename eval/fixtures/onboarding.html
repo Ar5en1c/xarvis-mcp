@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-fixture="onboarding">
+<head><meta charset="utf-8"><title>Acme Cloud: create your workspace</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>Create your Acme Cloud workspace</h1>
+<p>Step <span id="stepNo">1</span> of 3</p>
+<div id="err" role="alert" class="error"></div>
+
+<section id="s1">
+  <h2>Your account</h2>
+  <label for="name">Full name</label><input id="name" type="text" autocomplete="name" required>
+  <label for="email">Work email</label><input id="email" type="email" required>
+  <label for="pw">Password</label><input id="pw" type="password" placeholder="At least 8 characters" required>
+  <button type="button" id="next1">Next</button>
+</section>
+
+<section id="s2" hidden>
+  <h2>Your team</h2>
+  <label for="company">Company name</label><input id="company" type="text" required>
+  <label id="sizeLbl" for="size">Team size</label>
+  <input id="size" role="combobox" aria-labelledby="sizeLbl" aria-controls="sizeList" aria-autocomplete="list" aria-expanded="false" autocomplete="off">
+  <ul id="sizeList" role="listbox" hidden></ul>
+  <label for="role">Your role</label>
+  <select id="role"><option value="">Choose...</option><option>Engineering</option><option>Product</option><option>Design</option><option>Sales</option><option>Other</option></select>
+  <button type="button" class="secondary" id="back2">Back</button>
+  <button type="button" id="next2">Next</button>
+</section>
+
+<section id="s3" hidden>
+  <h2>Plan</h2>
+  <fieldset><legend>Billing plan</legend>
+    <label><input type="radio" name="plan" value="starter"> Starter (free)</label>
+    <label><input type="radio" name="plan" value="team"> Team ($12 per seat)</label>
+  </fieldset>
+  <label><input type="checkbox" id="terms"> I agree to the Terms of Service</label>
+  <button type="button" class="secondary" id="back3">Back</button>
+  <button type="button" id="submit">Submit and create workspace</button>
+</section>
+
+<section id="done" hidden><h2>Workspace created</h2><p id="summary"></p></section>
+
+<script src="common.js"></script>
+<script>
+const S = { step: 1, name: '', email: '', pw: '', company: '', size: '', role: '', plan: '', terms: false, submitted: false };
+window.__fixture.state = S;
+const $ = (id) => document.getElementById(id);
+const renders = [];
+function render() {
+  for (const r of renders) r();
+  for (const n of [1, 2, 3]) $('s' + n).hidden = S.step !== n || S.submitted;
+  $('done').hidden = !S.submitted;
+  $('stepNo').textContent = String(S.step);
+}
+for (const k of ['name', 'email', 'pw', 'company']) renders.push(controlled($(k), () => S[k], (v) => { S[k] = v; }, render));
+renders.push(controlled($('role'), () => S.role, (v) => { S.role = v; }, render));
+renders.push(controlled($('size'), () => S.size, (v) => { S.size = v; }, render));
+combobox($('size'), $('sizeList'), ['Just me', '2 to 10', '11 to 50', '51 to 200', '201 or more'], (o) => { S.size = o; render(); });
+document.querySelectorAll('input[name=plan]').forEach((r) => r.addEventListener('change', () => { S.plan = r.value; }));
+$('terms').addEventListener('change', (e) => { S.terms = e.target.checked; });
+const err = (m) => { $('err').textContent = m; };
+$('next1').addEventListener('click', () => {
+  if (!S.name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(S.email) || S.pw.length < 8) return err('Enter your name, a valid work email and a password of 8 or more characters');
+  err(''); S.step = 2; render();
+});
+$('next2').addEventListener('click', () => {
+  if (!S.company || !S.size || !S.role) return err('Company, team size and role are required');
+  err(''); S.step = 3; render();
+});
+$('back2').addEventListener('click', () => { S.step = 1; render(); });
+$('back3').addEventListener('click', () => { S.step = 2; render(); });
+$('submit').addEventListener('click', () => {
+  if (!S.plan || !S.terms) return err('Choose a plan and accept the terms');
+  S.submitted = true; log('submitted'); $('summary').textContent = `${S.company} (${S.size}) on ${S.plan}`; render();
+});
+render();
+</script>
+</body>
+</html>

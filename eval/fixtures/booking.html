@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-fixture="booking">
+<head><meta charset="utf-8"><title>Tablefor: book a table</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>Book a table</h1>
+<div id="err" role="alert" class="error"></div>
+<label id="cityLbl">City</label>
+<input id="city" role="combobox" aria-labelledby="cityLbl" aria-controls="cityList" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="Start typing a city">
+<ul id="cityList" role="listbox" hidden></ul>
+
+<label id="restLbl">Restaurant</label>
+<button type="button" id="rest" aria-haspopup="listbox" aria-labelledby="restLbl rest" aria-controls="restList" aria-expanded="false">Choose a restaurant</button>
+<ul id="restList" role="listbox" hidden></ul>
+
+<label id="dateLbl" for="date">Date</label>
+<div style="position:relative">
+  <input id="date" type="text" aria-labelledby="dateLbl" placeholder="YYYY-MM-DD" autocomplete="off" aria-haspopup="dialog">
+  <div id="cal" role="dialog" aria-label="Choose date" hidden class="card"></div>
+</div>
+
+<label id="guestsLbl">Guests</label>
+<div role="group" aria-labelledby="guestsLbl">
+  <button type="button" id="minus" aria-label="Fewer guests" class="secondary">-</button>
+  <span id="guests" aria-live="polite">2</span>
+  <button type="button" id="plus" aria-label="More guests" class="secondary">+</button>
+</div>
+
+<label><input type="checkbox" id="outdoor"> Outdoor seating</label>
+<button type="button" id="book">Submit booking</button>
+<section id="ok" hidden><h2>Booking confirmed</h2><p id="sum"></p></section>
+
+<script src="common.js"></script>
+<script>
+const RESTAURANTS = { Lisbon: ['Taberna do Mar', 'Casa Azul', 'O Jardim'], Porto: ['Ribeira Grill', 'Cantina 32'], Madrid: ['La Plaza', 'Sol y Sombra'], Paris: ['Le Petit Coin', 'Chez Marie'], Berlin: ['Spree Kitchen'] };
+const S = { city: '', restaurant: '', date: '', guests: 2, outdoor: false, booked: false };
+window.__fixture.state = S;
+const $ = (id) => document.getElementById(id);
+const renders = [];
+function render() {
+  for (const r of renders) r();
+  $('rest').textContent = S.restaurant || 'Choose a restaurant';
+  $('guests').textContent = String(S.guests);
+  $('ok').hidden = !S.booked;
+}
+renders.push(controlled($('city'), () => S.city, (v) => { S.city = v; if (!RESTAURANTS[v]) S.restaurant = ''; }, render));
+combobox($('city'), $('cityList'), Object.keys(RESTAURANTS), (o) => { S.city = o; S.restaurant = ''; render(); });
+
+// Restaurant: a button that opens a listbox (aria-haspopup=listbox), options depend on the city.
+const restBtn = $('rest'), restList = $('restList');
+function openRest() {
+  const opts = RESTAURANTS[S.city] ?? [];
+  restList.replaceChildren(...opts.map((o, i) => { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.id = 'r' + i; li.textContent = o;
+    li.addEventListener('click', () => { S.restaurant = o; restList.hidden = true; restBtn.setAttribute('aria-expanded', 'false'); render(); }); return li; }));
+  restList.hidden = false; restBtn.setAttribute('aria-expanded', 'true');
+}
+restBtn.addEventListener('click', () => { if (restList.hidden) openRest(); else { restList.hidden = true; restBtn.setAttribute('aria-expanded', 'false'); } });
+
+// Date: typed text is parsed on input (YYYY-MM-DD), or picked from a small calendar.
+renders.push(controlled($('date'), () => S.date, (v) => { S.date = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }, () => {}));
+$('date').addEventListener('focus', () => {
+  const cal = $('cal'); cal.hidden = false;
+  cal.replaceChildren(...Array.from({ length: 7 }, (_, i) => { const d = `2026-12-${String(20 + i).padStart(2, '0')}`; const b = document.createElement('button'); b.type = 'button'; b.className = 'secondary'; b.textContent = d.slice(8);
+    b.setAttribute('aria-label', d); b.addEventListener('click', () => { S.date = d; cal.hidden = true; render(); }); return b; }));
+});
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#cal') && e.target !== $('date')) $('cal').hidden = true; });
+
+$('minus').addEventListener('click', () => { S.guests = Math.max(1, S.guests - 1); render(); });
+$('plus').addEventListener('click', () => { S.guests = Math.min(12, S.guests + 1); render(); });
+$('outdoor').addEventListener('change', (e) => { S.outdoor = e.target.checked; });
+$('book').addEventListener('click', () => {
+  if (!S.city || !S.restaurant || !S.date) { $('err').textContent = 'Choose a city, a restaurant and a date'; return; }
+  $('err').textContent = ''; S.booked = true; log('booked'); $('sum').textContent = `${S.restaurant}, ${S.date}, ${S.guests} guests`; render();
+});
+render();
+</script>
+</body>
+</html>

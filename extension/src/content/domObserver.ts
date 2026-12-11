@@ -86,8 +86,11 @@ export function labelFor(el: Element, kind: Kind): string {
   if (kind === 'table') {
     const cap = (el as HTMLTableElement).caption?.textContent;
     if (txt(cap)) return txt(cap);
-    let p = el.previousElementSibling;
-    for (let i = 0; p && i < 3; i++, p = p.previousElementSibling) if (/^H[1-6]$/.test(p.tagName)) return txt(p.textContent);
+    // The nearest heading before the table: its previous siblings, then those of up to 3 wrapping elements.
+    for (let node: Element | null = el, up = 0; node && up < 4; node = node.parentElement, up++) {
+      let p = node.previousElementSibling;
+      for (let i = 0; p && i < 3; i++, p = p.previousElementSibling) if (/^H[1-6]$/.test(p.tagName)) return txt(p.textContent);
+    }
     return 'Table';
   }
   if (kind === 'button' || kind === 'link') {

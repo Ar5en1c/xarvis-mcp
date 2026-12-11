@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-fixture="table">
+<head><meta charset="utf-8"><title>Ledger: Q4 invoices</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>Q4 invoices</h1>
+<p id="status" role="status">Loading invoices...</p>
+<label for="statusFilter">Status</label>
+<select id="statusFilter"><option>All</option><option>Paid</option><option>Overdue</option><option>Draft</option></select>
+<button type="button" id="sort" class="secondary">Sort by amount</button>
+<h2>Invoices</h2>
+<div id="mount"></div>
+<script src="common.js"></script>
+<script>
+const DATA = [
+  { id: 'INV-1042', customer: 'Globex', amount: 1250.0, status: 'Paid', due: '2026-10-15' },
+  { id: 'INV-1043', customer: 'Initech', amount: 980.5, status: 'Overdue', due: '2026-10-30' },
+  { id: 'INV-1044', customer: 'Umbrella', amount: 4300.0, status: 'Paid', due: '2026-11-02' },
+  { id: 'INV-1045', customer: 'Hooli', amount: 215.75, status: 'Draft', due: '2026-11-20' },
+  { id: 'INV-1046', customer: 'Stark Industries', amount: 7600.0, status: 'Overdue', due: '2026-11-28' },
+  { id: 'INV-1047', customer: 'Wayne Enterprises', amount: 3120.4, status: 'Paid', due: '2026-12-05' },
+];
+const S = { loaded: false, filter: 'All', sorted: false };
+window.__fixture.state = S;
+window.__fixture.data = DATA;
+const $ = (id) => document.getElementById(id);
+const renders = [];
+function render() {
+  for (const r of renders) r();
+  if (!S.loaded) return;
+  let rows = DATA.filter((r) => S.filter === 'All' || r.status === S.filter);
+  if (S.sorted) rows = rows.slice().sort((a, b) => b.amount - a.amount);
+  const t = document.createElement('table');
+  t.innerHTML = '<thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th>Due</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  for (const r of rows) { const tr = document.createElement('tr'); for (const v of [r.id, r.customer, '$' + r.amount.toFixed(2), r.status, r.due]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } tb.append(tr); }
+  t.append(tb);
+  $('mount').replaceChildren(t);
+  $('status').textContent = `${rows.length} invoices`;
+}
+renders.push(controlled($('statusFilter'), () => S.filter, (v) => { S.filter = v; }, render));
+$('sort').addEventListener('click', () => { S.sorted = !S.sorted; render(); });
+// Rows arrive after a fetch-like delay, so a snapshot taken too early sees no table.
+setTimeout(() => { S.loaded = true; render(); }, 400);
+render();
+</script>
+</body>
+</html>

@@ -195,9 +195,14 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
 async function actOnTab(raw: unknown, tabHint?: string) {
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
-  let index = indexByTab.get(tabId);
-  if (!index) index = (await snapshot(tabId)).index;
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+  const target = (() => { try { return (JSON.parse(text) as { target?: unknown }).target; } catch { return undefined; } })();
+  let index = indexByTab.get(tabId);
+  if (!index) {
+    // Ids only mean something against the snapshot they came from. After the page changed, an id could name a different element.
+    if (typeof target === 'string') return { ok: false, verified: false, errors: ['the page changed since the last snapshot; call xarvis_snapshot again and use its ids'] };
+    index = (await snapshot(tabId)).index;
+  }
   const v = verifyAction(text, index);
   if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
   const a = v.action;
