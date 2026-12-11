@@ -108,7 +108,8 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
       return end('rejected', `the human rejected: ${a.action} "${rec.label}"`);
     };
     const entry = a.target ? snap.index[a.target] : undefined;
-    let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx };
+    // The card also names what the page shows when the label comes from elsewhere (an aria-label).
+    let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown };
     if (gateNeeded(a, snap.index)) {
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;
@@ -118,7 +119,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     // The executor found a destructive node on the way (a combobox option, a label), or the target turned destructive:
     // ask with that on the card, then run once more.
     if (!r.ok && r.needsApproval) {
-      card = { ...card, destructive: true, option: r.option };
+      card = { ...card, destructive: true, option: r.option ?? card.option };
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;
       if (!approved) return reject();

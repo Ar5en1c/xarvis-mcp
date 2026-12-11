@@ -22,6 +22,8 @@ export interface ElementDesc {
   risk?: 'destructive';
   /** Row or container text, kept in the index only (never rendered). */
   ctx?: string;
+  /** Visible text when it differs from the label (index only). */
+  shown?: string;
   /** Option texts where they differ from the shown labels in opts (index only). */
   optText?: string[];
   inViewport: boolean;
@@ -148,6 +150,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
     if (it.el.risk) entry.risk = it.el.risk;
     if (it.el.disabled) entry.disabled = true;
     if (it.el.ctx) entry.ctx = it.el.ctx;
+    if (it.el.shown) entry.shown = it.el.shown;
     if (it.el.optText) entry.optText = it.el.optText.slice();
     index[id] = entry;
     refs[id] = it.el.ref;

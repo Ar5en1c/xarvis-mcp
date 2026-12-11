@@ -260,7 +260,7 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
   const a = v.action;
   const entry = a.target ? index[a.target] : undefined;
-  let card: ApprovalCard & { url?: string } = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, url: tab.url };
+  let card: ApprovalCard & { url?: string } = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, url: tab.url };
   let approved = false;
   const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
   if (gateNeeded(a, index)) {
@@ -269,7 +269,7 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   }
   let r = await executeOn(tabId, a, approved, card, gen);
   if (!r.ok && r.needsApproval) {
-    card = { ...card, destructive: true, option: r.option };
+    card = { ...card, destructive: true, option: r.option ?? card.option };
     approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
     if (!approved) { bridgeSnap = null; return rejected; }
     r = await executeOn(tabId, a, true, card, gen);

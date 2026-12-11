@@ -2,7 +2,7 @@
 // Content script, part 1: walk the live DOM (open shadow roots included) into contract v1 element
 // descriptors, format them with the shared formatter, and keep the id -> element map of the latest snapshot.
 import type { Kind, ElState } from '../contract/contract.ts';
-import { classifyRisk } from '../contract/risk.ts';
+import { classifyRisk, normText } from '../contract/risk.ts';
 import { clip, formatSnapshot, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
 
 const INTERACTIVE = [
@@ -81,11 +81,18 @@ function ownText(el: Element): string {
   return txt(textParts(el, false).join(''));
 }
 
-const CONTAINERS = 'tr,li,[role=row],[role=listitem],article,fieldset,form,dialog,[role=dialog],section';
-/** Text of the row or container an element sits in, clipped: tells apart several elements with the same label. */
+/**
+ * Text of the row an element sits in, clipped: tells apart several elements with the same label. The row is the nearest
+ * ancestor that shows more than the element itself, so table rows, list items and plain div rows (virtualized lists)
+ * all work, and a section heading further up is not mistaken for the row.
+ */
 export function contextOf(el: Element): string {
-  const c = el.parentElement?.closest(CONTAINERS);
-  return c ? clip(spacedText(c), 80) : '';
+  const own = spacedText(el);
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const t = spacedText(p);
+    if (t.length > own.length) return clip(t, 80);
+  }
+  return '';
 }
 
 /** What the page shows for an element, CSS generated text included (for approval cards). */
@@ -250,6 +257,11 @@ function describe(el: Element, kind: Kind, ref: number): ElementDesc {
   const d: ElementDesc = { kind, label, inViewport: inViewport(proxyLabel(el) ?? el), ref };
   const ctx = contextOf(el);
   if (ctx) d.ctx = ctx;
+  // What the page shows when the label comes from elsewhere (aria-label "Cancel" on a button that reads Delete).
+  if (kind === 'button' || kind === 'link' || kind === 'checkbox' || kind === 'radio') {
+    const shown = clip(spacedText(el), 60);
+    if (shown && normText(shown) !== normText(label)) d.shown = shown;
+  }
   if (kind === 'input') d.type = ((el as HTMLInputElement).type || 'text').toLowerCase();
   if (kind === 'input' || kind === 'textarea' || kind === 'select' || kind === 'combobox') d.val = valueOf(el, kind) ?? '';
   if (el instanceof HTMLSelectElement) {

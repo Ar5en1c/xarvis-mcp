@@ -163,6 +163,26 @@ try {
   });
   check('approval bound to the row: a swapped row under the same label is refused', !g.r.ok && g.log === null && /row changed/.test(g.r.detail), g);
 
+  // Virtualized lists: plain div rows reused by index, inside a section with a heading. The row still binds.
+  for (const wrap of [false, true]) {
+    await load(`${wrap ? '<section><h2>Your files, newest first. Deleting a file cannot be undone.</h2>' : '<div>'}${[0, 1, 2].map(() => '<div class="row"><span class="name"></span> <button type="button" class="del">Delete</button></div>').join('')}${wrap ? '</section>' : '</div>'}
+<script>window.data = ['Q3 draft', 'Old notes', 'Q4 invoice (final)']; function render() { document.querySelectorAll('.row').forEach((r, i) => { r.querySelector('.name').textContent = data[i]; r.querySelector('.del').onclick = () => { window.log = 'deleted ' + data[i]; }; }); } render();</script>`);
+    g = await page.evaluate(async () => {
+      const snap = window.X.takeSnapshot();
+      const id = Object.keys(snap.index).find((k) => snap.index[k].label === 'Delete');
+      const card = { label: snap.index[id].label, ctx: snap.index[id].ctx, destructive: true };
+      window.data = ['Q4 invoice (final)', 'Q3 draft', 'Old notes']; render(); // an item arrived on top while the card was open
+      const r = await window.X.execute({ thought: '', action: 'click', target: id, value: '', requires_approval: true }, true, { ...card, gen: window.X.snapshotGen() });
+      return { card, r, log: window.log ?? null };
+    });
+    check(`div rows${wrap ? ' inside a headed section' : ''}: a row reused under the open card is refused`, !g.r.ok && g.log === null && /row changed/.test(g.r.detail), g);
+  }
+
+  // The card shows the visible text when the label comes from an aria-label.
+  await load(`<button type="button" aria-label="Cancel" onclick="window.log=1">Delete</button>`);
+  g = await page.evaluate(() => { const snap = window.X.takeSnapshot(); const id = Object.keys(snap.index)[0]; return snap.index[id]; });
+  check('a button whose aria-label hides its visible text keeps that text for the card', g.shown === 'Delete' && g.risk === 'destructive', g);
+
   // Approved while harmless, destructive by the time it runs: ask again rather than run.
   await load(`<button type="button" aria-label="Continue" onclick="window.log=1">Continue</button>`);
   g = await page.evaluate(async () => {

@@ -29,7 +29,7 @@ export interface Action {
 
 /** What the verifier needs to know about each id of a snapshot. */
 /** ctx: text of the element's row or container (not rendered), so an approval names which one of several alike. */
-export interface IndexEntry { kind: Kind; label: string; opts?: string[]; risk?: 'destructive'; disabled?: boolean; ctx?: string; optText?: string[] }
+export interface IndexEntry { kind: Kind; label: string; opts?: string[]; risk?: 'destructive'; disabled?: boolean; ctx?: string; shown?: string; optText?: string[] }
 export type SnapshotIndex = Record<string, IndexEntry>;
 
 type ActionRule = { target: 'required' | 'optional' | 'null'; kinds?: Kind[] | 'any' };
