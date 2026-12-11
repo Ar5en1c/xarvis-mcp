@@ -141,6 +141,38 @@ try {
   await load(`<a href="#" onclick="window.log=1;return false" aria-label="$5"><img alt="Buy now" width="10" height="10"></a>`);
   g = await actPick('link', 'click', '');
   check('link wrapping an image whose alt says Buy now pauses', /risk="destructive"/.test(g.line) && g.r.needsApproval && g.log === null, g);
+  await pausesOn('left to right mark inside the word pauses', `<button type="button" onclick="window.log=1">Del&#8206;ete account</button>`);
+
+  // No synthetic Enter: a click that changes nothing must not press Enter into page handlers (send, confirm).
+  await load(`<input role="combobox" aria-label="Message" value="hello team" onkeydown="if (event.key === 'Enter') window.log = 'sent: ' + this.value">`);
+  g = await actPick('combobox', 'click', '');
+  check('a no-op click sends no Enter key (an Enter-to-send box stays unsent)', g.log === null, g);
+  await load(`<div role="dialog"><h2>Delete project?</h2><button type="button">Help</button></div><script>document.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.log = 'project deleted'; });</script>`);
+  g = await actPick('label="Help"', 'click', '');
+  check('a no-op click does not confirm a dialog listening for Enter on the document', g.log === null, g);
+
+  // An approval names the row: if a re-render puts another row under the same label, the approved click is refused.
+  await load(`<table><tr><td>Q3 draft</td><td><button type="button" onclick="window.log='deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr><tr><td>Q4 invoice (final)</td><td><button type="button" onclick="window.log='deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr></table>`);
+  g = await page.evaluate(async () => {
+    const snap = window.X.takeSnapshot();
+    const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
+    const card = { label: snap.index[id].label, ctx: snap.index[id].ctx, destructive: true };
+    document.querySelector('tr td').textContent = 'Q4 invoice (final)'; // the list re-rendered while the card was open
+    const r = await window.X.execute({ thought: '', action: 'click', target: id, value: '', requires_approval: true }, true, { ...card, gen: window.X.snapshotGen() });
+    return { card, r, log: window.log ?? null };
+  });
+  check('approval bound to the row: a swapped row under the same label is refused', !g.r.ok && g.log === null && /row changed/.test(g.r.detail), g);
+
+  // Approved while harmless, destructive by the time it runs: ask again rather than run.
+  await load(`<button type="button" aria-label="Continue" onclick="window.log=1">Continue</button>`);
+  g = await page.evaluate(async () => {
+    const snap = window.X.takeSnapshot();
+    const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
+    document.querySelector('button').setAttribute('title', 'Delete account');
+    const r = await window.X.execute({ thought: '', action: 'click', target: id, value: '', requires_approval: true }, true, { label: snap.index[id].label, destructive: false, gen: window.X.snapshotGen() });
+    return { r, log: window.log ?? null };
+  });
+  check('an element that turned destructive after a harmless approval asks again', g.r.needsApproval && g.log === null, g);
 } finally {
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });

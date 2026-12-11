@@ -4,7 +4,7 @@
 import type { Action, Kind } from '../contract/contract.ts';
 import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
 import { clip, LABEL_MAX } from '../contract/snapshot.ts';
-import { deepAll, elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
+import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
 
 export interface ExecResult {
   ok: boolean;
@@ -20,7 +20,7 @@ export interface ExecResult {
 }
 
 /** What the human approved: the target label and option shown on the card, and the snapshot the ids came from. */
-export interface Binding { label?: string; option?: string; gen?: string }
+export interface Binding { label?: string; option?: string; gen?: string; ctx?: string; destructive?: boolean }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const txt = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -239,10 +239,13 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   const click = (node: Element): void => {
     const k = kindOf(node);
     const kk = !k || k === 'table' ? 'button' : k;
-    const text = txt(k ? labelFor(node, k) : node.textContent);
+    const text = txt(k ? labelFor(node, k) : node.textContent) || shownText(node);
     if (classifyRisk(kk, riskTexts(node, text))) {
       const named = bind.option !== undefined && normText(text) === normText(bind.option);
-      if (!approved) throw new NeedsApproval(`destructive ${node.getAttribute('role') === 'option' ? 'option' : 'element'} "${text.slice(0, 60)}": needs human approval`, self.includes(node) ? undefined : text);
+      // The card names the node when it is not the target, or when the page shows it differently from the target label.
+      const shown = shownText(node) || text;
+      const nameIt = !self.includes(node) || normText(shown) !== normText(bind.label ?? labelFor(self[0], kindOf(self[0]) ?? 'button'));
+      if (!approved) throw new NeedsApproval(`destructive ${node.getAttribute('role') === 'option' ? 'option' : 'element'} "${text.slice(0, 60)}": needs human approval`, nameIt ? (self.includes(node) ? shown : text) : undefined);
       if (!self.includes(node) && !named) throw new Refused(`would click destructive "${text.slice(0, 60)}", which is not what was approved; not run`);
     }
     pointerClick(node);
@@ -273,7 +276,12 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   // The index (and so the card) holds the label clipped to the contract's limit; compare in that same form.
   if (approved && approvedLabel !== undefined && normText(clip(liveLabel, LABEL_MAX)) !== normText(approvedLabel))
     return { ok: false, detail: `the element changed since the approval ("${liveLabel.slice(0, 40)}" is not "${approvedLabel.slice(0, 40)}"); not run` };
+  // Same label, different row (a list re-rendered under the card): the container text must match too.
+  if (approved && bind.ctx !== undefined && normText(contextOf(el)) !== normText(bind.ctx))
+    return { ok: false, detail: `the element's row changed since the approval ("${contextOf(el).slice(0, 40)}" is not "${bind.ctx.slice(0, 40)}"); not run` };
   const risk = classifyRisk(kind, riskTexts(el, liveLabel));
+  // Approved as harmless but destructive now: the human never saw that, so ask again instead.
+  if (approved && bind.destructive === false && needsApproval(a.action, risk)) return { ok: false, detail: 'the element became destructive after the approval', needsApproval: true };
   if (needsApproval(a.action, risk) && !approved) return { ok: false, detail: 'destructive element: needs human approval', needsApproval: true };
 
   switch (a.action) {
@@ -326,15 +334,9 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       if (!chosen) return { ok: false, detail: `no option matching "${a.value}" appeared` };
       const ok = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)) || normText(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).includes(normText(chosen)), 600);
       if (ok) return { ok: true, detail: `selected "${chosen}"`, mutations: w.mutations };
-      // Repair: keyboard commit (ArrowDown then Enter on the combobox, for widgets that only listen to keys). The keys
-      // commit whichever option is active, not one the guard or the human checked, so never after an approval and
-      // never while a destructive option is open.
-      if (approved || destructiveOptionOpen()) return { ok: false, detail: `"${chosen}" was clicked but did not stick; keyboard repair skipped` };
-      key(el, 'keydown', 'ArrowDown');
-      if (destructiveOptionOpen()) { closeOpenLists(); return { ok: false, detail: `"${chosen}" did not stick; keyboard repair stopped next to a destructive option` }; }
-      key(el, 'keydown', 'Enter');
-      const ok2 = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)), 600);
-      return ok2 ? { ok: true, repaired: true, detail: `selected "${chosen}" with the keyboard` } : { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };
+      // No keyboard repair (ArrowDown, Enter): the keys commit whichever option is active, not the one checked, and Enter
+      // bubbles to page handlers the gate never saw.
+      return { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };
     }
     case 'check': {
       const want = a.value === 'true';
@@ -361,10 +363,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
         const w2 = await watch(() => click(hit), 1200);
         if (changed(w2)) return { ok: true, repaired: true, detail: `clicked inner <${hit.tagName.toLowerCase()}>`, mutations: w2.mutations };
       }
-      // Enter on the target: a page handler could commit an open listbox's active option instead, so not next to a destructive one.
-      if (destructiveOptionOpen()) return { ok: true, detail: 'clicked, no visible change (Enter repair skipped next to a destructive option)', mutations: 0 };
-      const w3 = await watch(() => { key(target, 'keydown', 'Enter'); key(target, 'keyup', 'Enter'); }, 800);
-      if (changed(w3)) return { ok: true, repaired: true, detail: 'activated with the Enter key', mutations: w3.mutations };
+      // No Enter key repair: a synthetic Enter bubbles to page handlers (send a message, confirm a dialog) the gate never saw.
       return { ok: true, detail: 'clicked, no visible change', mutations: 0 };
     }
   }

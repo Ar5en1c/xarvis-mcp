@@ -4,7 +4,7 @@
 import type { Action, SnapshotIndex } from './contract/contract.ts';
 import { firstJsonObject, verifyAction } from './contract/verify.ts';
 import { canonicalAction } from './contract/contract.ts';
-import { runTask, gateNeeded, type RunResult, type StepRecord } from './agent/loop.ts';
+import { runTask, gateNeeded, type ApprovalCard, type RunResult, type StepRecord } from './agent/loop.ts';
 import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, SnapshotReply } from './shared/messages.ts';
 import type { ChatMsg } from './contract/prompt.ts';
 
@@ -104,10 +104,13 @@ async function snapshot(tabId: number, forBridge = false): Promise<SnapshotReply
   return r;
 }
 
-async function executeOn(tabId: number, action: Action, approved: boolean, bind: { label?: string; option?: string; gen?: string } = {}) {
+/** card: what the human approved, with the URL the card showed. gen: token of the snapshot the ids came from. */
+async function executeOn(tabId: number, action: Action, approved: boolean, card: (ApprovalCard & { url?: string }) | undefined, gen: string | undefined) {
   const url0 = (await chrome.tabs.get(tabId)).url;
+  // The page the human approved on, or nothing: an app can change route under the same DOM nodes.
+  if (approved && card?.url !== undefined && url0 !== card.url) return { ok: false, detail: `the page changed since the approval (${url0}); not run` };
   try {
-    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel: bind.label, approvedOption: bind.option, gen: bind.gen });
+    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, gen });
     return r ?? { ok: false, detail: 'no reply from the page' };
   } catch (e) {
     // A click that navigates tears down the content script before it can answer.
@@ -155,9 +158,9 @@ async function generate(messages: ChatMsg[], o: { structured?: boolean } = {}): 
 }
 
 // ------------------------------------------------------------------ approval gate
-function requestApproval(runId: string, action: Action, label: string, url: string, source: 'panel' | 'bridge', destructive: boolean, option?: string): Promise<boolean> {
+function requestApproval(runId: string, action: Action, card: ApprovalCard, url: string, source: 'panel' | 'bridge'): Promise<boolean> {
   const approvalId = crypto.randomUUID();
-  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label, url, source, destructive, option };
+  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label: card.label, url, source, destructive: card.destructive, option: card.option, ctx: card.ctx };
   chrome.action.setBadgeText({ text: '!' }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#d4a017' }).catch(() => {});
   return new Promise<boolean>((resolve) => {
@@ -210,13 +213,14 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
   emit({ type: 'run-start', runId: id, task, tabUrl: tab.url ?? '', source });
   const perf = { tokens: 0, genMs: 0, tpsSum: 0, gens: 0 };
   let gen: string | undefined; // token of this run's latest snapshot; a snapshot taken by anything else makes actions refuse
+  let approvedUrl: string | undefined; // the URL shown on the latest approval card
   let result: RunResult;
   try {
     result = await runTask(task, {
       snapshot: async () => { const r = await snapshot(tabId); gen = r.gen; return { text: r.text, index: r.index }; },
       generate: async (m, o) => { const g = await generate(m, o); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
-      execute: (a, approved, label, option) => executeOn(tabId, a, approved, { label, option, gen }),
-      requestApproval: async (a, label, destructive, option) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source, destructive, option),
+      execute: (a, approved, card) => executeOn(tabId, a, approved, card && { ...card, url: approvedUrl }, gen),
+      requestApproval: async (a, card) => { approvedUrl = (await chrome.tabs.get(tabId)).url; return requestApproval(id, a, card, approvedUrl ?? '', source); },
       onStep: (r) => {
         run?.steps.push(r);
         emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail });
@@ -255,20 +259,20 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   const v = verifyAction(text, index);
   if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
   const a = v.action;
-  const label = a.target ? index[a.target]?.label ?? '' : '';
-  const destructive = a.target ? index[a.target]?.risk === 'destructive' : false;
+  const entry = a.target ? index[a.target] : undefined;
+  let card: ApprovalCard & { url?: string } = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, url: tab.url };
   let approved = false;
   const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
   if (gateNeeded(a, index)) {
-    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', destructive);
+    approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
     if (!approved) return rejected;
   }
-  let r = await executeOn(tabId, a, approved, { label: approved ? label : undefined, gen });
-  if (!r.ok && r.needsApproval && !approved) {
-    const option = r.option;
-    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', true, option);
+  let r = await executeOn(tabId, a, approved, card, gen);
+  if (!r.ok && r.needsApproval) {
+    card = { ...card, destructive: true, option: r.option };
+    approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
     if (!approved) { bridgeSnap = null; return rejected; }
-    r = await executeOn(tabId, a, true, { label, option, gen });
+    r = await executeOn(tabId, a, true, card, gen);
   }
   bridgeSnap = null; // the page changed; the next act verifies against a new snapshot
   return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };

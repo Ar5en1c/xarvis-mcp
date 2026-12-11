@@ -3,7 +3,7 @@
 // descriptors, format them with the shared formatter, and keep the id -> element map of the latest snapshot.
 import type { Kind, ElState } from '../contract/contract.ts';
 import { classifyRisk } from '../contract/risk.ts';
-import { formatSnapshot, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
+import { clip, formatSnapshot, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
 
 const INTERACTIVE = [
   'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
@@ -80,6 +80,16 @@ function textParts(el: Element, withPseudo: boolean, out: string[] = []): string
 function ownText(el: Element): string {
   return txt(textParts(el, false).join(''));
 }
+
+const CONTAINERS = 'tr,li,[role=row],[role=listitem],article,fieldset,form,dialog,[role=dialog],section';
+/** Text of the row or container an element sits in, clipped: tells apart several elements with the same label. */
+export function contextOf(el: Element): string {
+  const c = el.parentElement?.closest(CONTAINERS);
+  return c ? clip(spacedText(c), 80) : '';
+}
+
+/** What the page shows for an element, CSS generated text included (for approval cards). */
+export const shownText = (el: Element): string => spacedText(el);
 
 /** For the classifier: the same text plus CSS generated text, with a space at every boundary ("Remove<span>2</span>" reads "Remove 2"). */
 function spacedText(el: Element): string {
@@ -238,9 +248,15 @@ function tableShape(el: Element): { rows: number; cols: number } {
 function describe(el: Element, kind: Kind, ref: number): ElementDesc {
   const label = labelFor(el, kind);
   const d: ElementDesc = { kind, label, inViewport: inViewport(proxyLabel(el) ?? el), ref };
+  const ctx = contextOf(el);
+  if (ctx) d.ctx = ctx;
   if (kind === 'input') d.type = ((el as HTMLInputElement).type || 'text').toLowerCase();
   if (kind === 'input' || kind === 'textarea' || kind === 'select' || kind === 'combobox') d.val = valueOf(el, kind) ?? '';
-  if (el instanceof HTMLSelectElement) d.opts = Array.from(el.options).map(optText);
+  if (el instanceof HTMLSelectElement) {
+    d.opts = Array.from(el.options).map(optText);
+    const raw = Array.from(el.options).map((o) => txt(o.textContent));
+    if (raw.some((t, i) => t !== d.opts![i])) d.optText = raw;
+  }
   else if (kind === 'combobox') {
     const lb = listboxOf(el);
     const expanded = el.getAttribute('aria-expanded') === 'true';

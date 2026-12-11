@@ -165,3 +165,9 @@ test('invisible characters are ignored and "place your order" matches', () => {
   assert.equal(isDestructiveText(['Confirm your order']), true);
   assert.equal(isDestructiveText(['Your order history']), false);
 });
+
+test('a select value naming an option by its text maps to the label the snapshot shows', () => {
+  const index: SnapshotIndex = { e1: { kind: 'select', label: 'Plan', opts: ['Basic', 'Team plan'], optText: ['basic', 'team'] } };
+  const v = verifyAction('{"thought":"Pick it.","action":"select","target":"e1","value":"team","requires_approval":false}', index);
+  assert.equal(v.ok, true); assert.equal(v.action?.value, 'Team plan');
+});

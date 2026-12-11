@@ -19,7 +19,7 @@ function fake(replies: string[], approve: boolean | null) {
     snapshot: async () => page,
     generate: async (m) => { prompts.push(m.map((x) => x.content).join('\n')); return { text: replies.shift() ?? A({ action: 'done', value: 'end' }), tokens: 10, tps: 90, ttftMs: 200 }; },
     execute: async (a, approved) => { executed.push({ a, approved }); return { ok: true, detail: 'done' }; },
-    requestApproval: async (a, label) => { approvals.push(`${a.action} ${label}`); if (approve === null) throw Error('approval must not be asked'); return approve; },
+    requestApproval: async (a, card) => { approvals.push(`${a.action} ${card.label}`); if (approve === null) throw Error('approval must not be asked'); return approve; },
   };
   return { deps, executed, approvals, prompts };
 }

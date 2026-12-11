@@ -75,7 +75,9 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
     const want = normText(a.value);
     // The snapshot shows long options clipped; a value copied from there names the full option, and is rewritten to it.
     const max = CONTRACT.snapshot.attributes.opts.max_item_chars as number;
-    const full = entry.opts.find((o) => normText(o) === want) ?? entry.opts.find((o) => normText(clip(o, max)) === want);
+    const opts = entry.opts;
+    const full = opts.find((o) => normText(o) === want) ?? opts.find((o) => normText(clip(o, max)) === want)
+      ?? opts[entry.optText?.findIndex((t) => normText(t) === want) ?? -1];
     if (full === undefined) errors.push(`"${a.value}" is not an option of ${a.target}`);
     else a.value = full;
   }

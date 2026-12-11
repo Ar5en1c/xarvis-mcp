@@ -10,17 +10,20 @@ export interface PageSnapshot { text: string; index: SnapshotIndex }
 export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number; tau?: number | null }
 export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }
 
+/** An approval card: the target's label and row text, whether it is destructive, and the destructive node the executor would click on the way. */
+export interface ApprovalCard { label: string; destructive: boolean; option?: string; ctx?: string }
+
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
   /** structured: the repair turn, where the runtime may force the contract's key spans. */
   generate(messages: ChatMsg[], o?: { structured?: boolean }): Promise<GenOut>;
   /**
-   * approvedLabel and approvedOption: the target label and listbox option the human saw on the approval card. The
-   * executor refuses if the element changed, and after approval clicks only that exact option.
+   * card: what the human saw and approved. The executor refuses if the target's label, row or risk changed, and clicks
+   * no destructive node other than the target and the one the card names.
    */
-  execute(action: Action, approved: boolean, approvedLabel?: string, approvedOption?: string): Promise<ExecOut>;
-  /** Resolves true only when a human approved in the side panel. option: the destructive option the executor found. */
-  requestApproval(action: Action, label: string, destructive: boolean, option?: string): Promise<boolean>;
+  execute(action: Action, approved: boolean, card?: ApprovalCard): Promise<ExecOut>;
+  /** Resolves true only when a human approved this card in the side panel. */
+  requestApproval(action: Action, card: ApprovalCard): Promise<boolean>;
   onStep?(s: StepRecord): void;
   shouldStop?(): boolean;
 }
@@ -104,18 +107,22 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
       steps.push(rec); deps.onStep?.(rec);
       return end('rejected', `the human rejected: ${a.action} "${rec.label}"`);
     };
+    const entry = a.target ? snap.index[a.target] : undefined;
+    let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx };
     if (gateNeeded(a, snap.index)) {
-      approved = await deps.requestApproval(a, rec.label, a.target ? snap.index[a.target]?.risk === 'destructive' : false);
+      approved = await deps.requestApproval(a, card);
       rec.approved = approved;
       if (!approved) return reject();
     }
-    let r = await deps.execute(a, approved, approved ? rec.label : undefined);
-    // The executor found a destructive node on the way (a combobox option, a label): ask, then run once more.
-    if (!r.ok && r.needsApproval && !approved) {
-      approved = await deps.requestApproval(a, rec.label, true, r.option);
+    let r = await deps.execute(a, approved, approved ? card : undefined);
+    // The executor found a destructive node on the way (a combobox option, a label), or the target turned destructive:
+    // ask with that on the card, then run once more.
+    if (!r.ok && r.needsApproval) {
+      card = { ...card, destructive: true, option: r.option };
+      approved = await deps.requestApproval(a, card);
       rec.approved = approved;
       if (!approved) return reject();
-      r = await deps.execute(a, true, rec.label, r.option);
+      r = await deps.execute(a, true, card);
     }
     rec.detail = r.detail;
     rec.repaired = rec.repaired || !!r.repaired;

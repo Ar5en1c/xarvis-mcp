@@ -51,9 +51,9 @@ A click, select or check on anything whose label matches submit, pay, purchase, 
 
 1. `verifyAction` forces `requires_approval: true` on a destructive click, select or check. The model can raise the gate but can't lower it.
 2. The service worker only takes an approval from the extension's own side panel page. The MCP bridge can ask but can't approve. Nobody answering counts as a no after 10 minutes.
-3. The content script checks every element it's about to click again, including a listbox option or a checkbox label, and stops on a destructive one that has no approval. An approval is tied to what the person saw on the card: the element's label, the exact listbox option when there is one, and the snapshot the ids came from. If the page was snapshotted again or the label changed, the step is refused. Xarvis runs one page operation at a time, and while an approval is open every new snapshot or action is refused.
+3. The content script checks every element it's about to click again, including a listbox option or a checkbox label, and stops on a destructive one that has no approval. An approval is tied to what the person saw on the card: the element's label, the row or form it sits in, the exact option or node it will click, the page URL, and the snapshot the ids came from. If any of those changed, or the element turned destructive after a harmless approval, the step is refused or asked again. Xarvis runs one page operation at a time, and while an approval is open every new snapshot or action is refused.
 
-Page text is untrusted. Control tokens inside it are neutralized before tokenizing, and a page that tries prompt injection still can't get past the click gate. The executor never sends a trusted Enter key and never calls `form.submit()`.
+Page text is untrusted. Control tokens inside it are neutralized before tokenizing, and a page that tries prompt injection still can't get past the click gate. The executor never sends an Enter key at all and never calls `form.submit()`.
 
 ## Run it
 
