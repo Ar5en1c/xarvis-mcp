@@ -46,11 +46,19 @@ if (receipt.model.mtpSha256 !== MTP_SHA256) throw Error('MTP drafter SHA-256 mis
 let lockHeld = false;
 async function lock() {
   for (let i = 0; i < 600; i++) {
-    try { fs.mkdirSync(LOCK); lockHeld = true; fs.writeFileSync(path.join(LOCK, 'owner'), `xarvis-e2e ${process.pid}\n`); return; } catch { if (i % 30 === 0) log('waiting for GPU lock', LOCK); await sleep(1000); }
+    try { fs.mkdirSync(LOCK); lockHeld = true; fs.writeFileSync(path.join(LOCK, 'owner'), `xarvis-e2e ${process.pid}\n`); return; } catch {
+      // A lock left by an earlier run of this suite whose process is gone is stale; any other owner is waited for.
+      const owner = (() => { try { return fs.readFileSync(path.join(LOCK, 'owner'), 'utf8').trim(); } catch { return ''; } })();
+      const m = owner.match(/^xarvis-e2e (\d+)$/);
+      if (m && !(() => { try { process.kill(Number(m[1]), 0); return true; } catch { return false; } })()) { log('removing stale GPU lock of', owner); fs.rmSync(LOCK, { recursive: true, force: true }); continue; }
+      if (i % 30 === 0) log('waiting for GPU lock', LOCK, owner); await sleep(1000);
+    }
   }
   throw Error('GPU lock busy for 10 minutes');
 }
 const unlock = () => { if (lockHeld) { lockHeld = false; fs.rmSync(LOCK, { recursive: true, force: true }); } };
+// Release it however the process ends (an uncaught error included).
+process.on('exit', unlock);
 
 // Fixture server (static files, 127.0.0.1 only).
 const fixtures = http.createServer((req, res) => {
@@ -129,6 +137,15 @@ try {
   await panel.setViewportSize({ width: 420, height: 820 });
   await panel.goto(`chrome-extension://${extId}/sidepanel.html`);
   const page = ctx.pages()[0] === panel ? await ctx.newPage() : ctx.pages()[0];
+  // If a tab or the browser goes away, say which and why, so a failure points at its cause.
+  receipt.lifecycle = [];
+  const note = (what) => { receipt.lifecycle.push({ at: Date.now(), what }); log('lifecycle:', what); };
+  page.on('crash', () => note('fixture tab renderer crashed'));
+  page.on('close', () => note('fixture tab closed'));
+  panel.on('crash', () => note('panel renderer crashed'));
+  panel.on('close', () => note('panel closed'));
+  ctx.on('close', () => note('browser context closed'));
+  page.on('console', (m) => { if (m.type() === 'error') note(`fixture console error: ${m.text().slice(0, 200)}`); });
   // Unpaired, the extension opens no socket. Pairing goes through the panel's own field, as a person would do it.
   await sleep(1500);
   receipt.mcp.chipBeforePairing = (await panel.textContent('#bridge'))?.trim();
