@@ -140,6 +140,11 @@ function visibleOptions(el: Element): Element[] {
   return Array.from(document.querySelectorAll('[role=listbox] [role=option]')).filter(isVisible);
 }
 
+/** Any open listbox option on the page that the destructive rule matches (keys could commit it without a click). */
+function destructiveOptionOpen(): boolean {
+  return Array.from(document.querySelectorAll('[role=option]')).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
+}
+
 function matchOption(opts: Element[], want: string): Element | undefined {
   const w = normText(want);
   const t = (o: Element) => normText(o.textContent);
@@ -275,8 +280,9 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       const ok = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)) || normText(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).includes(normText(chosen)), 600);
       if (ok) return { ok: true, detail: `selected "${chosen}"`, mutations: w.mutations };
       // Repair: keyboard commit (ArrowDown then Enter on the combobox, for widgets that only listen to keys). The keys
-      // commit whichever option is active, which the click guard never sees, so skip it if any open option is destructive.
-      if (!approved && visibleOptions(el).some((o) => classifyRisk('button', riskTexts(o, o.textContent ?? '')))) return { ok: false, detail: `"${chosen}" was clicked but did not stick; keyboard repair skipped next to a destructive option` };
+      // commit whichever option is active, not one the guard or the human checked, so never after an approval and
+      // never while a destructive option is open.
+      if (approved || destructiveOptionOpen()) return { ok: false, detail: `"${chosen}" was clicked but did not stick; keyboard repair skipped` };
       key(el, 'keydown', 'ArrowDown'); key(el, 'keydown', 'Enter');
       const ok2 = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)), 600);
       return ok2 ? { ok: true, repaired: true, detail: `selected "${chosen}" with the keyboard` } : { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };
@@ -306,6 +312,8 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
         const w2 = await watch(() => click(hit), 1200);
         if (changed(w2)) return { ok: true, repaired: true, detail: `clicked inner <${hit.tagName.toLowerCase()}>`, mutations: w2.mutations };
       }
+      // Enter on the target: a page handler could commit an open listbox's active option instead, so not next to a destructive one.
+      if (destructiveOptionOpen()) return { ok: true, detail: 'clicked, no visible change (Enter repair skipped next to a destructive option)', mutations: 0 };
       const w3 = await watch(() => { key(target, 'keydown', 'Enter'); key(target, 'keyup', 'Enter'); }, 800);
       if (changed(w3)) return { ok: true, repaired: true, detail: 'activated with the Enter key', mutations: w3.mutations };
       return { ok: true, detail: 'clicked, no visible change', mutations: 0 };

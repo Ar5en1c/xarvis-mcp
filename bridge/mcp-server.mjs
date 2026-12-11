@@ -111,7 +111,8 @@ export function createBridge({ token = bridgeToken(), port = 17890, allowOrigins
     });
     sock.on('close', () => {
       if (ext === sock) { ext = null; log('extension disconnected'); }
-      for (const [id, w] of waiting) { w.reject(new Error('extension disconnected')); waiting.delete(id); }
+      // Only calls sent on this socket are lost; a newer socket keeps its own.
+      for (const [id, w] of waiting) if (w.sock === sock) { w.reject(new Error('extension disconnected')); waiting.delete(id); }
     });
   });
 
@@ -128,7 +129,7 @@ export function createBridge({ token = bridgeToken(), port = 17890, allowOrigins
     await waitForExtension(connectMs);
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      waiting.set(id, { resolve, reject });
+      waiting.set(id, { resolve, reject, sock: ext });
       ext.send(JSON.stringify({ id, method, params }));
     });
   }

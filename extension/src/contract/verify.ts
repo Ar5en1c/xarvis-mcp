@@ -3,6 +3,8 @@
 // Every action the model proposes goes through here before anything touches the page.
 import { ACTION_RULES, ACTIONS, ID_RE, KEY_ORDER, THOUGHT_MAX_WORDS, type Action, type ActionName, type SnapshotIndex } from './contract.ts';
 import { needsApproval, normText } from './risk.ts';
+import { clip } from './snapshot.ts';
+import { CONTRACT } from './contract.ts';
 
 export interface VerifyResult {
   ok: boolean;
@@ -71,11 +73,16 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
 
   if (a.action === 'select' && entry?.opts && entry.opts.length) {
     const want = normText(a.value);
-    if (!entry.opts.some((o) => normText(o) === want)) errors.push(`"${a.value}" is not an option of ${a.target}`);
+    // The snapshot shows long options clipped; a value copied from there names the full option, and is rewritten to it.
+    const max = CONTRACT.snapshot.attributes.opts.max_item_chars as number;
+    const full = entry.opts.find((o) => normText(o) === want) ?? entry.opts.find((o) => normText(clip(o, max)) === want);
+    if (full === undefined) errors.push(`"${a.value}" is not an option of ${a.target}`);
+    else a.value = full;
   }
   if (a.action === 'check' && a.value !== 'true' && a.value !== 'false') errors.push('check value must be "true" or "false"');
   if (a.action === 'scroll' && a.target === null && a.value !== 'down' && a.value !== 'up') errors.push('scroll value must be "down" or "up"');
-  if ((a.action === 'click' || (a.action === 'scroll' && a.target !== null)) && a.value !== '') errors.push(`${a.action} on a target takes value ""`);
+  // click and targeted scroll take value ""; anything else there is ignored and normalized away (1.0.2).
+  if (a.action === 'click' || (a.action === 'scroll' && a.target !== null)) a.value = '';
   if (a.action === 'fill' && entry && (entry.kind === 'input' || entry.kind === 'combobox') && /[\r\n]/.test(a.value)) errors.push('fill value for an input may not contain a newline');
   if (errors.length) return fail(...errors);
 

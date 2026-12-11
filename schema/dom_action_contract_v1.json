@@ -2,7 +2,7 @@
   "contract": "xarvis.dom_action.v1",
   "version": "1.0.2",
   "status": "locked",
-  "changelog": ["1.0.2: the verifier enforces value \"\" for click and for scroll with a target, as the actions table already said; no change to the snapshot, keys or prompt text.", "1.0.1: select and check on destructive targets also need approval (forced by code, no reply is rejected for it); the verifier enforces the schema's 160 character thought limit and the disabled target rule now listed in verifier.steps; history values escape backslash like snapshot values; descriptive text for label sources, ! lines and truncation aligned with the code. No change to the snapshot format, keys or prompt text."],
+  "changelog": ["1.0.2: the verifier normalizes the value of click and of scroll with a target to \"\" (it is ignored, as the actions table says), and a select value equal to an option as clipped in the snapshot is accepted and rewritten to the full option text. Every action 1.0.1 accepted is still accepted; no change to the snapshot, keys or prompt text.", "1.0.1: select and check on destructive targets also need approval (forced by code, no reply is rejected for it); the verifier enforces the schema's 160 character thought limit and the disabled target rule now listed in verifier.steps; history values escape backslash like snapshot values; descriptive text for label sources, ! lines and truncation aligned with the code. No change to the snapshot format, keys or prompt text."],
   "description": "Shared contract between the Xarvis extension runtime and the youxai-dom-2b model. The extension renders a page as a compact snapshot, the model answers with exactly one JSON action, and code verifies that action before anything runs. CONTRACT.md is the human readable spec; this file is the machine readable one and the runtime imports it directly.",
 
   "snapshot": {
@@ -90,7 +90,7 @@
       "\\bbuy\\b"
     ],
     "pattern_flags": "i",
-    "matched_text": "the element's label, its value attribute (input type=submit/button), its aria-label, its title, and its visible text, each normalized to lower case with whitespace collapsed",
+    "matched_text": "the element's label, its text value when it has one (input value, the selected option of a select), its aria-label, its title, and its own text (for a native select, every option), each normalized to lower case with whitespace collapsed",
     "applies_to_kinds": ["button", "link", "input", "checkbox", "radio", "select", "combobox"],
     "approval_actions": ["click", "select", "check"],
     "extra_rules": [
@@ -123,10 +123,10 @@
       "reject a target that is not in the snapshot index, a missing target where required, a non null target where it must be null",
       "reject a target whose kind the action does not accept",
       "reject a disabled target, except for scroll and extract",
-      "select: reject a value that matches none of the target's opts when opts are known (case insensitive, trimmed)",
+      "select: reject a value that matches none of the target's opts when opts are known (case insensitive, trimmed); a value equal to an option as clipped in the snapshot is rewritten to that full option",
       "check: reject a value other than true or false",
       "scroll without target: reject a value other than down or up",
-    "click, and scroll with a target: reject a value other than the empty string",
+    "click, and scroll with a target: set value to the empty string",
       "fill on input or combobox: reject a value containing a newline",
       "safety: if action is click, select or check and the target is destructive, set requires_approval to true and approval_forced to true when the model said false"
     ],

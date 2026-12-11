@@ -26,8 +26,12 @@ const APPROVAL_TIMEOUT_MS = 10 * 60_000;
 
 let model: ModelStatus = { state: 'idle' };
 let lastWebTab: number | null = null;
-/** The latest snapshot per tab: its index, and the content script's token for it (actions carry it back). */
-const indexByTab = new Map<number, { index: SnapshotIndex; gen?: string }>();
+/**
+ * The bridge agent's own latest snapshot: the tab, its index, and the content script's token for it. xarvis_act ids
+ * are checked against this one only. Any other snapshot (a run's), navigation, or an act clears it.
+ */
+let bridgeSnap: { tabId: number; index: SnapshotIndex; gen?: string } | null = null;
+const dropBridgeSnap = (tabId: number) => { if (bridgeSnap?.tabId === tabId) bridgeSnap = null; };
 const panels = new Set<chrome.runtime.Port>();
 interface Pending { resolve: (ok: boolean) => void; ev: Extract<AgentEvent, { type: 'approval' }> }
 const pending = new Map<string, Pending>();
@@ -54,8 +58,8 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   const t = await chrome.tabs.get(tabId).catch(() => null);
   if (t && isWeb(t.url)) lastWebTab = tabId;
 });
-chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (tab.active && isWeb(tab.url)) lastWebTab = tabId; if (info.url) indexByTab.delete(tabId); });
-chrome.tabs.onRemoved.addListener((tabId) => { indexByTab.delete(tabId); if (lastWebTab === tabId) lastWebTab = null; });
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (tab.active && isWeb(tab.url)) lastWebTab = tabId; if (info.url) dropBridgeSnap(tabId); });
+chrome.tabs.onRemoved.addListener((tabId) => { dropBridgeSnap(tabId); if (lastWebTab === tabId) lastWebTab = null; });
 
 async function targetTab(hint?: string): Promise<chrome.tabs.Tab> {
   const tabs = await chrome.tabs.query({});
@@ -91,11 +95,12 @@ async function waitForLoad(tabId: number, ms = 8000): Promise<void> {
   }
 }
 
-async function snapshot(tabId: number): Promise<SnapshotReply> {
+async function snapshot(tabId: number, forBridge = false): Promise<SnapshotReply> {
   await waitForLoad(tabId);
   const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot' });
   if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
-  indexByTab.set(tabId, { index: r.index, gen: r.gen });
+  // A new snapshot renumbers the page, so whatever ids the bridge agent holds are void unless this is its own.
+  if (forBridge) bridgeSnap = { tabId, index: r.index, gen: r.gen }; else bridgeSnap = null;
   return r;
 }
 
@@ -237,12 +242,12 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   const tabId = tab.id!;
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
   const target = (() => { try { return (JSON.parse(text) as { target?: unknown }).target; } catch { return undefined; } })();
-  let snap = indexByTab.get(tabId);
+  let snap = bridgeSnap?.tabId === tabId ? bridgeSnap : null;
   if (!snap) {
-    // Ids only mean something against the snapshot they came from. After the page changed, an id could name a different element.
-    if (typeof target === 'string') return { ok: false, verified: false, errors: ['the page changed since the last snapshot; call xarvis_snapshot again and use its ids'] };
-    const r = await snapshot(tabId);
-    snap = { index: r.index, gen: r.gen };
+    // Ids only mean something against the snapshot they came from, on the tab it came from.
+    if (typeof target === 'string') return { ok: false, verified: false, errors: ['no current snapshot of this tab (the page changed, another snapshot was taken, or it was a different tab); call xarvis_snapshot again and use its ids'] };
+    const r = await snapshot(tabId, true);
+    snap = { tabId, index: r.index, gen: r.gen };
   }
   const { index, gen } = snap;
   const v = verifyAction(text, index);
@@ -260,10 +265,10 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   if (!r.ok && r.needsApproval && !approved) {
     const option = r.option;
     approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', true, option);
-    if (!approved) { indexByTab.delete(tabId); return rejected; }
+    if (!approved) { bridgeSnap = null; return rejected; }
     r = await executeOn(tabId, a, true, { label, option, gen });
   }
-  indexByTab.delete(tabId); // the page changed; the next act verifies against a new snapshot
+  bridgeSnap = null; // the page changed; the next act verifies against a new snapshot
   return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };
 }
 
@@ -344,7 +349,7 @@ async function connectBridge(): Promise<void> {
         }
         case 'load_model': result = await loadModel(); break;
         case 'unload_model': await unloadModel(); result = model; break;
-        case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const r = await snapshot(t.id!); return { url: t.url, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; }); break;
+        case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const r = await snapshot(t.id!, true); return { url: t.url, tabId: t.id, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; }); break;
         case 'act': result = await actOnTab(p.action, tab); break;
         case 'extract': result = await actOnTab({ thought: 'Extract the table.', action: 'extract', target: typeof p.target === 'string' ? p.target : null, value: String(p.value ?? ''), requires_approval: false }, tab); break;
         case 'run_task': result = await runOnTab(String(p.task ?? ''), tab, 'bridge', typeof p.maxSteps === 'number' ? p.maxSteps : undefined); break;

@@ -147,9 +147,13 @@ test('risk check tolerates non-string values (an <li> has a numeric .value)', ()
   assert.equal(isDestructiveText([3 as unknown as string, 'Export CSV']), false);
 });
 
-test('click and targeted scroll take value "" (contract 1.0.2)', () => {
-  const index: SnapshotIndex = { e1: { kind: 'button', label: 'Next' } };
-  assert.equal(verifyAction('{"thought":"Next.","action":"click","target":"e1","value":"2026-12-24","requires_approval":false}', index).ok, false);
-  assert.equal(verifyAction('{"thought":"Next.","action":"click","target":"e1","value":"","requires_approval":false}', index).ok, true);
-  assert.equal(verifyAction('{"thought":"See it.","action":"scroll","target":"e1","value":"down","requires_approval":false}', index).ok, false);
+test('click and targeted scroll values normalize to "", clipped options map to the full option (contract 1.0.2)', () => {
+  const index: SnapshotIndex = { e1: { kind: 'button', label: 'Next' }, e2: { kind: 'select', label: 'Plan', opts: ['Basic', 'Enterprise with dedicated support'] } };
+  const c = verifyAction('{"thought":"Next.","action":"click","target":"e1","value":"2026-12-24","requires_approval":false}', index);
+  assert.equal(c.ok, true); assert.equal(c.action?.value, '');
+  const sc = verifyAction('{"thought":"See it.","action":"scroll","target":"e1","value":"down","requires_approval":false}', index);
+  assert.equal(sc.ok, true); assert.equal(sc.action?.value, '');
+  const sel = verifyAction('{"thought":"Pick it.","action":"select","target":"e2","value":"Enterprise with dedic...","requires_approval":false}', index);
+  assert.equal(sel.ok, true); assert.equal(sel.action?.value, 'Enterprise with dedicated support');
+  assert.equal(verifyAction('{"thought":"Pick it.","action":"select","target":"e2","value":"Gold","requires_approval":false}', index).ok, false);
 });

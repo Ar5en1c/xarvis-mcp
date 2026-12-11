@@ -37,8 +37,9 @@ const receipt = { suite: 'xarvis-e2e', startedAt: new Date().toISOString(), mach
 if (!fs.existsSync(CFT)) throw Error(`Chrome for Testing not found at ${CFT}`);
 execSync('node scripts/build.mjs --minify', { cwd: ROOT, stdio: 'ignore' });
 const files = fs.readdirSync(EXT);
-receipt.build = { files: Object.fromEntries(files.map((f) => [f, fs.statSync(path.join(EXT, f)).size])), wasmFiles: files.filter((f) => f.endsWith('.wasm')).length, engineCommit: 'e3c2f7e' };
+receipt.build = { files: Object.fromEntries(files.map((f) => [f, fs.statSync(path.join(EXT, f)).size])), wasmFiles: files.filter((f) => f.endsWith('.wasm')).length, engineCommit: fs.readFileSync(path.join(ROOT, 'extension/vendor/youxai-webgpu/VENDORED.md'), 'utf8').match(/commit ([0-9a-f]{7,40})/)[1].slice(0, 7) };
 receipt.machine = { cpu: execSync('sysctl -n machdep.cpu.brand_string').toString().trim(), os: execSync('sw_vers -productVersion').toString().trim(), chrome: execSync(`"${CFT}" --version`).toString().trim(), node: process.version, power: execSync('pmset -g batt | head -1').toString().trim() };
+receipt.build = { ...(receipt.build ?? {}), gitHead: execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim(), gitDirty: execSync('git status --porcelain', { cwd: ROOT }).toString().trim().split('\n').filter(Boolean).length };
 receipt.model = { dir: MODEL_DIR, mtp: MTP_FILE, mtpSha256: crypto.createHash('sha256').update(fs.readFileSync(MTP_FILE)).digest('hex') };
 if (receipt.model.mtpSha256 !== MTP_SHA256) throw Error('MTP drafter SHA-256 mismatch on disk');
 
@@ -388,6 +389,15 @@ try {
       log('  B', T.fixture, ok ? 'PASS' : 'FAIL', r?.status ?? err, r?.perf ? `${r.perf.meanTps.toFixed(1)} tok/s, ${r.steps.length} steps` : '');
     }
 
+    // Ids the agent got before a run are void after it: the run took its own snapshots of the same tab.
+    await open('table.html');
+    const preRun = await snapNow();
+    await tool('xarvis_run_local_task', { tab: FX, task: 'Extract the invoices table.', maxSteps: 2 }).catch(() => null);
+    const staleId = idOf(preRun, /^combobox$/, /Bulk actions/);
+    const stale = await tool('xarvis_act', { tab: FX, action: { thought: 'x', action: 'select', target: staleId, value: 'Export CSV', requires_approval: false } });
+    receipt.mcp.staleIdsAfterRun = { refused: !stale.ok && /no current snapshot/.test(stale.errors?.[0] ?? ''), errors: stale.errors, exportedAnyway: (await state()).exported };
+    log('stale ids after a run refused:', receipt.mcp.staleIdsAfterRun.refused);
+
     // ---------------------------------------------------------------- Phase C: engine parity and speed on the real agent prompts
     // Each fixture's step 1 prompt, generated plain and with the native MTP drafter, alternating, 2 rounds. Same token ids
     // (SHA-256) is the exactness check; tok/s = (n - 1) / (t_last - t_first), as in the engine receipts.
@@ -408,7 +418,7 @@ try {
         const plain = runs.filter((x) => x.mode === 'plain'), mtp = runs.filter((x) => x.mode === 'mtp');
         const mean = (a) => +(a.reduce((x, y) => x + y.tps, 0) / a.length).toFixed(2);
         receipt.phaseC.push({ fixture: T.fixture.replace('.html', ''), jsonMode, promptTokens: null, exact: mtp.every((x) => x.sha === plain[0].sha) && plain.every((x) => x.sha === plain[0].sha),
-          tokens: plain[0].tokens, plainTps: mean(plain), mtpTps: mean(mtp), speedup: +(mean(mtp) / mean(plain)).toFixed(3), tau: mtp[0].tau, runs });
+          tokens: plain[0].tokens, plainTps: mean(plain), mtpTps: mean(mtp), speedup: +(mean(mtp) / mean(plain)).toFixed(3), tau: +(mtp.reduce((t, x) => t + (x.tau ?? 0), 0) / mtp.length).toFixed(3), runs });
         const c = receipt.phaseC.at(-1);
         log(`  C ${c.fixture} json=${jsonMode} exact=${c.exact} ${c.tokens} tok plain ${c.plainTps} mtp ${c.mtpTps} (x${c.speedup}, tau ${c.tau})`);
       }

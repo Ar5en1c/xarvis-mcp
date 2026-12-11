@@ -113,7 +113,7 @@ The assistant turn is the canonical action and nothing else.
 
 ## 4. Safety invariant (code, not prompt)
 
-Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when its label, value attribute, aria-label, title or visible text (lower cased, whitespace collapsed) matches any of:
+Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when its label, text value (an input's value, a select's selected value), aria-label, title or own text (lower cased, whitespace collapsed) matches any of the patterns below. A native select's own text includes every option, so a select with any destructive option is gated on every change. The patterns:
 
 `submit`, `pay`, `pay now`, `purchase`, `check out` / `checkout`, `delete`, `remove`, `send`, `post`, `confirm order`, `place order`, `buy` (whole words, case insensitive).
 
@@ -131,7 +131,7 @@ Also: the executor never dispatches a trusted Enter key and never calls `form.su
 
 ## 5. Verifier and repair
 
-`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options, check values, scroll values, an empty value for click and for scroll with a target, and newlines; then applies the safety rule.
+`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options (a value copied from a clipped option in the snapshot is rewritten to the full option), check values, scroll values and newlines; sets the value of click and of scroll with a target to `""`; then applies the safety rule.
 
 On failure the runtime asks once more with the same messages, plus the bad reply as an assistant turn and a user turn `INVALID: <first error>. Reply with one corrected JSON object.` A second failure ends the step as `invalid: <error>` in history.
 
@@ -144,4 +144,4 @@ On failure the runtime asks once more with the same messages, plus the bad reply
 
 ## Versioning
 
-Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte or any accepted action may bump `version` (1.0.x).
+Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte and do not reject any action an earlier 1.0.x accepted may bump `version` (1.0.x).
