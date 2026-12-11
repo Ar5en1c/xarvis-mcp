@@ -1,0 +1,145 @@
+{
+ "at": "2026-12-11T19:14:12.239Z",
+ "results": [
+  {
+   "name": "select with no whitespace between options is destructive and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button text glued to a badge (\"Remove2\") pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Remove2\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "options named by their label attribute are listed and classified",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "unlabeled submit button in a form pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less input type=submit is labeled Submit and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Submit\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approved select picks the option text shown, never a matching value attribute",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Folder\" val=\"Delete everything\" opts=[\"Delete everything\",\"Archive\"] risk=\"destructive\"",
+    "r": {
+     "ok": true,
+     "detail": "selected \"Archive\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": "Archive"
+   }
+  },
+  {
+   "name": "light DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "\"Keep\" was clicked but did not stick; keyboard repair skipped"
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "\"Keep\" was clicked but did not stick; keyboard repair skipped"
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "light DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 2
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  }
+ ]
+}
