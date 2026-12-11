@@ -1,6 +1,6 @@
 {
- "at": "2026-12-11T19:38:18.396Z",
- "gitHead": "77d4ac3f055b86779cff2819165b1db2f47662a5",
+ "at": "2026-12-11T19:52:03.654Z",
+ "gitHead": "c0453b18d98f4ef48635d6c35f034f35c0eebaf4",
  "gitDirty": 0,
  "results": [
   {
@@ -94,7 +94,7 @@
     "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
     "r": {
      "ok": false,
-     "detail": "\"Keep\" was clicked but did not stick; keyboard repair skipped"
+     "detail": "picked \"Keep\" but the combobox shows \"\""
     },
     "committed": null,
     "log": null
@@ -107,7 +107,7 @@
     "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
     "r": {
      "ok": false,
-     "detail": "\"Keep\" was clicked but did not stick; keyboard repair skipped"
+     "detail": "picked \"Keep\" but the combobox shows \"\""
     },
     "committed": null,
     "log": null
@@ -308,6 +308,76 @@
      "needsApproval": true
     },
     "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "left to right mark inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del‎ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click sends no Enter key (an Enter-to-send box stays unsent)",
+   "ok": true,
+   "got": {
+    "line": "[e1] combobox label=\"Message\" val=\"hello team\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click does not confirm a dialog listening for Enter on the document",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Help\"",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approval bound to the row: a swapped row under the same label is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "an element that turned destructive after a harmless approval asks again",
+   "ok": true,
+   "got": {
+    "r": {
+     "ok": false,
+     "detail": "the element became destructive after the approval",
+     "needsApproval": true
+    },
     "log": null
    }
   }
