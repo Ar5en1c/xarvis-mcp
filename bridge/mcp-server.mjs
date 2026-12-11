@@ -191,4 +191,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
   }
   process.stderr.write('[xarvis] bridge listening on ws://127.0.0.1:' + (process.env.XARVIS_BRIDGE_PORT ?? 17890) + '\n');
   serveMcp(bridge);
+  // The MCP client owns this process: when it goes away (stdin closes), so does the bridge and its port.
+  process.stdin.on('end', () => process.exit(0));
 }

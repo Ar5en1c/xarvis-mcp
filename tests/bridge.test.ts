@@ -89,6 +89,11 @@ test('model server: Range reads, 416, allow list, no path escape', async () => {
       assert.equal(r.status, 206);
       assert.equal(await r.text(), '2345');
       assert.equal(r.headers.get('content-range'), 'bytes 2-5/10');
+      // A file's identity for caches: changes when the file is replaced.
+      const tag1 = r.headers.get('etag');
+      assert.match(tag1 ?? '', /^"a-[0-9a-f]+"$/);
+      fs.utimesSync(path.join(dir, 'config.json'), new Date(), new Date(Date.now() + 5000));
+      assert.notEqual((await fetch(`${base}/model/config.json`, { method: 'HEAD' })).headers.get('etag'), tag1);
       assert.equal((await fetch(`${base}/model/config.json`, { headers: { Range: 'bytes=20-' } })).status, 416);
       assert.equal(await (await fetch(`${base}/mtp/mtp-q4-hot16k.safetensors`)).text(), 'abc');
       assert.equal((await fetch(`${base}/model/secret.txt`)).status, 404);

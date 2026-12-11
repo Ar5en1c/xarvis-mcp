@@ -28,7 +28,10 @@ export function startModelServer({ port = PORTS.model, modelDir = MODEL_DIR, mtp
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     const file = resolveFile(req.url ?? '', modelDir, mtpFile);
     if (!file || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
-    const size = fs.statSync(file).size;
+    const st = fs.statSync(file);
+    const size = st.size;
+    // Identity of this exact file: a cache keyed by URL alone would keep serving an older model at the same path.
+    const etag = `"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
     const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
     let start = 0, end = size - 1, status = 200;
     if (m) {
@@ -36,7 +39,7 @@ export function startModelServer({ port = PORTS.model, modelDir = MODEL_DIR, mtp
       if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
       status = 206;
     }
-    const headers = { 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Content-Type': file.endsWith('.json') ? 'application/json' : 'application/octet-stream' };
+    const headers = { ETag: etag, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Content-Type': file.endsWith('.json') ? 'application/json' : 'application/octet-stream' };
     if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
     res.writeHead(status, headers);
     if (req.method === 'HEAD') { res.end(); return; }

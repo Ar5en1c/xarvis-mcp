@@ -17,11 +17,12 @@ async function dirFor(base: string): Promise<FileSystemDirectoryHandle> {
 
 const nameOf = (url: string): string => new URL(url).pathname.split('/').filter(Boolean).join('__').replace(/[^A-Za-z0-9._-]/g, '_');
 
-async function existing(dir: FileSystemDirectoryHandle, name: string): Promise<File | null> {
+/** A complete cached copy and the ETag it was downloaded with (the .done marker holds "<size> <etag>"). */
+async function existing(dir: FileSystemDirectoryHandle, name: string): Promise<{ file: File; etag: string } | null> {
   try {
-    const done = await (await dir.getFileHandle(name + '.done')).getFile();
+    const [size, ...tag] = (await (await (await dir.getFileHandle(name + '.done')).getFile()).text()).split(' ');
     const f = await (await dir.getFileHandle(name)).getFile();
-    return Number(await done.text()) === f.size ? f : null;
+    return Number(size) === f.size ? { file: f, etag: tag.join(' ') } : null;
   } catch { return null; }
 }
 
@@ -45,7 +46,11 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     const dir = await dirFor(base);
     const name = nameOf(url);
     const have = await existing(dir, name);
-    if (have) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have; }
+    // Reuse only the same file: the server's ETag (size and mtime) must match the one it was cached with. With the
+    // server down, the cached copy is used as is.
+    const head = have ? await net(url, { method: 'HEAD' }).catch(() => null) : null;
+    const etag = head?.ok ? head.headers.get('ETag') ?? '' : null;
+    if (have && (etag === null || etag === have.etag)) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have.file; }
     seen.add(name);
     const res = await net(url);
     if (!res.ok || !res.body) return null;
@@ -62,7 +67,7 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     await w.close();
     const f = await fh.getFile();
     const marker = await (await dir.getFileHandle(name + '.done', { create: true })).createWritable();
-    await marker.write(String(f.size)); await marker.close();
+    await marker.write(`${f.size} ${res.headers.get('ETag') ?? ''}`); await marker.close();
     stats.downloaded.push(name);
     return f;
   }

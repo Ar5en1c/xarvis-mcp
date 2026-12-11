@@ -80,9 +80,20 @@ bridge.stderr.on('data', (d) => bridgeLog.push(String(d).trim()));
 const pendingRpc = new Map();
 let rpcId = 0;
 readline.createInterface({ input: bridge.stdout }).on('line', (l) => { const m = JSON.parse(l); pendingRpc.get(m.id)?.(m); pendingRpc.delete(m.id); });
-const rpc = (method, params) => new Promise((res) => { const id = ++rpcId; pendingRpc.set(id, res); bridge.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+let bridgeExit = null;
+const rpc = (method, params) => new Promise((res, rej) => {
+  if (bridgeExit) { rej(Error(bridgeExit)); return; }
+  const id = ++rpcId; pendingRpc.set(id, res); bridge.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+});
+// If the bridge dies (port taken, crash), fail now instead of waiting on an answer that never comes.
+bridge.on('exit', (code) => {
+  bridgeExit = `the MCP bridge exited (code ${code})`;
+  for (const [id, res] of pendingRpc) { res({ id, error: { message: bridgeExit } }); pendingRpc.delete(id); }
+});
+process.on('exit', () => bridge.kill());
 async function tool(name, args = {}) {
   const r = await rpc('tools/call', { name, arguments: args });
+  if (r.error) throw Error(`${name}: ${r.error.message}`);
   const text = r.result?.content?.[0]?.text ?? '';
   if (r.result?.isError) throw Error(`${name}: ${text}`);
   try { return JSON.parse(text); } catch { return text; }
@@ -453,11 +464,12 @@ try {
         const runs = [];
         for (let round = 0; round < 2; round++) for (const turbo of [false, true]) {
           const g = await panel.evaluate(async (m) => chrome.runtime.sendMessage(m), { to: 'offscreen', type: 'generate', messages, maxNewTokens: jsonMode ? 96 : 160, turbo, jsonMode });
-          runs.push({ mode: g.mode, tokens: g.tokens, tps: +g.tps.toFixed(2), ttftMs: Math.round(g.ttftMs), tau: g.tau === null ? null : +g.tau.toFixed(3), sha: g.idsSha256, stop: g.stop, error: g.error });
+          runs.push({ mode: g.mode, tokens: g.tokens, tps: +g.tps.toFixed(2), ttftMs: Math.round(g.ttftMs), ms: Math.round(g.ms), tau: g.tau === null ? null : +g.tau.toFixed(3), sha: g.idsSha256, stop: g.stop, error: g.error });
         }
         const plain = runs.filter((x) => x.mode === 'plain'), mtp = runs.filter((x) => x.mode === 'mtp');
         const mean = (a) => +(a.reduce((x, y) => x + y.tps, 0) / a.length).toFixed(2);
-        receipt.phaseC.push({ fixture: T.fixture.replace('.html', ''), jsonMode, promptTokens: null, exact: mtp.every((x) => x.sha === plain[0].sha) && plain.every((x) => x.sha === plain[0].sha),
+        const meanMs = (a) => Math.round(a.reduce((x, y) => x + y.ms, 0) / a.length);
+        receipt.phaseC.push({ plainMs: meanMs(plain), mtpMs: meanMs(mtp), fixture: T.fixture.replace('.html', ''), jsonMode, promptTokens: null, exact: mtp.every((x) => x.sha === plain[0].sha) && plain.every((x) => x.sha === plain[0].sha),
           tokens: plain[0].tokens, plainTps: mean(plain), mtpTps: mean(mtp), speedup: +(mean(mtp) / mean(plain)).toFixed(3), tau: +(mtp.reduce((t, x) => t + (x.tau ?? 0), 0) / mtp.length).toFixed(3), runs });
         const c = receipt.phaseC.at(-1);
         log(`  C ${c.fixture} json=${jsonMode} exact=${c.exact} ${c.tokens} tok plain ${c.plainTps} mtp ${c.mtpTps} (x${c.speedup}, tau ${c.tau})`);
@@ -521,6 +533,8 @@ receipt.summary = {
   // The agent always decodes with JSON mode on; the JSON-off rows run longer (160 token cap) and are reported second.
   mtpTpsJson: receipt.phaseC ? +(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpTps / arr.length, 0)).toFixed(2) : null,
   plainTpsJson: receipt.phaseC ? +(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.plainTps / arr.length, 0)).toFixed(2) : null,
+  mtpMsJson: receipt.phaseC ? Math.round(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpMs / arr.length, 0)) : null,
+  plainMsJson: receipt.phaseC ? Math.round(receipt.phaseC.filter((c) => c.jsonMode).reduce((a, c, _i, arr) => a + c.plainMs / arr.length, 0)) : null,
   mtpTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpTps / arr.length, 0)).toFixed(2) : null,
   plainTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.plainTps / arr.length, 0)).toFixed(2) : null,
 };
