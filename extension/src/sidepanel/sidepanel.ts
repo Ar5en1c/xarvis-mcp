@@ -11,6 +11,11 @@ const queue: Extract<AgentEvent, { type: 'approval' }>[] = [];
 let currentApproval: string | null = null;
 function showApproval(): void {
   const ev = queue[0];
+  // A new card arms its buttons after a short pause, so a click meant for the previous card can't approve this one.
+  if (ev && ev.approvalId !== currentApproval) {
+    for (const b of ['approve', 'reject']) $<HTMLButtonElement>(b).disabled = true;
+    setTimeout(() => { for (const b of ['approve', 'reject']) $<HTMLButtonElement>(b).disabled = false; }, 600);
+  }
   currentApproval = ev?.approvalId ?? null;
   $('approval').hidden = !ev;
   if (!ev) return;

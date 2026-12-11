@@ -330,7 +330,9 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       // commit whichever option is active, not one the guard or the human checked, so never after an approval and
       // never while a destructive option is open.
       if (approved || destructiveOptionOpen()) return { ok: false, detail: `"${chosen}" was clicked but did not stick; keyboard repair skipped` };
-      key(el, 'keydown', 'ArrowDown'); key(el, 'keydown', 'Enter');
+      key(el, 'keydown', 'ArrowDown');
+      if (destructiveOptionOpen()) { closeOpenLists(); return { ok: false, detail: `"${chosen}" did not stick; keyboard repair stopped next to a destructive option` }; }
+      key(el, 'keydown', 'Enter');
       const ok2 = await waitFor(() => normText(currentValue(el, kind)).includes(normText(chosen)), 600);
       return ok2 ? { ok: true, repaired: true, detail: `selected "${chosen}" with the keyboard` } : { ok: false, detail: `picked "${chosen}" but the combobox shows "${txt(currentValue(el, kind)).slice(0, 40)}"` };
     }

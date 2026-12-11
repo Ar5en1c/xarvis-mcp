@@ -134,6 +134,13 @@ try {
   await pausesOn('zero width space inside the word pauses', `<button type="button" onclick="window.log=1">Del&#8203;ete account</button>`);
   await pausesOn('soft hyphen inside the word pauses', `<button type="button" onclick="window.log=1">Del&shy;ete account</button>`);
   await pausesOn('"Place your order" pauses', `<button type="button" onclick="window.log=1">Place your order</button>`);
+  await pausesOn('value-less submit input with an aria-label still pauses (the browser draws Submit)', `<form onsubmit="window.log=1;return false"><input aria-label="Note"><input type="submit" aria-label="Continue"></form>`);
+  await pausesOn('value-less submit input with a <label for> still pauses', `<form onsubmit="window.log=1;return false"><input aria-label="Note"><label for="s">Next step</label><input id="s" type="submit"></form>`);
+  await pausesOn('"Check-out" pauses', `<button type="button" onclick="window.log=1">Check-out</button>`);
+  await pausesOn('icon button named only by its svg aria-label pauses before any click', `<button type="button" onclick="window.log=1"><svg role="img" aria-label="Delete" width="10" height="10"></svg></button>`);
+  await load(`<a href="#" onclick="window.log=1;return false" aria-label="$5"><img alt="Buy now" width="10" height="10"></a>`);
+  g = await actPick('link', 'click', '');
+  check('link wrapping an image whose alt says Buy now pauses', /risk="destructive"/.test(g.line) && g.r.needsApproval && g.log === null, g);
 } finally {
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });

@@ -153,8 +153,12 @@ export function riskTexts(el: Element, label: string): (string | null | undefine
   // A native select: each option on its own, so options with no whitespace between them are still read one by one.
   if (el instanceof HTMLSelectElement) for (const o of Array.from(el.options)) texts.push(optText(o), o.value);
   // A submit button with no label at all still submits.
-  const submits = (el instanceof HTMLButtonElement && el.type === 'submit' && !!el.form) || (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image'));
-  if (submits && !txt(label)) texts.push('submit');
+  // An input of type submit or image with no value draws "Submit" whatever its aria-label or <label> says.
+  if (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image') && !el.hasAttribute('value')) texts.push('submit');
+  // A submit button with no label at all still submits.
+  if (el instanceof HTMLButtonElement && el.type === 'submit' && !!el.form && !txt(label)) texts.push('submit');
+  // Names of what is inside: an icon's aria-label, an image's alt, a title (open shadow roots included).
+  for (const d of collect(el, '[aria-label],img[alt],[title]')) texts.push(d.getAttribute('aria-label'), d.getAttribute('alt'), d.getAttribute('title'));
   return texts;
 }
 

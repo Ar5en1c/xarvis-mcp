@@ -75,7 +75,7 @@ claude mcp add xarvis -- node /path/to/xarvis-browser-agent/bridge/mcp-server.mj
 
 Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract`, `xarvis_status`.
 
-Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time.
+Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time. `XARVIS_ALLOW_ORIGIN` adds origins to that pin, for an extension loaded under another ID.
 
 ## Tests
 
