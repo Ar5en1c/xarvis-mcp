@@ -16,7 +16,8 @@
     "serve:model": "node bridge/model-server.mjs",
     "bridge": "node bridge/mcp-server.mjs",
     "e2e": "node eval/run-e2e.mjs",
-    "preflight": "node scripts/preflight-files.mjs"
+    "preflight": "node scripts/preflight-files.mjs",
+    "test:dom": "node eval/dom-safety.mjs"
   },
   "dependencies": {
     "ws": "8.18.3"

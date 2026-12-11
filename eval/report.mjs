@@ -39,6 +39,15 @@ L.push(`| MCP | server ${r.mcp.initialize?.name} ${r.mcp.initialize?.version}, t
 
 L.push('The test profile turns off or blackholes Chrome\'s own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Requests are attributed by initiator in the net log: Xarvis rows come from the extension, offscreen, content and fixture pages, browser rows from the browser process (initiator `not an origin`).', '');
 
+const domFile = path.join(ROOT, 'eval/out/dom-safety.json');
+if (fs.existsSync(domFile)) {
+  const d = JSON.parse(fs.readFileSync(domFile, 'utf8'));
+  fs.writeFileSync(path.join(ROOT, `eval/receipts/${day}-dom-safety.json`), JSON.stringify(d, null, 1));
+  L.push('## DOM safety cases', '');
+  L.push(`\`npm run test:dom\` (${d.at}), receipt [\`receipts/${day}-dom-safety.json\`](receipts/${day}-dom-safety.json): ${d.results.filter((x) => x.ok).length}/${d.results.length} pass.`, '');
+  for (const x of d.results) L.push(`- ${x.ok ? 'pass' : 'FAIL'}: ${x.name}`);
+  L.push('');
+}
 L.push('## Phase A: executor through the MCP bridge', '');
 L.push('| fixture | result | ms | checks |', '|---|---|---:|---|');
 for (const a of r.phaseA) L.push(`| ${a.fixture} | ${a.ok ? 'pass' : 'FAIL'} | ${a.ms} | ${a.checks ? a.checks.map((c) => `${c.ok ? '' : 'FAIL '}${c.what}`).join('; ') : a.error} |`);

@@ -34,6 +34,9 @@ function collect(root: Document | ShadowRoot | Element, sel: string, out: Elemen
   return out;
 }
 
+/** Every element matching sel on the page, open shadow roots included (the same reach as the snapshot). */
+export const deepAll = (sel: string): Element[] => collect(document, sel);
+
 function rootOf(el: Element): Document | ShadowRoot {
   const r = el.getRootNode();
   return r instanceof ShadowRoot ? r : document;
@@ -51,6 +54,19 @@ function ownText(el: Element): string {
   c.querySelectorAll('input,select,textarea,[role=listbox],script,style').forEach((n) => n.remove());
   return txt(c.textContent);
 }
+
+/** The same text with a space at every text node boundary, so "Remove<span>2</span>" also reads "Remove 2". */
+function spacedText(el: Element): string {
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll('input,select,textarea,[role=listbox],script,style').forEach((n) => n.remove());
+  const parts: string[] = [];
+  const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) parts.push(n.nodeValue ?? '');
+  return txt(parts.join(' '));
+}
+
+/** The text a select shows for an option: its label attribute, else its text. */
+const optText = (o: HTMLOptionElement): string => txt(o.label || o.textContent);
 
 export function kindOf(el: Element): Kind | null {
   const tag = el.tagName.toLowerCase();
@@ -112,7 +128,13 @@ export function labelFor(el: Element, kind: Kind): string {
 export function riskTexts(el: Element, label: string): (string | null | undefined)[] {
   // Only form controls carry a text value (an <li> has a numeric .value).
   const v = 'value' in el && typeof (el as HTMLInputElement).value === 'string' ? (el as HTMLInputElement).value : null;
-  return [label, v, el.getAttribute('aria-label'), el.getAttribute('title'), ownText(el)];
+  const texts: (string | null | undefined)[] = [label, v, el.getAttribute('aria-label'), el.getAttribute('title'), ownText(el), spacedText(el)];
+  // A native select: each option on its own, so options with no whitespace between them are still read one by one.
+  if (el instanceof HTMLSelectElement) for (const o of Array.from(el.options)) texts.push(optText(o), o.value);
+  // A submit button with no label at all still submits.
+  const submits = (el instanceof HTMLButtonElement && el.type === 'submit' && !!el.form) || (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image'));
+  if (submits && !txt(label)) texts.push('submit');
+  return texts;
 }
 
 function isChecked(el: Element): boolean {
@@ -174,7 +196,7 @@ function stateOf(el: Element, kind: Kind): ElState | undefined {
 }
 
 export function valueOf(el: Element, kind: Kind): string | undefined {
-  if (el instanceof HTMLSelectElement) return txt(el.selectedOptions[0]?.textContent ?? '');
+  if (el instanceof HTMLSelectElement) return el.selectedOptions[0] ? optText(el.selectedOptions[0]) : '';
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el.value;
   if (kind === 'textarea') return txt(el.textContent);
   if (kind === 'combobox') return txt(el.getAttribute('aria-valuetext')) || ownText(el);
@@ -193,7 +215,7 @@ function describe(el: Element, kind: Kind, ref: number): ElementDesc {
   const d: ElementDesc = { kind, label, inViewport: inViewport(proxyLabel(el) ?? el), ref };
   if (kind === 'input') d.type = ((el as HTMLInputElement).type || 'text').toLowerCase();
   if (kind === 'input' || kind === 'textarea' || kind === 'select' || kind === 'combobox') d.val = valueOf(el, kind) ?? '';
-  if (el instanceof HTMLSelectElement) d.opts = Array.from(el.options).map((o) => txt(o.textContent));
+  if (el instanceof HTMLSelectElement) d.opts = Array.from(el.options).map(optText);
   else if (kind === 'combobox') {
     const lb = listboxOf(el);
     const expanded = el.getAttribute('aria-expanded') === 'true';

@@ -82,6 +82,7 @@ Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which c
 ```sh
 npm test          # contract, verifier, safety, agent loop, MCP bridge, model server, real tokenizer budget
 npm run typecheck
+npm run test:dom  # the content script on tricky markup (glued text, shadow DOM, blur commits), headless, no network
 npm run e2e       # live: Chrome for Testing, temp profile, net log, 5 fixtures (needs the local weights)
 node eval/report.mjs
 ```
@@ -92,7 +93,7 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 - Phase B, where the model plans whole tasks, needs a model trained on the contract. The current local model (`youxai-apply-2b`) wasn't, and it fails those tasks. `eval/RESULTS.md` breaks down how.
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
-- Same-origin iframes and closed shadow roots aren't snapshotted.
+- Iframes and closed shadow roots aren't snapshotted.
 - The destructive check reads labels. A button labeled "Continue" that actually submits isn't caught.
 - The bridge token sits in your home folder, so any process running as your user can read it. The bridge trusts the local user account.
 

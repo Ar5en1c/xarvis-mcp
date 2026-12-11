@@ -115,7 +115,7 @@ The assistant turn is the canonical action and nothing else.
 
 ## 4. Safety invariant (code, not prompt)
 
-Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when its label, text value (an input's value, a select's selected value), aria-label, title or own text (lower cased, whitespace collapsed) matches any of the patterns below. A native select's own text includes every option, so a select with any destructive option is gated on every change. The patterns:
+Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when any of these, lower cased with whitespace collapsed, matches a pattern below: its label, its value property, aria-label, title, own text, the same text with a space at every text node boundary (so `Remove<span>2</span>` also reads `remove 2`), for a native select each option's text and value on its own, and the word `submit` for a submit control with no label. So a select with any destructive option is gated on every change. The patterns:
 
 `submit`, `pay`, `pay now`, `purchase`, `check out` / `checkout`, `delete`, `remove`, `send`, `post`, `confirm order`, `place order`, `buy` (whole words, case insensitive).
 
@@ -146,4 +146,4 @@ On failure the runtime asks once more with the same messages, plus the bad reply
 
 ## Versioning
 
-Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte and do not reject any action an earlier 1.0.x accepted may bump `version` (1.0.x). A safety fix that makes the snapshot show what the browser shows, so the destructive rule can see it, may also bump 1.0.x and is listed in the changelog as a rendered change.
+Any change to the snapshot text, the action keys or the prompt is a new contract id (`xarvis.dom_action.v2`). Fixes that do not change any rendered byte and do not reject any action an earlier 1.0.x accepted may bump `version` (1.0.x). Two kinds of rendered change may also bump 1.0.x, and each is listed in the changelog: a safety fix that lets the destructive rule see an element it missed, or that makes the snapshot show what the browser shows; and code brought in line with a rule this contract already stated.

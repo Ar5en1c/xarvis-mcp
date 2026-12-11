@@ -4,7 +4,7 @@
 import type { Action, Kind } from '../contract/contract.ts';
 import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
 import { clip, LABEL_MAX } from '../contract/snapshot.ts';
-import { elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
+import { deepAll, elementFor, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
 
 export interface ExecResult {
   ok: boolean;
@@ -145,11 +145,11 @@ function visibleOptions(el: Element): Element[] {
 const OPTION_SEL = '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]';
 /** Any open option or menu item on the page that the destructive rule matches (keys or blur could commit it without a click). */
 function destructiveOptionOpen(): boolean {
-  return Array.from(document.querySelectorAll(OPTION_SEL)).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
+  return deepAll(OPTION_SEL).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
 }
 /** Any open option or menu item at all: some widgets commit the highlighted one on blur. */
 function optionsOpen(): boolean {
-  return Array.from(document.querySelectorAll(OPTION_SEL)).some(isVisible);
+  return deepAll(OPTION_SEL).some(isVisible);
 }
 
 function matchOption(opts: Element[], want: string): Element | undefined {
@@ -191,11 +191,21 @@ class Refused extends Error {}
 export async function execute(a: Action, approved: boolean, bind: Binding = {}): Promise<ExecResult> {
   // Ids name elements of one snapshot only. If the page was snapshotted again since, the id may name something else.
   if (bind.gen !== undefined && a.target !== null && bind.gen !== snapshotGen()) return { ok: false, detail: 'the page was snapshotted again since this action was planned; ids changed, not run' };
-  try { return await run(a, approved, bind); } catch (e) {
-    if (e instanceof NeedsApproval) return { ok: false, detail: e.message, needsApproval: true, option: e.option };
-    if (e instanceof Refused) return { ok: false, detail: e.message };
-    throw e;
+  let r: ExecResult;
+  try { r = await run(a, approved, bind); } catch (e) {
+    if (e instanceof NeedsApproval) r = { ok: false, detail: e.message, needsApproval: true, option: e.option };
+    else if (e instanceof Refused) r = { ok: false, detail: e.message };
+    else throw e;
   }
+  // A combobox list left open (after a fill, a failed pick, or a pause for approval) could be committed by the next
+  // focus change, so it is closed with Escape, which commits nothing.
+  const el = a.target ? elementFor(a.target) : undefined;
+  if (el && (a.action === 'fill' || a.action === 'select') && kindOf(el) === 'combobox' && optionsOpen()) {
+    key(el, 'keydown', 'Escape'); key(el, 'keyup', 'Escape');
+    await sleep(60);
+    if (r.ok && a.action === 'fill' && !fillOk(el, 'combobox', a.value)) r = { ok: false, detail: 'the value did not stay after the open list was closed' };
+  }
+  return r;
 }
 
 async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecResult> {
@@ -268,8 +278,10 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
     case 'select': {
       if (el instanceof HTMLSelectElement) {
         const want = normText(a.value);
-        const opt = Array.from(el.options).find((o) => normText(o.textContent) === want || normText(o.value) === want)
-          ?? (approved ? undefined : Array.from(el.options).find((o) => normText(o.textContent).startsWith(want)));
+        // After approval only the option text the human saw on the card counts: no value attribute, no prefix match.
+        const shown = (o: HTMLOptionElement) => normText(o.label || o.textContent);
+        const opt = Array.from(el.options).find((o) => shown(o) === want)
+          ?? (approved ? undefined : Array.from(el.options).find((o) => normText(o.value) === want) ?? Array.from(el.options).find((o) => shown(o).startsWith(want)));
         if (!opt) return { ok: false, detail: `no option "${a.value}"` };
         const w = await watch(() => { el.focus(); setNativeValue(el, opt.value); fireInput(el, null, 'insertReplacementText'); fireChange(el); }, 600);
         if (el.value === opt.value) return { ok: true, detail: `selected "${txt(opt.textContent)}"`, mutations: w.mutations };
