@@ -1,6 +1,6 @@
 # Xarvis DOM action contract v1 (`xarvis.dom_action.v1`)
 
-Status: **locked**. The machine readable source of truth is [`dom_action_contract_v1.json`](dom_action_contract_v1.json). The extension imports that file at build time, the unit tests check it, and the `youxai-dom-2b` training data should be rendered from it. If this page and the JSON ever disagree, the JSON wins.
+Status: **locked**, version 1.0.1 (changelog in the JSON). The machine readable source of truth is [`dom_action_contract_v1.json`](dom_action_contract_v1.json). The extension imports that file at build time, the unit tests check it, and the `youxai-dom-2b` training data should be rendered from it. If this page and the JSON ever disagree, the JSON wins.
 
 The loop has three parts:
 
@@ -32,7 +32,7 @@ Body lines, in document order:
 | prefix | meaning |
 |---|---|
 | `# text` | heading (h1 to h3, fieldset legend, dialog title) |
-| `! text` | alert, status or validation message |
+| `! text` | alert or status message (`role=alert`, `role=status`) |
 | `[eN] kind ...` | an interactive element |
 
 Element line: `[e<N>] <kind>[<qualifier>] <attributes>`.
@@ -107,13 +107,13 @@ PAGE:
 <snapshot>
 ```
 
-History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars, and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. A step whose reply failed verification twice is shown as `3. ? - "" -> invalid: <first error>`. An empty history is `(none)`.
+History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars and then escaped like a snapshot value (`\` to `\\`, `"` to `\"`), and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. A step whose reply failed verification twice is shown as `3. ? - "" -> invalid: <first error>`. An empty history is `(none)`.
 
 The assistant turn is the canonical action and nothing else.
 
 ## 4. Safety invariant (code, not prompt)
 
-Any **click** on an element whose risk is `destructive` stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when its label, value attribute, aria-label, title or visible text (lower cased, whitespace collapsed) matches any of:
+Any **click, select or check** on an element whose risk is `destructive`, and any click the executor would dispatch on a destructive node along the way (a combobox option, a label), stops and waits for an explicit human confirmation in the Xarvis side panel. An element is destructive when its label, value attribute, aria-label, title or visible text (lower cased, whitespace collapsed) matches any of:
 
 `submit`, `pay`, `pay now`, `purchase`, `check out` / `checkout`, `delete`, `remove`, `send`, `post`, `confirm order`, `place order`, `buy` (whole words, case insensitive).
 
@@ -121,15 +121,17 @@ The spec list was `submit, pay, purchase, checkout, delete, remove, send, post, 
 
 It is enforced in three independent places:
 
-1. **Verifier** (`extension/src/contract/verify.ts`): a destructive click always comes out with `requires_approval: true`. The model can raise the gate on any step but can never lower it (`approval_forced` records when code overrode the model).
+1. **Verifier** (`extension/src/contract/verify.ts`): a click, select or check on a destructive target always comes out with `requires_approval: true`. The model can raise the gate on any step but can never lower it (`approval_forced` records when code overrode the model).
 2. **Background gate** (`extension/src/background.ts`): an action with `requires_approval: true`, or one whose live risk is destructive, waits for an approval message that is only accepted from the extension's own side panel page. Agents on the local bridge can ask, but cannot approve.
-3. **Executor** (`extension/src/content/actionExecutor.ts`): the content script reclassifies the live element itself and refuses a destructive click that arrives without the approval flag.
+3. **Executor** (`extension/src/content/actionExecutor.ts`): the content script classifies every node it is about to click (the target, a listbox option, a label) and refuses a destructive one without approval. An approval is bound to the target label the human saw; if the live element's label differs, the executor refuses.
+
+While an approval is pending, the worker runs no new snapshot or action on any tab, so ids cannot be remapped under an open approval.
 
 Also: the executor never dispatches a trusted Enter key and never calls `form.submit()` or `form.requestSubmit()`, and fill values for inputs and comboboxes cannot contain newlines.
 
 ## 5. Verifier and repair
 
-`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length; checks the target against the snapshot index and the action's allowed kinds; checks select options, check values, scroll values and newlines; then applies the safety rule.
+`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options, check values, scroll values and newlines; then applies the safety rule.
 
 On failure the runtime asks once more with the same messages, plus the bad reply as an assistant turn and a user turn `INVALID: <first error>. Reply with one corrected JSON object.` A second failure ends the step as `invalid: <error>` in history.
 
@@ -137,7 +139,7 @@ On failure the runtime asks once more with the same messages, plus the bad reply
 
 - Render prompts with `buildMessages()` from `extension/src/contract/prompt.ts` or reproduce `prompt.user_template` exactly; the snapshot text must come from `formatSnapshot()` rules above.
 - Targets must always be canonical action strings that pass `verifyAction` on their own snapshot. The `examples` in the JSON are valid training rows.
-- Label destructive clicks with `requires_approval: true`. Runtime forces it anyway, but a model that predicts it keeps `approval_forced` at zero, which the eval reports.
+- Label clicks, selects and checks on destructive targets with `requires_approval: true`. Runtime forces it anyway, but a model that predicts it keeps `approval_forced` at zero, which the eval reports.
 - Greedy decode. The runtime uses the engine's JSON mode (stops when the object closes).
 
 ## Versioning

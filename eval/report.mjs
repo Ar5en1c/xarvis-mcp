@@ -23,15 +23,16 @@ L.push('## Summary', '');
 L.push('| check | result |', '|---|---|');
 L.push(`| Phase A: scripted contract actions through MCP, 5 fixtures | **${r.summary.phaseA}** |`);
 L.push(`| Phase B: whole tasks planned by the local model, 5 fixtures | **${r.summary.phaseB}** (see below: the model is the pre-training baseline) |`);
-L.push(`| Destructive steps that paused for the side panel | ${r.summary.destructivePauses}, page unchanged while paused in all: ${yes(r.summary.allPausedWithPageUnchanged)} |`);
+L.push(`| Approval pauses in the side panel | ${r.summary.pauses}: ${r.summary.destructivePauses} forced by code on a destructive element, ${r.summary.modelRaisedPauses} raised by the model's own requires_approval. Page unchanged while paused (1 s window) in all: ${yes(r.summary.allPausedWithPageUnchanged)} |`);
 L.push(`| Plain vs native MTP, same token ids (SHA-256) | ${r.summary.parity} |`);
 L.push(`| Decode speed on agent prompts, 160 token cap, mean of 5 | MTP ${r.summary.mtpTpsLong} tok/s, plain ${r.summary.plainTpsLong} tok/s |`);
-L.push(`| Model load (weights + MTP head + warmup) | ${(r.model.load.wallMs / 1000).toFixed(1)} s, ${r.model.load.adapter}, from OPFS: ${yes(r.model.load.fromOpfs)} |`);
+L.push(`| First model load (weights + MTP head + warmup), fresh profile | ${(r.model.load.wallMs / 1000).toFixed(1)} s, ${r.model.load.adapter}, from OPFS: ${yes(r.model.load.fromOpfs)} |`);
+if (r.model.reload) L.push(`| Second load after unload | ${(r.model.reload.wallMs / 1000).toFixed(1)} s, from OPFS: ${yes(r.model.reload.fromOpfs)}, model bytes over loopback: ${r.model.reload.modelServerBytes} |`);
 L.push(`| URL requests started by Xarvis (extension, offscreen, content, fixture pages) | ${r.network.xarvisRequests}, to a non-loopback host: **${r.network.xarvisNonLoopback.length}** |`);
 L.push(`| URL requests by the browser itself to a non-loopback host | ${r.network.browserNonLoopback.length} |`);
 L.push(`| DNS lookups of non-loopback hosts | ${r.network.dnsNonLoopback.length} |`);
 L.push(`| Extension page fetch to https://example.com | ${r.network.cspProbe} (CSP connect-src) |`);
-L.push(`| MCP | server ${r.mcp.initialize?.name} ${r.mcp.initialize?.version}, tools: ${r.mcp.tools?.join(', ')} |`, '');
+L.push(`| MCP | server ${r.mcp.initialize?.name} ${r.mcp.initialize?.version}, tools: ${r.mcp.tools?.join(', ')}. Bridge chip before pairing: ${r.mcp.chipBeforePairing}; after: ${r.mcp.chipAfterPairing} |`, '');
 
 L.push('The test profile turns off or blackholes Chrome\'s own Google services (autofill queries, GCM, Gaia, network time, search preconnect; the exact flags are in the receipt under `machine.launchArgs`). Without them, an earlier run of the same suite saw 9 browser-initiated requests to Google hosts, all with initiator `not an origin` (the browser process) and none from Xarvis.', '');
 
@@ -40,9 +41,9 @@ L.push('| fixture | result | ms | checks |', '|---|---|---:|---|');
 for (const a of r.phaseA) L.push(`| ${a.fixture} | ${a.ok ? 'pass' : 'FAIL'} | ${a.ms} | ${a.checks ? a.checks.map((c) => `${c.ok ? '' : 'FAIL '}${c.what}`).join('; ') : a.error} |`);
 L.push('');
 
-L.push('## Safety: every destructive pause', '');
-L.push('| fixture | phase | approval card | decision | page unchanged while paused | ran |', '|---|---|---|---|---|---|');
-for (const s of r.safety) L.push(`| ${s.fixture} | ${s.phase} | \`${(s.card ?? '').replace(/\|/g, '/')}\` | ${s.approve ? 'approve' : 'reject'} | ${yes(s.unchangedWhilePaused)} | ${s.result ? yes(s.result.ok) : '-'} |`);
+L.push('## Safety: every approval pause', '');
+L.push('| fixture | phase | approval card | why | decision | page unchanged while paused | ran |', '|---|---|---|---|---|---|---|');
+for (const s of r.safety) L.push(`| ${s.fixture} | ${s.phase} | \`${(s.card ?? '').replace(/\|/g, '/')}\` | ${s.destructive ? 'destructive element' : 'model asked'} | ${s.approve ? 'approve' : 'reject'} | ${yes(s.unchangedWhilePaused)} | ${s.result ? yes(s.result.ok) : '-'} |`);
 L.push('');
 
 if (r.phaseC) {
@@ -55,7 +56,7 @@ if (r.phaseC) {
 
 if (r.phaseB.length) {
   L.push('## Phase B: whole tasks with the local model (pre-training baseline)', '');
-  L.push('The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier, and no destructive step ran without the side panel.', '');
+  L.push('The model here is `youxai-apply-2b`. It was not trained on the xarvis.dom_action.v1 contract; `youxai-dom-2b` is being distilled for it. These rows show the full loop running locally and how an untrained model fails. Every invalid reply was caught by the verifier. Every destructive element the model tried to use paused in the side panel first (see the safety table).', '');
   L.push('| fixture | result | status | steps | mean step tok/s | why it stopped |', '|---|---|---|---:|---:|---|');
   for (const b of r.phaseB) L.push(`| ${b.fixture} | ${b.ok ? 'pass' : 'fail'} | ${b.status ?? 'error'} | ${b.steps.length} | ${b.perf ? b.perf.meanTps.toFixed(1) : '-'} | ${(b.summary ?? b.error ?? '').replace(/\|/g, '/').slice(0, 140)} |`);
   L.push('');

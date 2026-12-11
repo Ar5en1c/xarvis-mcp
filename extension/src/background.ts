@@ -17,6 +17,8 @@ const DEFAULTS = {
   turbo: true,
   maxSteps: 12,
   maxNewTokens: 96,
+  /** Pairing secret for the local bridge (bridge/mcp-server.mjs --print-token). Empty: the bridge stays off. */
+  bridgeToken: '',
 };
 type Settings = typeof DEFAULTS;
 const SIDEPANEL_URL = chrome.runtime.getURL('sidepanel.html');
@@ -96,17 +98,16 @@ async function snapshot(tabId: number): Promise<SnapshotReply> {
   return r;
 }
 
-async function executeOn(tabId: number, action: Action, approved: boolean) {
+async function executeOn(tabId: number, action: Action, approved: boolean, approvedLabel?: string) {
   const url0 = (await chrome.tabs.get(tabId)).url;
   try {
-    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }>(tabId, { to: 'content', type: 'execute', action, approved });
+    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel });
     return r ?? { ok: false, detail: 'no reply from the page' };
   } catch (e) {
     // A click that navigates tears down the content script before it can answer.
     await new Promise((r) => setTimeout(r, 300));
     const t = await chrome.tabs.get(tabId).catch(() => null);
     if (t && t.url !== url0) return { ok: true, detail: 'navigated' };
-    if (/message port closed|back\/forward cache/.test(String((e as Error).message))) return { ok: true, detail: 'page reloaded or navigated' };
     return { ok: false, detail: `page error: ${(e as Error).message}` };
   }
 }
@@ -129,6 +130,16 @@ async function loadModel(): Promise<ModelStatus> {
   return model;
 }
 
+/** Drop the GPU model (closes the offscreen document); the next load reads the OPFS copy. */
+async function unloadModel(): Promise<void> {
+  assertIdle();
+  const url = chrome.runtime.getURL('offscreen.html');
+  const ctx = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT], documentUrls: [url] });
+  if (ctx.length) await chrome.offscreen.closeDocument();
+  model = { state: 'idle' };
+  emit({ type: 'model', status: model });
+}
+
 async function generate(messages: ChatMsg[], o: { structured?: boolean } = {}): Promise<GenerateReply> {
   if (model.state !== 'ready') { const st = await loadModel(); if (st.state !== 'ready') throw Error(`model not ready: ${st.error ?? st.state}`); }
   const s = await settings();
@@ -138,9 +149,9 @@ async function generate(messages: ChatMsg[], o: { structured?: boolean } = {}): 
 }
 
 // ------------------------------------------------------------------ approval gate
-function requestApproval(runId: string, action: Action, label: string, url: string, source: 'panel' | 'bridge'): Promise<boolean> {
+function requestApproval(runId: string, action: Action, label: string, url: string, source: 'panel' | 'bridge', destructive: boolean): Promise<boolean> {
   const approvalId = crypto.randomUUID();
-  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label, url, source };
+  const ev: Extract<AgentEvent, { type: 'approval' }> = { type: 'approval', runId, approvalId, action, label, url, source, destructive };
   chrome.action.setBadgeText({ text: '!' }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#d4a017' }).catch(() => {});
   return new Promise<boolean>((resolve) => {
@@ -163,8 +174,16 @@ function decide(approvalId: string, approved: boolean): boolean {
 }
 
 // ------------------------------------------------------------------ tasks
+let acting = false;
+/** Nothing new may touch a page while a run, an agent action or an approval is open: a new snapshot would remap ids under it. */
+function assertIdle(): void {
+  if (pending.size) throw Error('an approval is pending in the Xarvis side panel; wait for it');
+  if (run) throw Error(`a task is running ("${run.task.slice(0, 60)}")`);
+  if (acting) throw Error('another action is in progress');
+}
+
 async function runOnTab(task: string, tabHint: string | undefined, source: 'panel' | 'bridge', maxSteps?: number) {
-  if (run) throw Error('a task is already running');
+  assertIdle();
   const s = await settings();
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
@@ -177,14 +196,14 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
     result = await runTask(task, {
       snapshot: async () => { const r = await snapshot(tabId); return { text: r.text, index: r.index }; },
       generate: async (m, o) => { const g = await generate(m, o); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
-      execute: (a, approved) => executeOn(tabId, a, approved),
-      requestApproval: async (a, label) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source),
+      execute: (a, approved, label) => executeOn(tabId, a, approved, label),
+      requestApproval: async (a, label, destructive) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source, destructive),
       onStep: (r) => {
         run?.steps.push(r);
         emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail });
       },
       shouldStop: () => run?.stop === true,
-    }, maxSteps ?? s.maxSteps);
+    }, Math.max(1, Math.min(40, Math.floor(maxSteps ?? s.maxSteps))));
   } catch (e) {
     result = { status: 'error', summary: (e as Error).message, steps: run?.steps ?? [], extracted: [] };
   } finally {
@@ -196,6 +215,12 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
 
 /** One action from an agent: verified against the tab's latest snapshot, gated, executed. */
 async function actOnTab(raw: unknown, tabHint?: string) {
+  assertIdle();
+  acting = true;
+  try { return await actOnTabInner(raw, tabHint); } finally { acting = false; }
+}
+
+async function actOnTabInner(raw: unknown, tabHint?: string) {
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
@@ -209,12 +234,20 @@ async function actOnTab(raw: unknown, tabHint?: string) {
   const v = verifyAction(text, index);
   if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
   const a = v.action;
+  const label = a.target ? index[a.target]?.label ?? '' : '';
+  const destructive = a.target ? index[a.target]?.risk === 'destructive' : false;
   let approved = false;
+  const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
   if (gateNeeded(a, index)) {
-    approved = await requestApproval('bridge', a, a.target ? index[a.target]?.label ?? '' : '', tab.url ?? '', 'bridge');
-    if (!approved) return { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
+    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', destructive);
+    if (!approved) return rejected;
   }
-  const r = await executeOn(tabId, a, approved);
+  let r = await executeOn(tabId, a, approved, approved ? label : undefined);
+  if (!r.ok && r.needsApproval && !approved) {
+    approved = await requestApproval('bridge', a, label, tab.url ?? '', 'bridge', true);
+    if (!approved) { indexByTab.delete(tabId); return rejected; }
+    r = await executeOn(tabId, a, true, label);
+  }
   indexByTab.delete(tabId); // the page changed; the next act verifies against a new snapshot
   return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };
 }
@@ -229,13 +262,20 @@ chrome.runtime.onConnect.addListener((port) => {
   port.postMessage({ type: 'model', status: model } satisfies AgentEvent);
   port.postMessage({ type: 'bridge', connected: bridgeUp } satisfies AgentEvent);
   for (const p of pending.values()) port.postMessage(p.ev);
-  port.onMessage.addListener(async (m: { type: string; task?: string; approvalId?: string; approved?: boolean }) => {
+  port.onMessage.addListener(async (m: { type: string; task?: string; approvalId?: string; approved?: boolean; token?: string }) => {
     if (m.type === 'ping') return;
     if (m.type === 'run' && m.task) runOnTab(m.task, undefined, 'panel').catch((e) => port.postMessage({ type: 'run-end', runId: '', status: 'error', summary: (e as Error).message }));
     if (m.type === 'stop' && run) run.stop = true;
     if (m.type === 'load') loadModel().catch(() => {});
     // Approvals come only from the extension's own side panel page (checked on connect above).
     if (m.type === 'decide' && m.approvalId) decide(m.approvalId, m.approved === true);
+    if (m.type === 'pair' && typeof m.token === 'string') {
+      const s = await chrome.storage.local.get('settings');
+      await chrome.storage.local.set({ settings: { ...(s.settings ?? {}), bridgeToken: m.token.trim() } });
+      try { ws?.close(); } catch { /* none */ }
+      ws = null; bridgeUp = false;
+      connectBridge();
+    }
   });
 });
 
@@ -246,21 +286,36 @@ chrome.runtime.onMessage.addListener((msg: { to?: string; type?: string; status?
 });
 
 // ------------------------------------------------------------------ local agent bridge (WebSocket client to 127.0.0.1)
-function connectBridge(): void {
+async function hmacHex(token: string, msg: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(token), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function connectBridge(): Promise<void> {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  const token = (await settings()).bridgeToken;
+  if (!token) return; // not paired: no socket at all
   let sock: WebSocket;
   try { sock = new WebSocket(BRIDGE_URL); } catch { return; }
   ws = sock;
-  sock.onopen = () => {
-    bridgeUp = true;
-    sock.send(JSON.stringify({ hello: 'xarvis-extension', version: chrome.runtime.getManifest().version, contract: 'xarvis.dom_action.v1' }));
-    emit({ type: 'bridge', connected: true });
-  };
-  sock.onclose = () => { if (ws === sock) { ws = null; bridgeUp = false; emit({ type: 'bridge', connected: false }); } };
+  // Mutual proof of the pairing token: whoever listens on the port gets no command answered until it proves it holds the token too.
+  let authed = false;
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, '0')).join('');
+  sock.onclose = () => { if (ws === sock) { ws = null; if (bridgeUp) { bridgeUp = false; emit({ type: 'bridge', connected: false }); } } };
   sock.onerror = () => {};
   sock.onmessage = async (e) => {
-    let req: { id: number; method: string; params?: Record<string, unknown> };
+    let req: { id: number; method: string; params?: Record<string, unknown>; challenge?: string; proof?: string };
     try { req = JSON.parse(String(e.data)); } catch { return; }
+    if (!authed) {
+      if (typeof req.challenge === 'string') {
+        sock.send(JSON.stringify({ hello: 'xarvis-extension', version: chrome.runtime.getManifest().version, contract: 'xarvis.dom_action.v1', nonce, proof: await hmacHex(token, `xarvis-ext:${req.challenge}`) }));
+      } else if (typeof req.proof === 'string') {
+        if (req.proof !== await hmacHex(token, `xarvis-bridge:${nonce}`)) { sock.close(4003, 'bridge failed pairing proof'); return; }
+        authed = true; bridgeUp = true;
+        emit({ type: 'bridge', connected: true });
+      }
+      return;
+    }
     if (typeof req.id !== 'number') return;
     const p = req.params ?? {};
     const tab = typeof p.tab === 'string' ? p.tab : undefined;
@@ -273,7 +328,8 @@ function connectBridge(): void {
           break;
         }
         case 'load_model': result = await loadModel(); break;
-        case 'snapshot': { const t = await targetTab(tab); const r = await snapshot(t.id!); result = { url: t.url, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; break; }
+        case 'unload_model': await unloadModel(); result = model; break;
+        case 'snapshot': { assertIdle(); const t = await targetTab(tab); const r = await snapshot(t.id!); result = { url: t.url, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; break; }
         case 'act': result = await actOnTab(p.action, tab); break;
         case 'extract': result = await actOnTab({ thought: 'Extract the table.', action: 'extract', target: typeof p.target === 'string' ? p.target : null, value: String(p.value ?? ''), requires_approval: false }, tab); break;
         case 'run_task': result = await runOnTab(String(p.task ?? ''), tab, 'bridge', typeof p.maxSteps === 'number' ? p.maxSteps : undefined); break;
@@ -287,7 +343,7 @@ function connectBridge(): void {
 }
 
 // The worker sleeps when idle; a ping keeps the socket (and the worker) alive while the bridge is up, and an alarm retries.
-setInterval(() => { if (ws?.readyState === WebSocket.OPEN) ws.send('{"ping":1}'); }, 20_000);
+setInterval(() => { if (ws?.readyState === WebSocket.OPEN && bridgeUp) ws.send('{"ping":1}'); }, 20_000);
 chrome.alarms.create('xarvis-bridge', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'xarvis-bridge') connectBridge(); });
 chrome.runtime.onStartup.addListener(connectBridge);

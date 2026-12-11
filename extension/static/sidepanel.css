@@ -48,4 +48,9 @@ button.danger { background: var(--danger); color: #160807; }
 .meta { margin-left: auto; font: 10px var(--mono); color: var(--muted); white-space: nowrap; }
 .thought { color: var(--muted); font-size: 12px; }
 .out { font: 11px var(--mono); color: var(--muted); }
+.pair { margin-top: 18px; }
+.pair summary { cursor: pointer; }
+.pair input { flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; font: 12px var(--mono); }
+.approval[data-destructive="false"] { border-color: var(--line); background: var(--panel); }
+.approval[data-destructive="false"] .approval-head { color: var(--text); }
 .result { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); white-space: pre-wrap; }

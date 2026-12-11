@@ -141,3 +141,8 @@ test('prompt matches the contract template; page text with $ patterns is inserte
   assert.equal(rep.length, 4);
   assert.equal(rep[3].content, 'INVALID: target e9 is not on the current page. Reply with one corrected JSON object.');
 });
+
+test('risk check tolerates non-string values (an <li> has a numeric .value)', () => {
+  assert.equal(isDestructiveText([0 as unknown as string, 'Delete all drafts']), true);
+  assert.equal(isDestructiveText([3 as unknown as string, 'Export CSV']), false);
+});

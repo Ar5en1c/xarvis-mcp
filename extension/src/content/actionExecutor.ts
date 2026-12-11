@@ -129,8 +129,9 @@ function fillOk(el: Element, kind: Kind, want: string): boolean {
 /** Visible options of a combobox's listbox, or of any listbox that is open on the page. */
 function visibleOptions(el: Element): Element[] {
   const lb = listboxOf(el);
-  const scope: ParentNode = lb && !(lb instanceof HTMLDataListElement) ? lb : document;
-  return Array.from(scope.querySelectorAll('[role=option]')).filter(isVisible);
+  // The combobox's own listbox; without an aria link, only options that sit inside an open listbox.
+  if (lb && !(lb instanceof HTMLDataListElement)) return Array.from(lb.querySelectorAll('[role=option]')).filter(isVisible);
+  return Array.from(document.querySelectorAll('[role=listbox] [role=option]')).filter(isVisible);
 }
 
 function matchOption(opts: Element[], want: string): Element | undefined {
@@ -160,8 +161,29 @@ function clickTarget(el: Element): Element {
   return el;
 }
 
-/** Run one action that already passed verifyAction. */
-export async function execute(a: Action, approved: boolean): Promise<ExecResult> {
+class NeedsApproval extends Error {}
+
+/**
+ * Run one action that already passed verifyAction. `approved` is the human's yes from the side panel, bound to
+ * `approvedLabel`: the target label shown on the approval card.
+ */
+export async function execute(a: Action, approved: boolean, approvedLabel?: string): Promise<ExecResult> {
+  try { return await run(a, approved, approvedLabel); } catch (e) {
+    if (e instanceof NeedsApproval) return { ok: false, detail: e.message, needsApproval: true };
+    throw e;
+  }
+}
+
+async function run(a: Action, approved: boolean, approvedLabel?: string): Promise<ExecResult> {
+  /** Every click this executor dispatches goes through here: a destructive node needs the human, whatever the action is called. */
+  const click = (node: Element): void => {
+    if (!approved) {
+      const k = kindOf(node);
+      const kk = !k || k === 'table' ? 'button' : k;
+      if (classifyRisk(kk, riskTexts(node, k ? labelFor(node, k) : (node.textContent ?? '')))) throw new NeedsApproval(`destructive element "${txt(node.textContent).slice(0, 60)}": needs human approval`);
+    }
+    pointerClick(node);
+  };
   if (a.action === 'ask_user' || a.action === 'done') return { ok: true, detail: 'no page action' };
   if (a.action === 'scroll' && a.target === null) {
     const y0 = scrollY;
@@ -183,7 +205,10 @@ export async function execute(a: Action, approved: boolean): Promise<ExecResult>
   if (!kind) return { ok: false, detail: `target ${a.target} is no longer an interactive element` };
 
   // Hard gate, recomputed from the live element: no destructive click without a human approval.
-  const risk = classifyRisk(kind, riskTexts(el, labelFor(el, kind)));
+  const liveLabel = labelFor(el, kind);
+  if (approved && approvedLabel !== undefined && normText(liveLabel) !== normText(approvedLabel))
+    return { ok: false, detail: `the element changed since the approval ("${liveLabel.slice(0, 40)}" is not "${approvedLabel.slice(0, 40)}"); not run` };
+  const risk = classifyRisk(kind, riskTexts(el, liveLabel));
   if (needsApproval(a.action, risk) && !approved) return { ok: false, detail: 'destructive element: needs human approval', needsApproval: true };
 
   switch (a.action) {
@@ -217,7 +242,7 @@ export async function execute(a: Action, approved: boolean): Promise<ExecResult>
       }
       // Custom combobox: open it, type to filter when it takes text, pick the matching option, confirm the value.
       const w = await watch(async () => {
-        if (!visibleOptions(el).length) pointerClick(el);
+        if (!visibleOptions(el).length) click(el);
         let opt = await waitFor(() => matchOption(visibleOptions(el), a.value), 500);
         if (!opt && (el instanceof HTMLInputElement || el.getAttribute('contenteditable') !== null)) {
           await fillTyped(el, a.value); (el as HTMLElement).focus();
@@ -225,7 +250,7 @@ export async function execute(a: Action, approved: boolean): Promise<ExecResult>
         }
         if (!opt) return null;
         const chosen = txt(opt.textContent);
-        pointerClick(opt);
+        click(opt);
         return chosen;
       }, 1500);
       const chosen = w.value;
@@ -240,11 +265,11 @@ export async function execute(a: Action, approved: boolean): Promise<ExecResult>
     case 'check': {
       const want = a.value === 'true';
       if (checkedOf(el) === want) return { ok: true, detail: `already ${want ? 'checked' : 'unchecked'}` };
-      const w = await watch(() => pointerClick(clickTarget(el)), 600);
+      const w = await watch(() => click(clickTarget(el)), 600);
       if (checkedOf(el) === want) return { ok: true, detail: want ? 'checked' : 'unchecked', mutations: w.mutations };
       // Repair: press through the label, then the keyboard.
       const lab = (el as HTMLInputElement).labels?.[0];
-      if (lab) { pointerClick(lab); await sleep(120); if (checkedOf(el) === want) return { ok: true, repaired: true, detail: 'checked through its label' }; }
+      if (lab) { click(lab); await sleep(120); if (checkedOf(el) === want) return { ok: true, repaired: true, detail: 'checked through its label' }; }
       key(el, 'keydown', ' '); key(el, 'keyup', ' ');
       await sleep(120);
       return checkedOf(el) === want ? { ok: true, repaired: true, detail: 'checked with the space key' } : { ok: false, detail: 'checked state did not change' };
@@ -252,14 +277,14 @@ export async function execute(a: Action, approved: boolean): Promise<ExecResult>
     case 'click': {
       const target = clickTarget(el);
       const before = { checked: checkedOf(el), expanded: el.getAttribute('aria-expanded'), focus: document.activeElement };
-      const w = await watch(() => pointerClick(target), 1500);
+      const w = await watch(() => click(target), 1500);
       const changed = (w2: { mutations: number; urlChanged: boolean }) => w2.mutations > 0 || w2.urlChanged || checkedOf(el) !== before.checked || el.getAttribute('aria-expanded') !== before.expanded;
       if (changed(w)) return { ok: true, detail: w.urlChanged ? 'navigated' : `${w.mutations} DOM changes`, mutations: w.mutations };
       // Repair: the handler may sit on an inner element (hit test at the center), or listen to keys only.
       const { x, y } = center(target);
       const hit = document.elementFromPoint(x, y);
       if (hit && hit !== target && target.contains(hit)) {
-        const w2 = await watch(() => pointerClick(hit), 1200);
+        const w2 = await watch(() => click(hit), 1200);
         if (changed(w2)) return { ok: true, repaired: true, detail: `clicked inner <${hit.tagName.toLowerCase()}>`, mutations: w2.mutations };
       }
       const w3 = await watch(() => { key(target, 'keydown', 'Enter'); key(target, 'keyup', 'Enter'); }, 800);

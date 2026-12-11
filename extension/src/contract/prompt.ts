@@ -15,7 +15,7 @@ export function historyText(steps: HistoryStep[]): string {
   if (!steps.length) return P.history_empty;
   const first = Math.max(0, steps.length - P.history_max_lines);
   return steps.slice(first).map((s, i) => fill(P.history_line, {
-    n: String(first + i + 1), action: s.action, target: s.target ?? '-', value: clip(s.value, 40).replace(/"/g, '\\"'), outcome: s.outcome,
+    n: String(first + i + 1), action: s.action, target: s.target ?? '-', value: clip(s.value, 40).replace(/\\/g, '\\\\').replace(/"/g, '\\"'), outcome: s.outcome,
   })).join('\n');
 }
 

@@ -105,7 +105,9 @@ export function labelFor(el: Element, kind: Kind): string {
 
 /** Texts the destructive classifier reads (contract safety.matched_text). */
 export function riskTexts(el: Element, label: string): (string | null | undefined)[] {
-  return [label, (el as HTMLInputElement).value, el.getAttribute('aria-label'), el.getAttribute('title'), ownText(el)];
+  // Only form controls carry a text value (an <li> has a numeric .value).
+  const v = 'value' in el && typeof (el as HTMLInputElement).value === 'string' ? (el as HTMLInputElement).value : null;
+  return [label, v, el.getAttribute('aria-label'), el.getAttribute('title'), ownText(el)];
 }
 
 function isChecked(el: Element): boolean {

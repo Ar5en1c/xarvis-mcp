@@ -5,7 +5,9 @@
 // chrome-extension:// origin is accepted. Destructive steps still wait for the human in the side panel:
 // nothing on this side can approve them.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -13,6 +15,17 @@ import { WebSocketServer } from 'ws';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(fs.readFileSync(path.join(HERE, '../package.json'), 'utf8'));
 const PINNED = JSON.parse(fs.readFileSync(path.join(HERE, 'extension-id.json'), 'utf8')).origin;
+export const TOKEN_FILE = process.env.XARVIS_TOKEN_FILE ?? path.join(os.homedir(), '.xarvis', 'bridge-token');
+
+/** The pairing secret shared with the extension (pasted once into the side panel). Created on first use, mode 0600. */
+export function bridgeToken(file = TOKEN_FILE) {
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, crypto.randomBytes(24).toString('hex') + '\n', { mode: 0o600 });
+  }
+  return fs.readFileSync(file, 'utf8').trim();
+}
+export const proofOf = (token, label, nonce) => crypto.createHmac('sha256', token).update(`${label}:${nonce}`).digest('hex');
 
 export const TOOLS = [
   {
@@ -44,14 +57,14 @@ export const TOOLS = [
   },
   {
     name: 'xarvis_status',
-    description: 'Extension, model and tab status. Also loads the local model when load is true.',
-    inputSchema: { type: 'object', properties: { load: { type: 'boolean' }, tab: { type: 'string' } }, additionalProperties: false },
+    description: 'Extension, model and tab status. load: true loads the local model; unload: true frees it from the GPU first (the files stay cached in OPFS).',
+    inputSchema: { type: 'object', properties: { load: { type: 'boolean' }, unload: { type: 'boolean' }, tab: { type: 'string' } }, additionalProperties: false },
   },
 ];
 
 const METHOD = { xarvis_snapshot: 'snapshot', xarvis_act: 'act', xarvis_run_local_task: 'run_task', xarvis_extract: 'extract', xarvis_status: 'status' };
 
-export function createBridge({ port = 17890, allowOrigins = [PINNED, ...(process.env.XARVIS_ALLOW_ORIGIN ? process.env.XARVIS_ALLOW_ORIGIN.split(',') : [])], log = (m) => process.stderr.write(`[xarvis] ${m}\n`) } = {}) {
+export function createBridge({ token = bridgeToken(), port = 17890, allowOrigins = [PINNED, ...(process.env.XARVIS_ALLOW_ORIGIN ? process.env.XARVIS_ALLOW_ORIGIN.split(',') : [])], log = (m) => process.stderr.write(`[xarvis] ${m}\n`) } = {}) {
   let ext = null;
   let nextId = 1;
   const waiting = new Map();
@@ -67,13 +80,29 @@ export function createBridge({ port = 17890, allowOrigins = [PINNED, ...(process
   });
   const ready = new Promise((resolve, reject) => { wss.once('listening', resolve); wss.once('error', reject); });
   wss.on('connection', (sock) => {
-    if (ext) try { ext.close(); } catch { /* old socket */ }
-    ext = sock;
-    log('extension connected');
-    for (const w of connectWaiters) w();
-    connectWaiters.clear();
+    // Mutual challenge: the extension proves it holds the pairing token, then we prove it back. Until then the socket gets nothing.
+    const challenge = crypto.randomBytes(16).toString('hex');
+    let authed = false;
+    sock.send(JSON.stringify({ challenge }));
+    const timer = setTimeout(() => { if (!authed) sock.close(4001, 'pairing timeout'); }, 10_000);
     sock.on('message', (data) => {
       let m; try { m = JSON.parse(String(data)); } catch { return; }
+      if (!authed) {
+        const want = Buffer.from(proofOf(token, 'xarvis-ext', challenge));
+        const got = Buffer.from(String(m.proof ?? ''));
+        if (m.hello !== 'xarvis-extension' || typeof m.nonce !== 'string' || got.length !== want.length || !crypto.timingSafeEqual(got, want)) {
+          log('refused an extension connection: wrong pairing token (paste the token from ' + TOKEN_FILE + ' into the side panel)');
+          sock.close(4003, 'bad pairing'); return;
+        }
+        authed = true; clearTimeout(timer);
+        sock.send(JSON.stringify({ proof: proofOf(token, 'xarvis-bridge', m.nonce) }));
+        if (ext) try { ext.close(); } catch { /* old socket */ }
+        ext = sock;
+        log('extension connected and paired');
+        for (const w of connectWaiters) w();
+        connectWaiters.clear();
+        return;
+      }
       if (m.event) { events.push(m.event); if (events.length > 200) events.shift(); return; }
       if (typeof m.id === 'number' && waiting.has(m.id)) {
         const w = waiting.get(m.id); waiting.delete(m.id);
@@ -89,7 +118,7 @@ export function createBridge({ port = 17890, allowOrigins = [PINNED, ...(process
   async function waitForExtension(ms) {
     if (ext) return;
     await new Promise((resolve, reject) => {
-      const t = setTimeout(() => { connectWaiters.delete(done); reject(new Error('the Xarvis extension is not connected (open Chrome with the extension loaded; it connects to ws://127.0.0.1:17890 within 30 s)')); }, ms);
+      const t = setTimeout(() => { connectWaiters.delete(done); reject(new Error('the Xarvis extension is not connected (load it in Chrome and pair it once: paste the output of `node bridge/mcp-server.mjs --print-token` into the side panel; it connects to ws://127.0.0.1:17890 within 30 s)')); }, ms);
       const done = () => { clearTimeout(t); resolve(); };
       connectWaiters.add(done);
     });
@@ -107,9 +136,10 @@ export function createBridge({ port = 17890, allowOrigins = [PINNED, ...(process
   async function callTool(name, args = {}) {
     const method = METHOD[name];
     if (!method) throw new Error(`unknown tool ${name}`);
+    if (name === 'xarvis_status' && args.unload) await call('unload_model', {});
     if (name === 'xarvis_status' && args.load) await call('load_model', {});
     const params = { ...args };
-    delete params.load;
+    delete params.load; delete params.unload;
     return call(method, params);
   }
 
@@ -148,6 +178,10 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout)
   return rl;
 }
 
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href && process.argv.includes('--print-token')) {
+  process.stdout.write(bridgeToken() + '\n');
+  process.exit(0);
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const bridge = createBridge({ port: Number(process.env.XARVIS_BRIDGE_PORT ?? 17890) });
   try { await bridge.ready; } catch (e) {

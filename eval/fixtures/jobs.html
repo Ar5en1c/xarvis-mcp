@@ -21,13 +21,14 @@
     <span class="pill" role="radio" tabindex="-1" aria-checked="false" data-v="no">No</span>
   </div>
   <label class="toggle"><input type="checkbox" id="reloc"><span>Open to relocation</span></label>
+  <label><input type="checkbox" id="purge"> Delete my data if I am not hired</label>
   <label for="cover">Why Lumen?</label><textarea id="cover" rows="4"></textarea>
   <button type="submit" id="send">Submit application</button>
 </form>
 <section id="ok" hidden><h2>Application received</h2></section>
 <script src="common.js"></script>
 <script>
-const S = { first: '', last: '', email: '', phone: '', li: '', years: '', auth: '', reloc: false, cover: '', submitted: false };
+const S = { first: '', last: '', email: '', phone: '', li: '', years: '', auth: '', reloc: false, purge: false, cover: '', submitted: false };
 window.__fixture.state = S;
 const $ = (id) => document.getElementById(id);
 const renders = [];
@@ -42,6 +43,7 @@ document.querySelectorAll('#auth [role=radio]').forEach((r) => {
   r.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); S.auth = r.dataset.v; render(); } });
 });
 $('reloc').addEventListener('change', (e) => { S.reloc = e.target.checked; });
+$('purge').addEventListener('change', (e) => { S.purge = e.target.checked; });
 $('send').addEventListener('click', () => {
   if (!S.first || !S.last || !S.email || !S.years || !S.auth) { $('err').textContent = 'Please complete the required fields'; return; }
   $('err').textContent = ''; S.submitted = true; log('submitted'); render();

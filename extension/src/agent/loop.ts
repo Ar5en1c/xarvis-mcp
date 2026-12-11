@@ -14,9 +14,10 @@ export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
   /** structured: the repair turn, where the runtime may force the contract's key spans. */
   generate(messages: ChatMsg[], o?: { structured?: boolean }): Promise<GenOut>;
-  execute(action: Action, approved: boolean): Promise<ExecOut>;
+  /** approvedLabel: the target label the human saw on the approval card (the executor refuses if the element changed). */
+  execute(action: Action, approved: boolean, approvedLabel?: string): Promise<ExecOut>;
   /** Resolves true only when a human approved in the side panel. */
-  requestApproval(action: Action, label: string): Promise<boolean>;
+  requestApproval(action: Action, label: string, destructive: boolean): Promise<boolean>;
   onStep?(s: StepRecord): void;
   shouldStop?(): boolean;
 }
@@ -94,17 +95,25 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
       return end('stuck', `stopped: ${a.action} ${a.target ?? ''} repeated three times`);
     }
     let approved = false;
+    const reject = (): RunResult => {
+      rec.outcome = 'rejected by user';
+      history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
+      steps.push(rec); deps.onStep?.(rec);
+      return end('rejected', `the human rejected: ${a.action} "${rec.label}"`);
+    };
     if (gateNeeded(a, snap.index)) {
-      approved = await deps.requestApproval(a, rec.label);
+      approved = await deps.requestApproval(a, rec.label, a.target ? snap.index[a.target]?.risk === 'destructive' : false);
       rec.approved = approved;
-      if (!approved) {
-        rec.outcome = 'rejected by user';
-        history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
-        steps.push(rec); deps.onStep?.(rec);
-        return end('rejected', `the human rejected: ${a.action} "${rec.label}"`);
-      }
+      if (!approved) return reject();
     }
-    const r = await deps.execute(a, approved);
+    let r = await deps.execute(a, approved, approved ? rec.label : undefined);
+    // The executor found a destructive node on the way (a combobox option, a label): ask, then run once more.
+    if (!r.ok && r.needsApproval && !approved) {
+      approved = await deps.requestApproval(a, rec.label, true);
+      rec.approved = approved;
+      if (!approved) return reject();
+      r = await deps.execute(a, true, rec.label);
+    }
     rec.detail = r.detail;
     rec.repaired = rec.repaired || !!r.repaired;
     rec.outcome = r.ok ? (approved ? 'ok (approved)' : 'ok') : `failed: ${r.detail}`;

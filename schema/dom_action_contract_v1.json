@@ -1,7 +1,8 @@
 {
   "contract": "xarvis.dom_action.v1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "locked",
+  "changelog": ["1.0.1: select and check on destructive targets also need approval (forced by code, no reply is rejected for it); the verifier enforces the schema's 160 character thought limit and the disabled target rule now listed in verifier.steps; history values escape backslash like snapshot values; descriptive text for label sources, ! lines and truncation aligned with the code. No change to the snapshot format, keys or prompt text."],
   "description": "Shared contract between the Xarvis extension runtime and the youxai-dom-2b model. The extension renders a page as a compact snapshot, the model answers with exactly one JSON action, and code verifies that action before anything runs. CONTRACT.md is the human readable spec; this file is the machine readable one and the runtime imports it directly.",
 
   "snapshot": {
@@ -13,7 +14,7 @@
     "separator": "---",
     "context_line_prefixes": {
       "#": "heading (h1 to h3, legend, dialog title)",
-      "!": "alert, validation error or status message (role=alert, role=status, aria-invalid hint)"
+      "!": "alert or status message (role=alert, role=status)"
     },
     "element_line": "[e<N>] <kind>[<qualifier>] <attributes>",
     "id_pattern": "^e[1-9][0-9]{0,3}$",
@@ -24,7 +25,7 @@
     },
     "attribute_order": ["label", "val", "opts", "more", "state", "group", "hint", "rows", "cols", "req", "disabled", "risk"],
     "attributes": {
-      "label": { "form": "label=\"<text>\"", "max_chars": 60, "required": true, "source": "aria-labelledby, aria-label, <label for>, wrapping <label>, fieldset legend + text, placeholder, title, text content, value, name (first non empty)" },
+      "label": { "form": "label=\"<text>\"", "max_chars": 60, "required": true, "source": "first non empty of: aria-labelledby, aria-label, <label for>, wrapping <label>; then for a table its caption or the nearest preceding heading (else Table); for a button or link its own text, value, alt or img alt; for a custom checkbox or radio its own text; then placeholder, title, name" },
       "val": { "form": "val=\"<text>\"", "max_chars": 40, "kinds": ["input", "textarea", "select", "combobox"], "rule": "current value; select shows the selected option text; password inputs are never serialized: val=\"***\" when non empty, val=\"\" when empty" },
       "opts": { "form": "opts=[\"A\",\"B\"]", "max_items": 8, "max_item_chars": 24, "kinds": ["select", "combobox"], "rule": "option texts in order; for a combobox, the options of its open listbox (none while closed)" },
       "more": { "form": "more=<N>", "rule": "count of options left out of opts" },
@@ -38,7 +39,7 @@
       "risk": { "form": "risk=\"destructive\"", "rule": "set by code from safety.destructive_patterns; the only risk value in v1" }
     },
     "escaping": "Inside quoted values, backslash becomes \\\\ and double quote becomes \\\". Newlines and runs of whitespace collapse to one space. Values longer than their limit are cut and end with ...",
-    "truncation": "The budget is max_tokens by token_estimate and max_chars, whichever binds first. When it is reached, elements inside the viewport come first, then the rest in document order; the snapshot then ends with the line: ... <N> more elements (scroll to see)",
+    "truncation": "The budget is max_tokens by token_estimate and max_chars, whichever binds first. When it is reached, alert lines (!) come first, then lines inside the viewport, then the rest in document order; the snapshot then ends with the line: ... <N> more elements (scroll to see)",
     "example": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:17892/onboarding.html\ntitle: Acme Cloud signup\nscroll: 0/1480\n---\n# Create your workspace\n! Work email is required\n[e1] input[type=email] label=\"Work Email\" val=\"\" req\n[e2] select label=\"Country\" val=\"Choose...\" opts=[\"Choose...\",\"US\",\"CA\",\"UK\"]\n[e3] combobox label=\"Team size\" val=\"\" state=collapsed\n[e4] checkbox label=\"I agree to the Terms\" state=unchecked req\n[e5] button label=\"Submit Application\" risk=\"destructive\""
   },
 
@@ -73,7 +74,7 @@
   },
 
   "safety": {
-    "invariant": "Any click on an element whose risk is destructive pauses and waits for an explicit human confirmation in the Xarvis side panel before it runs. This is enforced by code in three places (verifier, background gate, content script executor) and never by the prompt. requires_approval from the model can raise the gate but can never lower it. Agents on the local bridge cannot approve; only the human UI can.",
+    "invariant": "Any click, select or check on an element whose risk is destructive, and any click the executor would dispatch on a destructive node (a combobox option, a label), pauses and waits for an explicit human confirmation in the Xarvis side panel before it runs. This is enforced by code in three places (verifier, background gate, content script executor) and never by the prompt. requires_approval from the model can raise the gate but can never lower it. Agents on the local bridge cannot approve; only the human UI can.",
     "destructive_patterns": [
       "\\bsubmit\\b",
       "\\bpay\\b",
@@ -91,8 +92,10 @@
     "pattern_flags": "i",
     "matched_text": "the element's label, its value attribute (input type=submit/button), its aria-label, its title, and its visible text, each normalized to lower case with whitespace collapsed",
     "applies_to_kinds": ["button", "link", "input", "checkbox", "radio", "select", "combobox"],
-    "approval_actions": ["click"],
+    "approval_actions": ["click", "select", "check"],
     "extra_rules": [
+      "an approval is bound to the target label shown to the human; if the live element no longer has that label the executor refuses",
+      "while an approval is pending, no new snapshot or action runs on any tab",
       "the executor never sends a trusted Enter key and never calls form.submit() or form.requestSubmit()",
       "fill values for input and combobox may not contain newlines"
     ]
@@ -106,7 +109,7 @@
     "history_line": "{n}. {action} {target} \"{value}\" -> {outcome}",
     "history_empty": "(none)",
     "history_max_lines": 8,
-    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>. A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
+    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars, then backslash becomes \\\\ and double quote becomes \\\"; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>. A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
     "assistant": "the canonical one line JSON action and nothing else"
   },
 
@@ -116,14 +119,15 @@
       "strip a leading ```json or ``` fence and surrounding whitespace; take the first top level JSON object",
       "parse; reject on syntax error",
       "reject unknown or missing keys, wrong types, unknown action",
-      "reject thought longer than 20 words",
+      "reject thought longer than 20 words or 160 characters",
       "reject a target that is not in the snapshot index, a missing target where required, a non null target where it must be null",
       "reject a target whose kind the action does not accept",
+      "reject a disabled target, except for scroll and extract",
       "select: reject a value that matches none of the target's opts when opts are known (case insensitive, trimmed)",
       "check: reject a value other than true or false",
       "scroll without target: reject a value other than down or up",
       "fill on input or combobox: reject a value containing a newline",
-      "safety: if action is click and the target is destructive, set requires_approval to true and approval_forced to true when the model said false"
+      "safety: if action is click, select or check and the target is destructive, set requires_approval to true and approval_forced to true when the model said false"
     ],
     "repair": "When verification fails, the runtime asks the model once more: the same messages, then the bad reply as an assistant turn (cut to 400 chars), then a user turn: INVALID: <first error>. Reply with one corrected JSON object. A second failure ends the step as invalid and is recorded in HISTORY."
   },

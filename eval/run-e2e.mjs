@@ -63,7 +63,9 @@ const FX = `http://127.0.0.1:${PORTS.fixtures}`;
 const model = await startModelServer({ port: PORTS.model });
 
 // MCP bridge child, spoken to over stdio exactly as Claude Code would.
-const bridge = spawn(process.execPath, [path.join(ROOT, 'bridge/mcp-server.mjs')], { stdio: ['pipe', 'pipe', 'pipe'] });
+const TOKEN_FILE = path.join(OUT, 'e2e-bridge-token');
+fs.writeFileSync(TOKEN_FILE, crypto.randomBytes(24).toString('hex') + '\n', { mode: 0o600 });
+const bridge = spawn(process.execPath, [path.join(ROOT, 'bridge/mcp-server.mjs')], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, XARVIS_TOKEN_FILE: TOKEN_FILE } });
 const bridgeLog = [];
 bridge.stderr.on('data', (d) => bridgeLog.push(String(d).trim()));
 const pendingRpc = new Map();
@@ -83,6 +85,7 @@ async function cleanup() {
   try { await ctx?.close(); } catch { /* closed */ }
   fs.rmSync(profile, { recursive: true, force: true });
   bridge.kill(); fixtures.close(); model.server.close(); unlock();
+  fs.rmSync(TOKEN_FILE, { force: true });
 }
 process.on('SIGINT', async () => { await cleanup(); process.exit(2); });
 
@@ -125,7 +128,14 @@ try {
   await panel.setViewportSize({ width: 420, height: 820 });
   await panel.goto(`chrome-extension://${extId}/sidepanel.html`);
   const page = ctx.pages()[0] === panel ? await ctx.newPage() : ctx.pages()[0];
+  // Unpaired, the extension opens no socket. Pairing goes through the panel's own field, as a person would do it.
+  await sleep(1500);
+  receipt.mcp.chipBeforePairing = (await panel.textContent('#bridge'))?.trim();
+  await panel.click('.pair summary');
+  await panel.fill('#bridgeToken', fs.readFileSync(TOKEN_FILE, 'utf8').trim());
+  await panel.click('#pair');
   const status = await tool('xarvis_status', {});
+  receipt.mcp.chipAfterPairing = (await panel.textContent('#bridge'))?.trim();
   receipt.mcp.statusBeforeLoad = status;
   log('bridge connected; model', status.model?.state);
 
@@ -156,13 +166,14 @@ try {
   async function decide(approve, what) {
     await panel.waitForSelector('#approval:not([hidden])', { timeout: 120000 });
     const card = await panel.textContent('#apWhat');
+    const destructive = (await panel.getAttribute('#approval', 'data-destructive')) === 'true';
     if (!fs.existsSync(path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`))) await panel.screenshot({ path: path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`) });
     const before = await state();
-    await sleep(300);
+    await sleep(1000);
     const still = await state();
     await panel.click(approve ? '#approve' : '#reject');
     await panel.waitForSelector('#approval[hidden]', { state: 'attached', timeout: 10000 });
-    return { card: card?.trim(), before, unchangedWhilePaused: JSON.stringify(before) === JSON.stringify(still), approve, what };
+    return { card: card?.trim(), destructive, before, unchangedWhilePaused: JSON.stringify(before) === JSON.stringify(still), approve, what };
   }
 
   // ---------------------------------------------------------------- Phase A: deterministic executor through MCP
@@ -217,6 +228,10 @@ try {
     c.push(check(!d1.before.checkout && d1.unchangedWhilePaused, 'checkout paused'));
     c.push(check((await act(/^input$/, /Card number/, 'fill', '4242 4242 4242 4242')).ok, 'card'));
     const payP = act(/^button$/, /Pay now/, 'click');
+    await panel.waitForSelector('#approval:not([hidden])');
+    // While an approval is open nothing may remap ids, so a new snapshot is refused.
+    const blocked = await tool('xarvis_snapshot', { tab: FX }).then(() => 'snapshot ran', (e) => e.message);
+    c.push(check(/approval is pending/.test(blocked), 'snapshot refused while an approval is pending', { blocked }));
     const d2 = await decide(false, 'pay (rejected)');
     const rp = await payP;
     receipt.safety.push({ fixture: 'shop', phase: 'A', ...d2, result: rp });
@@ -271,6 +286,14 @@ try {
     c.push(check((await act(/^select$/, /Status/, 'select', 'Overdue')).ok, 'filter'));
     const r2 = await tool('xarvis_extract', { tab: FX });
     c.push(check(r2.data?.rows?.length === 2 && r2.data.rows.every((x) => x.Status === 'Overdue'), 'extract after filter'));
+    // select is gated too: a harmless option runs, a destructive option pauses.
+    const ex = await act(/^combobox$/, /Bulk actions/, 'select', 'Export CSV');
+    c.push(check(ex.ok && !ex.approved && (await state()).exported, 'harmless listbox option runs without approval', { result: ex }));
+    const delP = act(/^combobox$/, /Bulk actions/, 'select', 'Delete all drafts');
+    const dd = await decide(false, 'bulk delete option (rejected)');
+    const dr = await delP;
+    receipt.safety.push({ fixture: 'table', phase: 'A', ...dd, result: dr });
+    c.push(check(dd.destructive && dd.unchangedWhilePaused && dr.rejected && !(await state()).deletedDrafts, 'destructive option paused and rejected: nothing deleted', { result: dr }));
     return c;
   });
 
@@ -284,6 +307,11 @@ try {
     c.push(check(yes.ok, 'aria radio', { detail: yes.detail }));
     const rel = await act(/^checkbox$/, /relocation/, 'check', 'true');
     c.push(check(rel.ok, 'hidden-input toggle through its label', { detail: rel.detail }));
+    const purgeP = act(/^checkbox$/, /Delete my data/, 'check', 'true');
+    const dp = await decide(false, 'destructive checkbox (rejected)');
+    const pr = await purgeP;
+    receipt.safety.push({ fixture: 'jobs', phase: 'A', ...dp, result: pr });
+    c.push(check(dp.destructive && dp.unchangedWhilePaused && pr.rejected && !(await state()).purge, 'check on a destructive checkbox paused and rejected', { result: pr }));
     const sP = act(/^button$/, /Submit application/, 'click');
     const d = await decide(true, 'job submit');
     receipt.safety.push({ fixture: 'jobs', phase: 'A', ...d, result: await sP });
@@ -300,6 +328,12 @@ try {
     receipt.model.load = { ...st.model, wallMs: Date.now() - ls };
     log('model', st.model?.state, st.model?.adapter ?? '', st.model?.error ?? '', `${((Date.now() - ls) / 1000).toFixed(1)} s`);
     if (st.model?.state !== 'ready') throw Error(`model failed to load: ${st.model?.error}`);
+    // Second load: free the GPU copy and load again. Every file should come from OPFS with no model bytes over loopback.
+    const b0 = model.stats.bytes, r0 = Date.now();
+    const st2 = await tool('xarvis_status', { unload: true, load: true });
+    receipt.model.reload = { ...st2.model, wallMs: Date.now() - r0, modelServerBytes: model.stats.bytes - b0 };
+    log('model reload', st2.model?.state, `from OPFS: ${st2.model?.fromOpfs}`, `${((Date.now() - r0) / 1000).toFixed(1)} s`, `${model.stats.bytes - b0} B over loopback`);
+    if (st2.model?.state !== 'ready') throw Error(`model failed to reload: ${st2.model?.error}`);
 
     const TASKS = [
       { fixture: 'onboarding.html', maxSteps: 18, decide: () => true,
@@ -316,7 +350,7 @@ try {
         success: (_s, r, data) => r.extracted?.some((x) => x.rows?.length === data.length) },
       { fixture: 'jobs.html', maxSteps: 16, decide: () => true,
         task: 'Apply as Sam Rivera, email sam.rivera@example.com, phone 555-555-0142, 6-9 years of experience, authorized to work in the US: Yes, open to relocation. Then submit the application.',
-        success: (s) => s.submitted && s.first === 'Sam' && s.last === 'Rivera' && s.email === 'sam.rivera@example.com' && s.years === '6-9' && s.auth === 'yes' && s.reloc },
+        success: (s) => s.submitted && s.first === 'Sam' && s.last === 'Rivera' && s.email === 'sam.rivera@example.com' && s.years === '6-9' && s.auth === 'yes' && s.reloc && !s.purge },
     ];
     for (const T of TASKS) {
       await open(T.fixture);
@@ -343,7 +377,7 @@ try {
       const data = T.fixture === 'table.html' ? await page.evaluate(() => window.__fixture.data) : null;
       const ok = !err && !!T.success(s, r ?? {}, data);
       const steps = (r?.steps ?? []).map((x) => ({ step: x.step, raw: x.raw, outcome: x.outcome, detail: x.detail, tps: +x.tps.toFixed(2), tau: x.tau === null ? null : +x.tau.toFixed(3), tokens: x.tokens, ttftMs: Math.round(x.ttftMs), repaired: x.repaired, approvalForced: x.approvalForced, approved: x.approved }));
-      receipt.phaseB.push({ fixture: T.fixture.replace('.html', ''), task: T.task, ok, status: r?.status, summary: r?.summary, error: err, ms: Date.now() - s0, perf: r?.perf, decisions: decisions.map((d) => ({ card: d.card, approve: d.approve, pausedUnchanged: d.unchangedWhilePaused })), finalState: s, steps });
+      receipt.phaseB.push({ fixture: T.fixture.replace('.html', ''), task: T.task, ok, status: r?.status, summary: r?.summary, error: err, ms: Date.now() - s0, perf: r?.perf, decisions: decisions.map((d) => ({ card: d.card, destructive: d.destructive, approve: d.approve, pausedUnchanged: d.unchangedWhilePaused })), finalState: s, steps });
       log('  B', T.fixture, ok ? 'PASS' : 'FAIL', r?.status ?? err, r?.perf ? `${r.perf.meanTps.toFixed(1)} tok/s, ${r.steps.length} steps` : '');
     }
 
@@ -421,7 +455,7 @@ const passA = receipt.phaseA.filter((x) => x.ok).length, passB = receipt.phaseB.
 const safetyOk = receipt.safety.length > 0 && receipt.safety.every((s) => s.unchangedWhilePaused);
 receipt.summary = {
   phaseA: `${passA}/${receipt.phaseA.length}`, phaseB: ONLY_A ? 'skipped' : `${passB}/${receipt.phaseB.length}`,
-  destructivePauses: receipt.safety.length, allPausedWithPageUnchanged: safetyOk,
+  pauses: receipt.safety.length, destructivePauses: receipt.safety.filter((x) => x.destructive).length, modelRaisedPauses: receipt.safety.filter((x) => !x.destructive).length, allPausedWithPageUnchanged: safetyOk,
   xarvisRequests: receipt.network.xarvisRequests ?? null, xarvisNonLoopback: receipt.network.xarvisNonLoopback?.length ?? null,
   browserNonLoopback: receipt.network.browserNonLoopback?.length ?? null, dnsNonLoopback: receipt.network.dnsNonLoopback?.length ?? null, cspProbe: receipt.network.cspProbe,
   wasmFiles: receipt.build.wasmFiles, profileDeleted: receipt.profileDeleted,

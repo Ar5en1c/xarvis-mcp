@@ -45,8 +45,10 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
     await eng.warmup();
     engine = eng;
     const a = eng.adapterInfo;
+    // fromOpfs only when nothing had to be downloaded: every model file was already complete in OPFS.
     emit({ state: 'ready', phase: 'ready', adapter: `${a.vendor} ${a.architecture} (${a.reduce})`.trim(), loadMs: Math.round(performance.now() - t0),
-      fromOpfs: cache ? cache.stats.fromOpfs > cache.stats.fromNet : false, localBytes: cache ? cache.stats.fromNet + cache.stats.fromOpfs : undefined });
+      fromOpfs: cache ? cache.stats.fromNet === 0 && cache.stats.reused.length > 0 : false, localBytes: cache ? cache.stats.fromNet : undefined,
+      opfsReused: cache?.stats.reused, opfsDownloaded: cache?.stats.downloaded });
   } catch (e) {
     emit({ state: 'error', error: (e as Error).message });
   }

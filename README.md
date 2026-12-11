@@ -1,11 +1,11 @@
 # Xarvis
 
-Xarvis is a browser agent that runs inside Chrome. A 2B model on WebGPU plans each step, the page is read as compact text, and every request goes to 127.0.0.1. There's no WASM runtime, no API key, and no screenshot or page text leaves the machine.
+Xarvis is a browser agent that runs inside Chrome. A 2B model on WebGPU plans each step, the page is read as compact text, and every request Xarvis makes goes to 127.0.0.1. There's no WASM runtime and no API key. When you use the side panel, no screenshot or page text leaves the machine.
 
 It has two ways in:
 
 - The side panel is for people. Type a task ("fill this form", "extract this table", "filter under $500"), watch each step with its tok/s, and approve or reject anything destructive.
-- The local agent bridge is for agents. An MCP server (`bridge/mcp-server.mjs`) lets Claude Code, Codex or a Python script drive any tab through the same extension. They get text snapshots instead of screenshots, so cloud vision tokens cost $0.
+- The local agent bridge is for agents. An MCP server (`bridge/mcp-server.mjs`) lets Claude Code, Codex or a Python script drive any tab through the same extension. They get text snapshots instead of screenshots, so cloud vision tokens cost $0. If that client is a cloud model, the snapshot text you hand it goes to that model's provider. Xarvis itself still sends nothing off the machine.
 
 Status: MVP, alpha. Not published anywhere. Most of the code was written with Claude Code; Kuldeep Singh set the design and checks.
 
@@ -47,11 +47,11 @@ One step of the loop: snapshot the tab, build the prompt, generate one JSON acti
 
 ## Safety
 
-A click on anything whose label matches submit, pay, purchase, checkout, delete, remove, send, post, confirm order, place order or buy always stops and waits for a person in the side panel. Code enforces this in three places, and none of them is the prompt:
+A click, select or check on anything whose label matches submit, pay, purchase, checkout, delete, remove, send, post, confirm order, place order or buy always stops and waits for a person in the side panel. Code enforces this in three places, and none of them is the prompt:
 
-1. `verifyAction` forces `requires_approval: true` on a destructive click. The model can raise the gate but can't lower it.
+1. `verifyAction` forces `requires_approval: true` on a destructive click, select or check. The model can raise the gate but can't lower it.
 2. The service worker only takes an approval from the extension's own side panel page. The MCP bridge can ask but can't approve. Nobody answering counts as a no after 10 minutes.
-3. The content script checks the live element again and refuses a destructive click that arrives without approval.
+3. The content script checks every element it's about to click again, including a listbox option or a checkbox label, and stops on a destructive one that has no approval. An approval is tied to the label the person saw. If the id now points at something else, the step is refused. While an approval is open, new snapshots and actions are refused, so ids can't be remapped under it.
 
 Page text is untrusted. Control tokens inside it are neutralized before tokenizing, and a page that tries prompt injection still can't get past the click gate. The executor never sends a trusted Enter key and never calls `form.submit()`.
 
@@ -73,7 +73,9 @@ For agents, add the bridge as an MCP server (Claude Code):
 claude mcp add xarvis -- node /path/to/xarvis-browser-agent/bridge/mcp-server.mjs
 ```
 
-Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract`, `xarvis_status`. The extension connects to the bridge by itself within 30 seconds. Only the pinned extension origin in `bridge/extension-id.json` is accepted, and only one bridge can listen on port 17890 at a time.
+Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract`, `xarvis_status`.
+
+Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time.
 
 ## Tests
 
@@ -92,7 +94,7 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
 - Same-origin iframes and closed shadow roots aren't snapshotted.
 - The destructive check reads labels. A button labeled "Continue" that actually submits isn't caught.
-- A local process can claim the extension's Origin header on the bridge socket. The bridge trusts the local user account.
+- The bridge token sits in your home folder, so any process running as your user can read it. The bridge trusts the local user account.
 
 ## License
 

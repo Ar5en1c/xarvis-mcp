@@ -7,6 +7,9 @@
 <label for="statusFilter">Status</label>
 <select id="statusFilter"><option>All</option><option>Paid</option><option>Overdue</option><option>Draft</option></select>
 <button type="button" id="sort" class="secondary">Sort by amount</button>
+<label id="bulkLbl">Bulk actions</label>
+<button type="button" id="bulk" aria-haspopup="listbox" aria-labelledby="bulkLbl" aria-controls="bulkList" aria-expanded="false" class="secondary">Choose an action</button>
+<ul id="bulkList" role="listbox" hidden><li role="option" id="b1">Export CSV</li><li role="option" id="b2">Delete all drafts</li></ul>
 <h2>Invoices</h2>
 <div id="mount"></div>
 <script src="common.js"></script>
@@ -19,7 +22,7 @@ const DATA = [
   { id: 'INV-1046', customer: 'Stark Industries', amount: 7600.0, status: 'Overdue', due: '2026-11-28' },
   { id: 'INV-1047', customer: 'Wayne Enterprises', amount: 3120.4, status: 'Paid', due: '2026-12-05' },
 ];
-const S = { loaded: false, filter: 'All', sorted: false };
+const S = { loaded: false, filter: 'All', sorted: false, exported: false, deletedDrafts: false };
 window.__fixture.state = S;
 window.__fixture.data = DATA;
 const $ = (id) => document.getElementById(id);
@@ -38,6 +41,9 @@ function render() {
   $('status').textContent = `${rows.length} invoices`;
 }
 renders.push(controlled($('statusFilter'), () => S.filter, (v) => { S.filter = v; }, render));
+$('bulk').addEventListener('click', () => { const l = $('bulkList'); l.hidden = !l.hidden; $('bulk').setAttribute('aria-expanded', String(!l.hidden)); });
+$('b1').addEventListener('click', () => { S.exported = true; $('bulk').textContent = 'Export CSV'; $('bulkList').hidden = true; $('bulk').setAttribute('aria-expanded', 'false'); log('export'); });
+$('b2').addEventListener('click', () => { S.deletedDrafts = true; $('bulk').textContent = 'Delete all drafts'; $('bulkList').hidden = true; $('bulk').setAttribute('aria-expanded', 'false'); log('delete drafts'); });
 $('sort').addEventListener('click', () => { S.sorted = !S.sorted; render(); });
 // Rows arrive after a fetch-like delay, so a snapshot taken too early sees no table.
 setTimeout(() => { S.loaded = true; render(); }, 400);

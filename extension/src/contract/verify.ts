@@ -55,6 +55,7 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
   const a: Action = { thought: thought as string, action: action as ActionName, target: target as string | null, value: value as string, requires_approval: requires_approval as boolean };
 
   if (words(a.thought) > THOUGHT_MAX_WORDS) errors.push(`thought has ${words(a.thought)} words, the limit is ${THOUGHT_MAX_WORDS}`);
+  if (a.thought.length > 160) errors.push(`thought has ${a.thought.length} characters, the limit is 160`);
   if (a.value.length > 500) errors.push('value is longer than 500 characters');
   const rule = ACTION_RULES[a.action];
   if (rule.target === 'required' && a.target === null) errors.push(`${a.action} needs a target`);

@@ -3,7 +3,8 @@
 // First use streams each file from the local model server into OPFS; every later read (including the
 // engine's HTTP Range reads) is served from that file. Nothing here talks to anything but the given base URLs.
 
-export interface OpfsStats { fromOpfs: number; fromNet: number; files: string[] }
+/** fromNet: bytes downloaded into OPFS during this load. reused: files that were already complete in OPFS when first asked for. */
+export interface OpfsStats { fromNet: number; downloaded: string[]; reused: string[] }
 
 const DIR = 'xarvis-models';
 
@@ -35,7 +36,8 @@ function serve(f: File, init?: RequestInit): Response {
 }
 
 export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: number, fromOpfs: boolean) => void): { fetch: typeof fetch; stats: OpfsStats } {
-  const stats: OpfsStats = { fromOpfs: 0, fromNet: 0, files: [] };
+  const stats: OpfsStats = { fromNet: 0, downloaded: [], reused: [] };
+  const seen = new Set<string>();
   const inflight = new Map<string, Promise<File | null>>();
 
   async function ensure(url: string): Promise<File | null> {
@@ -43,7 +45,8 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     const dir = await dirFor(base);
     const name = nameOf(url);
     const have = await existing(dir, name);
-    if (have) { stats.fromOpfs += have.size; return have; }
+    if (have) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have; }
+    seen.add(name);
     const res = await net(url);
     if (!res.ok || !res.body) return null;
     const fh = await dir.getFileHandle(name, { create: true });
@@ -60,7 +63,7 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     const f = await fh.getFile();
     const marker = await (await dir.getFileHandle(name + '.done', { create: true })).createWritable();
     await marker.write(String(f.size)); await marker.close();
-    stats.files.push(name);
+    stats.downloaded.push(name);
     return f;
   }
 

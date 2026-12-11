@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import crypto from 'node:crypto';
 import WebSocket from 'ws';
 // @ts-ignore plain .mjs module
 import { startModelServer, resolveFile } from '../bridge/model-server.mjs';
@@ -15,9 +16,28 @@ import { startModelServer, resolveFile } from '../bridge/model-server.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const ORIGIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'bridge/extension-id.json'), 'utf8')).origin;
 const PORT = 17990 + Math.floor(Math.random() * 9);
+const TOKEN = crypto.randomBytes(24).toString('hex');
+const proof = (label: string, nonce: string, token = TOKEN) => crypto.createHmac('sha256', token).update(`${label}:${nonce}`).digest('hex');
+
+/** A fake extension that does the pairing handshake; resolves once the bridge proved the token back. */
+function pairedExtension(token = TOKEN): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin: ORIGIN });
+    const nonce = crypto.randomBytes(16).toString('hex');
+    ws.on('close', (code) => reject(new Error(`closed ${code}`)));
+    ws.on('error', reject);
+    ws.on('message', function first(d: WebSocket.RawData) {
+      const m = JSON.parse(String(d));
+      if (m.challenge) ws.send(JSON.stringify({ hello: 'xarvis-extension', nonce, proof: proof('xarvis-ext', m.challenge, token) }));
+      else if (m.proof) { assert.equal(m.proof, proof('xarvis-bridge', nonce)); ws.off('message', first); ws.removeAllListeners('close'); resolve(ws); }
+    });
+  });
+}
 
 test('MCP stdio round trip: initialize, tools/list, tools/call through the WebSocket to the extension', async () => {
-  const child = spawn(process.execPath, [path.join(ROOT, 'bridge/mcp-server.mjs')], { env: { ...process.env, XARVIS_BRIDGE_PORT: String(PORT) }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const tokenFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'xarvis-tok-')), 'token');
+  fs.writeFileSync(tokenFile, TOKEN + '\n');
+  const child = spawn(process.execPath, [path.join(ROOT, 'bridge/mcp-server.mjs')], { env: { ...process.env, XARVIS_BRIDGE_PORT: String(PORT), XARVIS_TOKEN_FILE: tokenFile }, stdio: ['pipe', 'pipe', 'pipe'] });
   const lines = readline.createInterface({ input: child.stdout });
   const replies = new Map<number, any>();
   const waiters = new Map<number, (v: any) => void>();
@@ -33,8 +53,9 @@ test('MCP stdio round trip: initialize, tools/list, tools/call through the WebSo
 
     // A web page origin is refused; the pinned extension origin is accepted.
     await assert.rejects(new Promise((res, rej) => { const w = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin: 'https://evil.example' }); w.on('open', res); w.on('error', rej); }));
-    const ext = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin: ORIGIN });
-    await new Promise((res) => ext.on('open', res));
+    // The right origin with the wrong token is closed before it gets any command.
+    await assert.rejects(pairedExtension('0'.repeat(48)), /closed 4003/);
+    const ext = await pairedExtension();
     ext.on('message', (d: WebSocket.RawData) => {
       const m = JSON.parse(String(d));
       if (m.method === 'snapshot') ext.send(JSON.stringify({ id: m.id, result: { text: 'XARVIS/SNAPSHOT v1\n---\n[e1] button label="Go"', tab: m.params.tab ?? null } }));
@@ -50,7 +71,7 @@ test('MCP stdio round trip: initialize, tools/list, tools/call through the WebSo
     const unknown = await rpc(5, 'nope/nope');
     assert.equal(unknown.error.code, -32601);
     ext.close();
-  } finally { child.kill(); }
+  } finally { child.kill(); fs.rmSync(path.dirname(tokenFile), { recursive: true, force: true }); }
 });
 
 test('model server: Range reads, 416, allow list, no path escape', async () => {

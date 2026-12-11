@@ -6,7 +6,19 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const port = chrome.runtime.connect({ name: 'xarvis-panel' });
 setInterval(() => port.postMessage({ type: 'ping' }), 20_000);
 
+/** Approvals wait in order; the card always shows the oldest one, so its text never changes under the cursor. */
+const queue: Extract<AgentEvent, { type: 'approval' }>[] = [];
 let currentApproval: string | null = null;
+function showApproval(): void {
+  const ev = queue[0];
+  currentApproval = ev?.approvalId ?? null;
+  $('approval').hidden = !ev;
+  if (!ev) return;
+  $('approval').dataset.destructive = String(ev.destructive);
+  $('apSource').textContent = `${ev.destructive ? 'destructive element' : 'the model asked'}${ev.source === 'bridge' ? ', requested by a local agent' : ''}${queue.length > 1 ? `, ${queue.length - 1} more waiting` : ''}`;
+  $('apWhat').textContent = `${ev.action.action} ${ev.action.target ?? ''} "${ev.label}"${ev.action.value ? ` value "${ev.action.value}"` : ''}`;
+  $('apUrl').textContent = ev.url;
+}
 let running = false;
 
 function setRunning(on: boolean): void {
@@ -61,13 +73,12 @@ port.onMessage.addListener((ev: AgentEvent) => {
     const r = $('result'); r.hidden = false;
     r.textContent = `${ev.status}: ${ev.summary}`;
   } else if (ev.type === 'approval') {
-    currentApproval = ev.approvalId;
-    $('approval').hidden = false;
-    $('apSource').textContent = ev.source === 'bridge' ? '(requested by a local agent)' : '';
-    $('apWhat').textContent = `${ev.action.action} ${ev.action.target ?? ''} "${ev.label}"${ev.action.value ? ` value "${ev.action.value}"` : ''}`;
-    $('apUrl').textContent = ev.url;
+    if (!queue.some((q) => q.approvalId === ev.approvalId)) queue.push(ev);
+    showApproval();
   } else if (ev.type === 'approval-closed') {
-    if (ev.approvalId === currentApproval) { currentApproval = null; $('approval').hidden = true; }
+    const i = queue.findIndex((q) => q.approvalId === ev.approvalId);
+    if (i >= 0) queue.splice(i, 1);
+    showApproval();
   }
 });
 
@@ -75,6 +86,10 @@ $('taskForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const task = $<HTMLTextAreaElement>('task').value.trim();
   if (task && !running) port.postMessage({ type: 'run', task });
+});
+$('pair').addEventListener('click', () => {
+  const token = $<HTMLInputElement>('bridgeToken').value.trim();
+  if (token) { port.postMessage({ type: 'pair', token }); $<HTMLInputElement>('bridgeToken').value = ''; }
 });
 $('stop').addEventListener('click', () => port.postMessage({ type: 'stop' }));
 $('load').addEventListener('click', () => port.postMessage({ type: 'load' }));

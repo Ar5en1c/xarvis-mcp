@@ -6,7 +6,7 @@ const PATTERNS: RegExp[] = CONTRACT.safety.destructive_patterns.map((p) => new R
 const KINDS = new Set<string>(CONTRACT.safety.applies_to_kinds);
 export const APPROVAL_ACTIONS = new Set<string>(CONTRACT.safety.approval_actions);
 
-export const normText = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+export const normText = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** True when any of the element's texts matches a destructive pattern. */
 export function isDestructiveText(texts: (string | null | undefined)[]): boolean {

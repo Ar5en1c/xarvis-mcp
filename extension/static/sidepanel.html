@@ -47,6 +47,11 @@
   <ol id="steps" class="steps"></ol>
   <div id="result" class="result" hidden></div>
 
+  <details class="pair">
+    <summary class="muted small">Pair the local agent bridge</summary>
+    <p class="muted small">Run <code>node bridge/mcp-server.mjs --print-token</code> and paste the token here. Agents can then snapshot and act on tabs; destructive steps still come to this panel.</p>
+    <div class="row"><input id="bridgeToken" type="password" autocomplete="off" placeholder="bridge token"><button id="pair" type="button" class="ghost">Pair</button></div>
+  </details>
   <script type="module" src="sidepanel.js"></script>
 </body>
 </html>

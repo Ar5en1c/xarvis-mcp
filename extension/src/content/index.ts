@@ -17,7 +17,7 @@ if (!window.__xarvisContent) {
           const r = takeSnapshot();
           reply({ ok: true, text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens });
         } else if (msg.type === 'execute') {
-          reply(await execute(msg.action, msg.approved === true));
+          reply(await execute(msg.action, msg.approved === true, msg.approvedLabel));
         } else reply({ ok: false, detail: 'unknown request' });
       } catch (e) {
         reply({ ok: false, detail: `content script error: ${(e as Error).message}` });

@@ -5,7 +5,7 @@ import type { ChatMsg } from '../contract/prompt.ts';
 
 export type ContentRequest =
   | { to: 'content'; type: 'snapshot' }
-  | { to: 'content'; type: 'execute'; action: Action; approved: boolean };
+  | { to: 'content'; type: 'execute'; action: Action; approved: boolean; approvedLabel?: string };
 
 export interface SnapshotReply { ok: boolean; text: string; index: SnapshotIndex; elements: number; omitted: number; chars: number; tokens: number; detail?: string }
 
@@ -22,6 +22,8 @@ export interface ModelStatus {
   loaded?: number;
   total?: number;
   fromOpfs?: boolean;
+  opfsReused?: string[];
+  opfsDownloaded?: string[];
   error?: string;
   adapter?: string;
   loadMs?: number;
@@ -33,7 +35,7 @@ export type AgentEvent =
   | { type: 'model'; status: ModelStatus }
   | { type: 'run-start'; runId: string; task: string; tabUrl: string; source: 'panel' | 'bridge' }
   | { type: 'step'; runId: string; step: number; thought: string; action: Action | null; label: string; outcome: string; tps: number; tokens: number; ttftMs: number; repaired: boolean; approvalForced: boolean; detail: string }
-  | { type: 'approval'; runId: string; approvalId: string; action: Action; label: string; url: string; source: 'panel' | 'bridge' }
+  | { type: 'approval'; runId: string; approvalId: string; action: Action; label: string; url: string; source: 'panel' | 'bridge'; destructive: boolean }
   | { type: 'approval-closed'; approvalId: string; approved: boolean }
   | { type: 'run-end'; runId: string; status: string; summary: string }
   | { type: 'bridge'; connected: boolean };
