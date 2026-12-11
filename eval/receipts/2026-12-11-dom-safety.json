@@ -1,6 +1,6 @@
 {
- "at": "2026-12-11T19:52:03.654Z",
- "gitHead": "c0453b18d98f4ef48635d6c35f034f35c0eebaf4",
+ "at": "2026-12-11T20:50:07.046Z",
+ "gitHead": "c9489d9065ec285c105eaf12002e9e11e1f85dc4",
  "gitDirty": 0,
  "results": [
   {
@@ -367,6 +367,48 @@
      "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
     },
     "log": null
+   }
+  },
+  {
+   "name": "div rows: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "div rows inside a headed section: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a button whose aria-label hides its visible text keeps that text for the card",
+   "ok": true,
+   "got": {
+    "kind": "button",
+    "label": "Cancel",
+    "risk": "destructive",
+    "shown": "Delete"
    }
   },
   {
