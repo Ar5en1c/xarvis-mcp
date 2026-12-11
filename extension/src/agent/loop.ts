@@ -7,12 +7,13 @@ import { verifyAction } from '../contract/verify.ts';
 import { needsApproval } from '../contract/risk.ts';
 
 export interface PageSnapshot { text: string; index: SnapshotIndex }
-export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number }
+export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number; tau?: number | null }
 export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean }
 
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
-  generate(messages: ChatMsg[]): Promise<GenOut>;
+  /** structured: the repair turn, where the runtime may force the contract's key spans. */
+  generate(messages: ChatMsg[], o?: { structured?: boolean }): Promise<GenOut>;
   execute(action: Action, approved: boolean): Promise<ExecOut>;
   /** Resolves true only when a human approved in the side panel. */
   requestApproval(action: Action, label: string): Promise<boolean>;
@@ -30,6 +31,7 @@ export interface StepRecord {
   tokens: number;
   tps: number;
   ttftMs: number;
+  tau: number | null;
   repaired: boolean;
   approvalForced: boolean;
   approved: boolean | null;
@@ -62,14 +64,14 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     let gen = await deps.generate(msgs);
     let v = verifyAction(gen.text, snap.index);
     let repaired = false, tokens = gen.tokens;
-    const tps = gen.tps, ttftMs = gen.ttftMs;
+    const tps = gen.tps, ttftMs = gen.ttftMs, tau = gen.tau ?? null;
     if (!v.ok) {
-      gen = await deps.generate(repairMessages(msgs, gen.text, v.errors[0]));
+      gen = await deps.generate(repairMessages(msgs, gen.text, v.errors[0]), { structured: true });
       tokens += gen.tokens;
       v = verifyAction(gen.text, snap.index);
       repaired = true;
     }
-    const rec: StepRecord = { step, raw: gen.text, action: v.action, label: '', outcome: '', detail: '', tokens, tps, ttftMs, repaired, approvalForced: v.approval_forced, approved: null };
+    const rec: StepRecord = { step, raw: gen.text, action: v.action, label: '', outcome: '', detail: '', tokens, tps, ttftMs, tau, repaired, approvalForced: v.approval_forced, approved: null };
     if (!v.ok || !v.action) {
       rec.outcome = `invalid: ${v.errors[0]}`;
       history.push({ action: '?', target: null, value: '', outcome: rec.outcome });

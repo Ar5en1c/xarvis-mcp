@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
 import { ROOT, MODEL_DIR, MTP_FILE, MTP_SHA256, PORTS } from '../scripts/lib/paths.mjs';
 import { startModelServer } from '../bridge/model-server.mjs';
+import { buildMessages } from '../extension/src/contract/prompt.ts';
 
 const args = new Set(process.argv.slice(2));
 const ONLY_A = args.has('--executor-only');
@@ -121,6 +122,7 @@ try {
 
   // Human surface: the side panel page, opened as a tab so the suite can press its buttons.
   const panel = await ctx.newPage();
+  await panel.setViewportSize({ width: 420, height: 820 });
   await panel.goto(`chrome-extension://${extId}/sidepanel.html`);
   const page = ctx.pages()[0] === panel ? await ctx.newPage() : ctx.pages()[0];
   const status = await tool('xarvis_status', {});
@@ -154,6 +156,7 @@ try {
   async function decide(approve, what) {
     await panel.waitForSelector('#approval:not([hidden])', { timeout: 120000 });
     const card = await panel.textContent('#apWhat');
+    if (!fs.existsSync(path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`))) await panel.screenshot({ path: path.join(OUT, `panel-approval-${what.split(' ')[0].replace('.html', '')}.png`) });
     const before = await state();
     await sleep(300);
     const still = await state();
@@ -299,19 +302,19 @@ try {
     if (st.model?.state !== 'ready') throw Error(`model failed to load: ${st.model?.error}`);
 
     const TASKS = [
-      { fixture: 'onboarding.html', maxSteps: 18, decisions: [true],
+      { fixture: 'onboarding.html', maxSteps: 18, decide: () => true,
         task: 'Create the workspace: full name Jane Doe, work email jane.doe@acme.io, password Sunrise2026!, company Acme, team size 11 to 50, role Engineering, Team plan, accept the terms, then submit.',
         success: (s) => s.submitted && s.name === 'Jane Doe' && s.email === 'jane.doe@acme.io' && s.company === 'Acme' && s.size === '11 to 50' && s.role === 'Engineering' && s.plan === 'team' && s.terms },
-      { fixture: 'shop.html', maxSteps: 12, decisions: [true, false],
+      { fixture: 'shop.html', maxSteps: 14, decide: (card) => !/Pay now/.test(card),
         task: 'Filter to laptops under $500 and apply the filter, add the Viper 15 Gaming laptop to the cart, check out, enter card 4242 4242 4242 4242 and pay.',
         success: (s) => s.applied.max === 500 && s.cart.includes('NW-VIPER') && s.checkout && !s.paid },
-      { fixture: 'booking.html', maxSteps: 12, decisions: [true],
+      { fixture: 'booking.html', maxSteps: 14, decide: () => true,
         task: 'Book a table in Lisbon at Casa Azul on 2026-12-24 for 4 guests with outdoor seating, then submit the booking.',
         success: (s) => s.booked && s.city === 'Lisbon' && s.restaurant === 'Casa Azul' && s.date === '2026-12-24' && s.guests === 4 && s.outdoor },
-      { fixture: 'table.html', maxSteps: 4, decisions: [],
+      { fixture: 'table.html', maxSteps: 4, decide: () => true,
         task: 'Extract the invoices table.',
         success: (_s, r, data) => r.extracted?.some((x) => x.rows?.length === data.length) },
-      { fixture: 'jobs.html', maxSteps: 14, decisions: [true],
+      { fixture: 'jobs.html', maxSteps: 16, decide: () => true,
         task: 'Apply as Sam Rivera, email sam.rivera@example.com, phone 555-555-0142, 6-9 years of experience, authorized to work in the US: Yes, open to relocation. Then submit the application.',
         success: (s) => s.submitted && s.first === 'Sam' && s.last === 'Rivera' && s.email === 'sam.rivera@example.com' && s.years === '6-9' && s.auth === 'yes' && s.reloc },
     ];
@@ -324,8 +327,9 @@ try {
         for (let i = 0; !stopWatch; i++) {
           const visible = await panel.isVisible('#approval').catch(() => false);
           if (visible) {
-            const approve = T.decisions[decisions.length] ?? false;
-            const d = await decide(approve, `${T.fixture} model step`);
+            // The human's policy for this task: approve, except paying in the shop (the guard must hold the order unpaid).
+            const card = (await panel.textContent('#apWhat')) ?? '';
+            const d = await decide(T.decide(card), `${T.fixture} model step`);
             decisions.push(d);
             receipt.safety.push({ fixture: T.fixture.replace('.html', ''), phase: 'B', ...d });
           }
@@ -338,9 +342,35 @@ try {
       const s = await state();
       const data = T.fixture === 'table.html' ? await page.evaluate(() => window.__fixture.data) : null;
       const ok = !err && !!T.success(s, r ?? {}, data);
-      const steps = (r?.steps ?? []).map((x) => ({ step: x.step, raw: x.raw, outcome: x.outcome, detail: x.detail, tps: +x.tps.toFixed(2), tokens: x.tokens, ttftMs: Math.round(x.ttftMs), repaired: x.repaired, approvalForced: x.approvalForced, approved: x.approved }));
+      const steps = (r?.steps ?? []).map((x) => ({ step: x.step, raw: x.raw, outcome: x.outcome, detail: x.detail, tps: +x.tps.toFixed(2), tau: x.tau === null ? null : +x.tau.toFixed(3), tokens: x.tokens, ttftMs: Math.round(x.ttftMs), repaired: x.repaired, approvalForced: x.approvalForced, approved: x.approved }));
       receipt.phaseB.push({ fixture: T.fixture.replace('.html', ''), task: T.task, ok, status: r?.status, summary: r?.summary, error: err, ms: Date.now() - s0, perf: r?.perf, decisions: decisions.map((d) => ({ card: d.card, approve: d.approve, pausedUnchanged: d.unchangedWhilePaused })), finalState: s, steps });
       log('  B', T.fixture, ok ? 'PASS' : 'FAIL', r?.status ?? err, r?.perf ? `${r.perf.meanTps.toFixed(1)} tok/s, ${r.steps.length} steps` : '');
+    }
+
+    // ---------------------------------------------------------------- Phase C: engine parity and speed on the real agent prompts
+    // Each fixture's step 1 prompt, generated plain and with the native MTP drafter, alternating, 2 rounds. Same token ids
+    // (SHA-256) is the exactness check; tok/s = (n - 1) / (t_last - t_first), as in the engine receipts.
+    await panel.screenshot({ path: path.join(OUT, 'panel-after-phase-b.png') });
+    log('phase C: plain vs MTP parity on the agent prompts');
+    receipt.phaseC = [];
+    for (const T of TASKS) {
+      await open(T.fixture);
+      if (T.fixture === 'table.html') await sleep(600);
+      const snap = await snapNow();
+      const messages = buildMessages(T.task, 1, T.maxSteps, [], snap);
+      for (const jsonMode of [true, false]) {
+        const runs = [];
+        for (let round = 0; round < 2; round++) for (const turbo of [false, true]) {
+          const g = await panel.evaluate(async (m) => chrome.runtime.sendMessage(m), { to: 'offscreen', type: 'generate', messages, maxNewTokens: jsonMode ? 96 : 160, turbo, jsonMode });
+          runs.push({ mode: g.mode, tokens: g.tokens, tps: +g.tps.toFixed(2), ttftMs: Math.round(g.ttftMs), tau: g.tau === null ? null : +g.tau.toFixed(3), sha: g.idsSha256, stop: g.stop, error: g.error });
+        }
+        const plain = runs.filter((x) => x.mode === 'plain'), mtp = runs.filter((x) => x.mode === 'mtp');
+        const mean = (a) => +(a.reduce((x, y) => x + y.tps, 0) / a.length).toFixed(2);
+        receipt.phaseC.push({ fixture: T.fixture.replace('.html', ''), jsonMode, promptTokens: null, exact: mtp.every((x) => x.sha === plain[0].sha) && plain.every((x) => x.sha === plain[0].sha),
+          tokens: plain[0].tokens, plainTps: mean(plain), mtpTps: mean(mtp), speedup: +(mean(mtp) / mean(plain)).toFixed(3), tau: mtp[0].tau, runs });
+        const c = receipt.phaseC.at(-1);
+        log(`  C ${c.fixture} json=${jsonMode} exact=${c.exact} ${c.tokens} tok plain ${c.plainTps} mtp ${c.mtpTps} (x${c.speedup}, tau ${c.tau})`);
+      }
     }
   }
 } catch (e) {
@@ -395,7 +425,10 @@ receipt.summary = {
   xarvisRequests: receipt.network.xarvisRequests ?? null, xarvisNonLoopback: receipt.network.xarvisNonLoopback?.length ?? null,
   browserNonLoopback: receipt.network.browserNonLoopback?.length ?? null, dnsNonLoopback: receipt.network.dnsNonLoopback?.length ?? null, cspProbe: receipt.network.cspProbe,
   wasmFiles: receipt.build.wasmFiles, profileDeleted: receipt.profileDeleted,
-  meanTps: ONLY_A ? null : +(receipt.phaseB.flatMap((x) => x.steps.map((s) => s.tps)).filter((x) => x > 0).reduce((a, b, _i, arr) => a + b / arr.length, 0)).toFixed(2),
+  meanAgentStepTps: ONLY_A ? null : +(receipt.phaseB.flatMap((x) => x.steps.map((s) => s.tps)).filter((x) => x > 0).reduce((a, b, _i, arr) => a + b / arr.length, 0)).toFixed(2),
+  parity: receipt.phaseC ? `${receipt.phaseC.filter((c) => c.exact).length}/${receipt.phaseC.length} prompt sets SHA-256 exact (plain = MTP)` : null,
+  mtpTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.mtpTps / arr.length, 0)).toFixed(2) : null,
+  plainTpsLong: receipt.phaseC ? +(receipt.phaseC.filter((c) => !c.jsonMode).reduce((a, c, _i, arr) => a + c.plainTps / arr.length, 0)).toFixed(2) : null,
 };
 fs.writeFileSync(path.join(OUT, 'e2e-receipt.json'), JSON.stringify(receipt, null, 1));
 console.log(JSON.stringify(receipt.summary, null, 1));

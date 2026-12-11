@@ -23,10 +23,7 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
   if (engine) return status;
   const t0 = performance.now();
   let localBytes = 0;
-  const net: typeof fetch = async (input, init) => {
-    const r = await fetch(input, init);
-    return r;
-  };
+  const net: typeof fetch = (input, init) => fetch(input, init);
   const mtpBase = req.mtpUrl.slice(0, req.mtpUrl.lastIndexOf('/') + 1);
   const cache = req.opfs ? opfsFetch([req.modelBase + '/', mtpBase], net, (n) => { localBytes += n; emit({ phase: 'download', loaded: localBytes }); }) : null;
   const get: typeof fetch = cache ? cache.fetch : net;
@@ -56,6 +53,15 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
   return status;
 }
 
+/** Contract key spans in canonical compact form: {"thought":" ... ,"action":" ... ,"target": ... ,"value":" ... ,"requires_approval": */
+let tpCache: { open: number[]; afterComma: number[][] } | null = null;
+function teleport(): { open: number[]; afterComma: number[][] } {
+  if (tpCache) return tpCache;
+  const enc = (t: string) => engine!.tok.encode(t);
+  tpCache = { open: enc('{"thought":"'), afterComma: ['"action":"', '"target":', '"value":"', '"requires_approval":'].map(enc) };
+  return tpCache;
+}
+
 async function generate(req: Extract<OffscreenRequest, { type: 'generate' }>): Promise<GenerateReply> {
   if (!engine) return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: 'model not loaded' };
   if (busy) return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: 'model busy' };
@@ -63,19 +69,26 @@ async function generate(req: Extract<OffscreenRequest, { type: 'generate' }>): P
   try {
     // Page text is untrusted: control token strings inside user content are neutralized before tokenizing.
     const ids = engine.tok.encodePrompt(req.messages, { escapeSpecialTokens: true });
-    const opts = req.turbo ? { draft: K, drafter: 'mtp' as const } : { draft: 0 };
+    // structured: the contract's keys are forced in canonical compact form (engine JSON teleport). The engine runs that
+    // path without a drafter, so it is the repair turn's mode, not the default.
+    const tp = req.structured ? teleport() : null;
+    const opts = tp ? { draft: 0, teleport: tp } : req.turbo ? { draft: K, drafter: 'mtp' as const } : { draft: 0 };
     engine.lastEagleStats = null;
     const t0 = performance.now();
     const times: number[] = [];
+    const out: number[] = [];
     let text = '';
-    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: true, ...opts })) {
+    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: req.jsonMode ?? true, ...opts })) {
       times.push(performance.now() - t0);
+      out.push(ch.token);
       text = ch.text;
     }
     const n = times.length;
     const tps = n > 1 ? ((n - 1) / (times[n - 1] - times[0])) * 1000 : 0;
     const st = engine.lastEagleStats as { tokens: number; passes: number } | null;
-    return { ok: true, text, tokens: n, tps, ttftMs: n ? times[0] : 0, ms: performance.now() - t0, tau: st && st.passes ? st.tokens / st.passes : null, stop: engine.lastStopReason ?? '', };
+    const idsSha256 = hex(await crypto.subtle.digest('SHA-256', new Uint32Array(out)));
+    return { ok: true, text, tokens: n, tps, ttftMs: n ? times[0] : 0, ms: performance.now() - t0, tau: st && st.passes ? st.tokens / st.passes : null, stop: engine.lastStopReason ?? '', idsSha256,
+      mode: tp ? 'structured' : req.turbo ? 'mtp' : 'plain' };
   } catch (e) {
     return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: (e as Error).message };
   } finally { busy = false; }

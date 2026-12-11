@@ -11,10 +11,10 @@ export interface SnapshotReply { ok: boolean; text: string; index: SnapshotIndex
 
 export type OffscreenRequest =
   | { to: 'offscreen'; type: 'load'; modelBase: string; mtpUrl: string; mtpSha256: string; opfs: boolean }
-  | { to: 'offscreen'; type: 'generate'; messages: ChatMsg[]; maxNewTokens: number; turbo: boolean }
+  | { to: 'offscreen'; type: 'generate'; messages: ChatMsg[]; maxNewTokens: number; turbo: boolean; structured?: boolean; jsonMode?: boolean }
   | { to: 'offscreen'; type: 'status' };
 
-export interface GenerateReply { ok: boolean; text: string; tokens: number; tps: number; ttftMs: number; ms: number; tau: number | null; stop: string; error?: string }
+export interface GenerateReply { ok: boolean; text: string; tokens: number; tps: number; ttftMs: number; ms: number; tau: number | null; stop: string; idsSha256?: string; mode?: string; error?: string }
 
 export interface ModelStatus {
   state: 'idle' | 'loading' | 'ready' | 'error';

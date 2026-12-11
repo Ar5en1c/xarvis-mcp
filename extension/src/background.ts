@@ -20,6 +20,7 @@ const DEFAULTS = {
 };
 type Settings = typeof DEFAULTS;
 const SIDEPANEL_URL = chrome.runtime.getURL('sidepanel.html');
+const APPROVAL_TIMEOUT_MS = 10 * 60_000;
 
 let model: ModelStatus = { state: 'idle' };
 let lastWebTab: number | null = null;
@@ -128,10 +129,10 @@ async function loadModel(): Promise<ModelStatus> {
   return model;
 }
 
-async function generate(messages: ChatMsg[]): Promise<GenerateReply> {
+async function generate(messages: ChatMsg[], o: { structured?: boolean } = {}): Promise<GenerateReply> {
   if (model.state !== 'ready') { const st = await loadModel(); if (st.state !== 'ready') throw Error(`model not ready: ${st.error ?? st.state}`); }
   const s = await settings();
-  const r: GenerateReply = await chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages, maxNewTokens: s.maxNewTokens, turbo: s.turbo });
+  const r: GenerateReply = await chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages, maxNewTokens: s.maxNewTokens, turbo: s.turbo, structured: o.structured === true });
   if (!r?.ok) throw Error(r?.error ?? 'generate failed');
   return r;
 }
@@ -145,6 +146,8 @@ function requestApproval(runId: string, action: Action, label: string, url: stri
   return new Promise<boolean>((resolve) => {
     pending.set(approvalId, { resolve, ev });
     emit(ev);
+    // Nobody answered: treat silence as a no.
+    setTimeout(() => { if (pending.has(approvalId)) decide(approvalId, false); }, APPROVAL_TIMEOUT_MS);
   }).finally(() => {
     pending.delete(approvalId);
     if (!pending.size) chrome.action.setBadgeText({ text: '' }).catch(() => {});
@@ -173,7 +176,7 @@ async function runOnTab(task: string, tabHint: string | undefined, source: 'pane
   try {
     result = await runTask(task, {
       snapshot: async () => { const r = await snapshot(tabId); return { text: r.text, index: r.index }; },
-      generate: async (m) => { const g = await generate(m); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
+      generate: async (m, o) => { const g = await generate(m, o); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
       execute: (a, approved) => executeOn(tabId, a, approved),
       requestApproval: async (a, label) => requestApproval(id, a, label, (await chrome.tabs.get(tabId)).url ?? '', source),
       onStep: (r) => {

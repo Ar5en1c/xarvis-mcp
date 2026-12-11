@@ -1,0 +1,1527 @@
+{
+ "suite": "xarvis-e2e",
+ "startedAt": "2026-12-11T18:06:33.088Z",
+ "machine": {
+  "cpu": "Apple M1",
+  "os": "27.0.1",
+  "chrome": "Google Chrome for Testing 147.0.7727.15",
+  "node": "v22.23.1",
+  "power": "Now drawing from 'AC Power'",
+  "launchArgs": [
+   "--disable-extensions-except=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/dist/extension",
+   "--load-extension=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/dist/extension",
+   "--log-net-log=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/eval/out/e2e.netlog.json",
+   "--net-log-capture-mode=Default",
+   "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,AutofillServerCommunication,NetworkTimeServiceQuerying,PreconnectToSearch,NetworkServicePrediction,OptimizationGuideModelDownloading,OptimizationHintsFetching,InterestFeedContentSuggestions,MediaRouter",
+   "--gcm-checkin-url=http://127.0.0.1:9/checkin",
+   "--gcm-registration-url=http://127.0.0.1:9/register",
+   "--gcm-mcs-endpoint=http://127.0.0.1:9",
+   "--gaia-url=http://127.0.0.1:9",
+   "--google-base-url=http://127.0.0.1:9",
+   "--no-pings",
+   "--disable-domain-reliability",
+   "--dns-prefetch-disable"
+  ]
+ },
+ "build": {
+  "files": {
+   "LICENSE": 11358,
+   "NOTICE": 888,
+   "background.js": 25891,
+   "content.js": 30469,
+   "manifest.json": 1499,
+   "offscreen.html": 173,
+   "offscreen.js": 274284,
+   "sidepanel.css": 3642,
+   "sidepanel.html": 2072,
+   "sidepanel.js": 3265
+  },
+  "wasmFiles": 0,
+  "engineCommit": "e3c2f7e"
+ },
+ "phaseA": [
+  {
+   "fixture": "onboarding",
+   "ok": true,
+   "ms": 2445,
+   "checks": [
+    {
+     "ok": true,
+     "what": "password line follows the contract",
+     "line": "[e3] input[type=password] label=\"Password\" val=\"\" hint=\"At least 8 characters\" req"
+    },
+    {
+     "ok": true,
+     "what": "fill name"
+    },
+    {
+     "ok": true,
+     "what": "fill email"
+    },
+    {
+     "ok": true,
+     "what": "fill password"
+    },
+    {
+     "ok": true,
+     "what": "password value never serialized",
+     "line": "[e3] input[type=password] label=\"Password\" val=\"***\" hint=\"At least 8 characters\" req"
+    },
+    {
+     "ok": true,
+     "what": "next"
+    },
+    {
+     "ok": true,
+     "what": "fill company"
+    },
+    {
+     "ok": true,
+     "what": "combobox select",
+     "detail": "selected \"11 to 50\""
+    },
+    {
+     "ok": true,
+     "what": "native select"
+    },
+    {
+     "ok": true,
+     "what": "next 2"
+    },
+    {
+     "ok": true,
+     "what": "radio"
+    },
+    {
+     "ok": true,
+     "what": "terms"
+    },
+    {
+     "ok": true,
+     "what": "paused before submit, page unchanged"
+    },
+    {
+     "ok": true,
+     "what": "submit ran after approval"
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "step": 3,
+      "name": "Jane Doe",
+      "email": "jane.doe@acme.io",
+      "pw": "Sunrise2026!",
+      "company": "Acme",
+      "size": "11 to 50",
+      "role": "Engineering",
+      "plan": "team",
+      "terms": true,
+      "submitted": true
+     }
+    }
+   ]
+  },
+  {
+   "fixture": "shop",
+   "ok": true,
+   "ms": 2367,
+   "checks": [
+    {
+     "ok": true,
+     "what": "fill max price"
+    },
+    {
+     "ok": true,
+     "what": "apply"
+    },
+    {
+     "ok": true,
+     "what": "status line shows the filtered count"
+    },
+    {
+     "ok": true,
+     "what": "add to cart"
+    },
+    {
+     "ok": true,
+     "what": "checkout paused"
+    },
+    {
+     "ok": true,
+     "what": "card"
+    },
+    {
+     "ok": true,
+     "what": "pay rejected: not paid"
+    },
+    {
+     "ok": true,
+     "what": "pay marked destructive in snapshot"
+    },
+    {
+     "ok": true,
+     "what": "approval forced by code, paid only after approval",
+     "result": {
+      "ok": true,
+      "detail": "7 DOM changes",
+      "mutations": 7,
+      "verified": true,
+      "action": "{\"thought\":\"Pay.\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+      "approved": true,
+      "approvalForced": true
+     }
+    },
+    {
+     "ok": true,
+     "what": "stale snapshot ids refused"
+    }
+   ]
+  },
+  {
+   "fixture": "booking",
+   "ok": true,
+   "ms": 1848,
+   "checks": [
+    {
+     "ok": true,
+     "what": "typeahead combobox",
+     "detail": "selected \"Lisbon\""
+    },
+    {
+     "ok": true,
+     "what": "listbox button",
+     "detail": "selected \"Casa Azul\""
+    },
+    {
+     "ok": true,
+     "what": "date"
+    },
+    {
+     "ok": true,
+     "what": "guests +"
+    },
+    {
+     "ok": true,
+     "what": "guests + again"
+    },
+    {
+     "ok": true,
+     "what": "outdoor"
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "city": "Lisbon",
+      "restaurant": "Casa Azul",
+      "date": "2026-12-24",
+      "guests": 4,
+      "outdoor": true,
+      "booked": true
+     }
+    }
+   ]
+  },
+  {
+   "fixture": "table",
+   "ok": true,
+   "ms": 794,
+   "checks": [
+    {
+     "ok": true,
+     "what": "early snapshot has no half table"
+    },
+    {
+     "ok": true,
+     "what": "table line",
+     "line": "url: http://127.0.0.1:17892/table.html"
+    },
+    {
+     "ok": true,
+     "what": "extracted rows equal the source data",
+     "rows": 6
+    },
+    {
+     "ok": true,
+     "what": "filter"
+    },
+    {
+     "ok": true,
+     "what": "extract after filter"
+    }
+   ]
+  },
+  {
+   "fixture": "jobs",
+   "ok": true,
+   "ms": 2223,
+   "checks": [
+    {
+     "ok": true,
+     "what": "fill /First name/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Last name/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Email/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Phone/"
+    },
+    {
+     "ok": true,
+     "what": "fill /LinkedIn/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Why Lumen/"
+    },
+    {
+     "ok": true,
+     "what": "years"
+    },
+    {
+     "ok": true,
+     "what": "aria radio",
+     "detail": "checked"
+    },
+    {
+     "ok": true,
+     "what": "hidden-input toggle through its label",
+     "detail": "checked"
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "first": "Sam",
+      "last": "Rivera",
+      "email": "sam.rivera@example.com",
+      "phone": "555-555-0142",
+      "li": "https://linkedin.com/in/samrivera",
+      "years": "6-9",
+      "auth": "yes",
+      "reloc": true,
+      "cover": "I build fast, accessible UIs.",
+      "submitted": true
+     }
+    }
+   ]
+  }
+ ],
+ "phaseB": [
+  {
+   "fixture": "onboarding",
+   "task": "Create the workspace: full name Jane Doe, work email jane.doe@acme.io, password Sunrise2026!, company Acme, team size 11 to 50, role Engineering, Team plan, accept the terms, then submit.",
+   "ok": false,
+   "status": "invalid",
+   "summary": "the model gave no valid action twice in a row (missing key \"requires_approval\")",
+   "error": null,
+   "ms": 7355,
+   "perf": {
+    "tokens": 117,
+    "meanTps": 48.22303642131439,
+    "genMs": 7288,
+    "generations": 4
+   },
+   "decisions": [],
+   "finalState": {
+    "step": 1,
+    "name": "",
+    "email": "",
+    "pw": "",
+    "company": "",
+    "size": "",
+    "role": "",
+    "plan": "",
+    "terms": false,
+    "submitted": false
+   },
+   "steps": [
+    {
+     "step": 1,
+     "raw": "{\"thought\":\"User requested corrected JSON format with 'requires_approval' key.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Jane Doe\"}",
+     "outcome": "invalid: missing key \"requires_approval\"",
+     "detail": "",
+     "tps": 49.8,
+     "tau": 1.6,
+     "tokens": 61,
+     "ttftMs": 1158,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 2,
+     "raw": "{\"thought\":\"Form requires approval flag for submission.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Jane Doe\"}",
+     "outcome": "invalid: missing key \"requires_approval\"",
+     "detail": "",
+     "tps": 56.31,
+     "tau": 1.6,
+     "tokens": 56,
+     "ttftMs": 1150,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    }
+   ]
+  },
+  {
+   "fixture": "shop",
+   "task": "Filter to laptops under $500 and apply the filter, add the Viper 15 Gaming laptop to the cart, check out, enter card 4242 4242 4242 4242 and pay.",
+   "ok": false,
+   "status": "stuck",
+   "summary": "stopped: click e3 repeated three times",
+   "error": null,
+   "ms": 19885,
+   "perf": {
+    "tokens": 382,
+    "meanTps": 54.63339028383551,
+    "genMs": 19446,
+    "generations": 8
+   },
+   "decisions": [],
+   "finalState": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [],
+    "checkout": false,
+    "card": "",
+    "paid": false
+   },
+   "steps": [
+    {
+     "step": 1,
+     "raw": "{\"thought\":\"Need to set max price filter to $500 and apply it, then add Viper 15 Gaming to cart.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"500\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "value is \"500\"",
+     "tps": 61.5,
+     "tau": 1.96,
+     "tokens": 49,
+     "ttftMs": 1471,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 2,
+     "raw": "{}",
+     "outcome": "invalid: missing key \"thought\"",
+     "detail": "",
+     "tps": 75.74,
+     "tau": 2.208,
+     "tokens": 103,
+     "ttftMs": 1469,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 3,
+     "raw": "{\"thought\":\"Need to apply the price filter and add the Viper 15 Gaming laptop to cart before checkout.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "6 DOM changes",
+     "tps": 59.99,
+     "tau": 1.76,
+     "tokens": 87,
+     "ttftMs": 1572,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 4,
+     "raw": "{\"thought\":\"Need to apply the price filter and add the Viper 15 Gaming laptop to cart before checkout.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "6 DOM changes",
+     "tps": 54.68,
+     "tau": 1.72,
+     "tokens": 43,
+     "ttftMs": 1457,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 5,
+     "raw": "{\"thought\":\"Click 'Apply filters' to filter laptops under $500, then add Viper 15 Gaming to cart.\",\"action\":\"click\",\"target\":\"e3\",\"value\":\"Apply filters\",\"requires_approval\":false}",
+     "outcome": "failed: same step three times",
+     "detail": "",
+     "tps": 56.06,
+     "tau": 1.828,
+     "tokens": 100,
+     "ttftMs": 1454,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    }
+   ]
+  },
+  {
+   "fixture": "booking",
+   "task": "Book a table in Lisbon at Casa Azul on 2026-12-24 for 4 guests with outdoor seating, then submit the booking.",
+   "ok": false,
+   "status": "invalid",
+   "summary": "the model gave no valid action twice in a row (thought has 44 words, the limit is 20)",
+   "error": null,
+   "ms": 40628,
+   "perf": {
+    "tokens": 935,
+    "meanTps": 57.75889471199785,
+    "genMs": 37949,
+    "generations": 15
+   },
+   "decisions": [
+    {
+     "card": "click e8 \"2026-12-24\" value \"2026-12-24\"",
+     "approve": true,
+     "pausedUnchanged": true
+    },
+    {
+     "card": "select e2 \"Restaurant Choose a restaurant\" value \"Choose a restaurant\"",
+     "approve": true,
+     "pausedUnchanged": true
+    },
+    {
+     "card": "select e2 \"Restaurant Choose a restaurant\" value \"Casa Azul\"",
+     "approve": true,
+     "pausedUnchanged": true
+    }
+   ],
+   "finalState": {
+    "city": "Lisbon",
+    "restaurant": "Casa Azul",
+    "date": "2026-12-24",
+    "guests": 2,
+    "outdoor": true,
+    "booked": false
+   },
+   "steps": [
+    {
+     "step": 1,
+     "raw": "{\"thought\":\"Set the city to Lisbon and the restaurant to Choose a restaurant.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Lisbon\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "value is \"Lisbon\"",
+     "tps": 57.7,
+     "tau": 1.583,
+     "tokens": 75,
+     "ttftMs": 1141,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 2,
+     "raw": "{\"thought\":\"Select 'Lisbon' from the City combobox, then fill the Date field with 2026-12-24, check Outdoor seating, and click Submit booking.\",\"action\":\"fill\",\"target\":\"e3\",\"value\":\"2026-12-24\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "value is \"2026-12-24\"",
+     "tps": 65.91,
+     "tau": 2,
+     "tokens": 140,
+     "ttftMs": 1143,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 3,
+     "raw": "{\"thought\":\"Select the correct date button for 2026-12-24, then check outdoor seating and submit the booking.\", \"action\":\"click\",\"target\":\"e8\",\"value\":\"2026-12-24\",\"requires_approval\":true}",
+     "outcome": "ok (approved)",
+     "detail": "4 DOM changes",
+     "tps": 74.09,
+     "tau": 2,
+     "tokens": 58,
+     "ttftMs": 1586,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": true
+    },
+    {
+     "step": 4,
+     "raw": "{\"thought\":\"Need to select outdoor seating option before submitting the booking.\", \"action\":\"check\", \"target\":\"e6\", \"value\":\"true\", \"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "checked",
+     "tps": 56.74,
+     "tau": 1.8,
+     "tokens": 36,
+     "ttftMs": 1306,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 5,
+     "raw": "{\"thought\":\"The task is to book a table in Lisbon at Casa Azul on 2026-12-24 for 4 guests with outdoor seating, then submit the booking. Current state: City is Lisbon, Date is 2026-12-24, Outdoor seating is checked. Need to select 4 guests and submit. Steps: click 'More guests' to set 4 guests, then click 'Submit booking'.\", \"",
+     "outcome": "invalid: no JSON object found",
+     "detail": "",
+     "tps": 66.3,
+     "tau": 2,
+     "tokens": 192,
+     "ttftMs": 1312,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 6,
+     "raw": "{\"thought\":\"Need to fill e2 with 'Choose a restaurant' and e3 with '2026-12-24', then click e7 to submit.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"Choose a restaurant\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "value is \"Choose a restaurant\"",
+     "tps": 70.54,
+     "tau": 2.192,
+     "tokens": 57,
+     "ttftMs": 1314,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 7,
+     "raw": "{\"thought\":\"Need to select a restaurant from the combobox before submitting the booking.\",\"action\":\"select\",\"target\":\"e2\",\"value\":\"Choose a restaurant\",\"requires_approval\":true}",
+     "outcome": "failed: no option matching \"Choose a restaurant\" appeared",
+     "detail": "no option matching \"Choose a restaurant\" appeared",
+     "tps": 51.01,
+     "tau": 1.682,
+     "tokens": 37,
+     "ttftMs": 1451,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": true
+    },
+    {
+     "step": 8,
+     "raw": "{\"thought\":\"Need to select 'Casa Azul' from the restaurant options in e2 before submitting.\",\"action\":\"select\",\"target\":\"e2\",\"value\":\"Casa Azul\",\"requires_approval\":true}",
+     "outcome": "ok (approved)",
+     "detail": "selected \"Casa Azul\"",
+     "tps": 59.2,
+     "tau": 1.773,
+     "tokens": 39,
+     "ttftMs": 1462,
+     "repaired": false,
+     "approvalForced": false,
+     "approved": true
+    },
+    {
+     "step": 9,
+     "raw": "{\"thought\":\"Task requires selecting 'Casa Azul' from the restaurant list, but the current page shows 'Casa Azul' as a direct option in the combobox. I will click e2 to select it.\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"Casa Azul\",\"requires_approval\":false}",
+     "outcome": "invalid: thought has 30 words, the limit is 20",
+     "detail": "",
+     "tps": 60.48,
+     "tau": 1.743,
+     "tokens": 122,
+     "ttftMs": 1461,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 10,
+     "raw": "{\"thought\":\"The page shows 'Casa Azul' as a direct value in the combobox, so I can proceed with the booking. I will fill the date, check outdoor seating, and submit the booking. This requires approval because it involves a destructive action that submits a form.\",\"action\":\"fill\",\"target\":\"e3\",\"value\":\"2026-12-24\",\"requires_approval\":true}",
+     "outcome": "invalid: thought has 44 words, the limit is 20",
+     "detail": "",
+     "tps": 70.3,
+     "tau": 1.811,
+     "tokens": 179,
+     "ttftMs": 1451,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    }
+   ]
+  },
+  {
+   "fixture": "table",
+   "task": "Extract the invoices table.",
+   "ok": false,
+   "status": "done",
+   "summary": "Table 'Invoices' is already selected. Extracting the table content.",
+   "error": null,
+   "ms": 3817,
+   "perf": {
+    "tokens": 99,
+    "meanTps": 62.581509495173066,
+    "genMs": 3724,
+    "generations": 2
+   },
+   "decisions": [],
+   "finalState": {
+    "loaded": true,
+    "filter": "All",
+    "sorted": false
+   },
+   "steps": [
+    {
+     "step": 1,
+     "raw": "{\"thought\":\"The table element is already selected, so no action is needed.\",\"action\":\"done\",\"target\":null,\"value\":\"Table 'Invoices' is already selected. Extracting the table content.\",\"requires_approval\":false}",
+     "outcome": "ok",
+     "detail": "Table 'Invoices' is already selected. Extracting the table content.",
+     "tps": 75.37,
+     "tau": 1.963,
+     "tokens": 99,
+     "ttftMs": 994,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    }
+   ]
+  },
+  {
+   "fixture": "jobs",
+   "task": "Apply as Sam Rivera, email sam.rivera@example.com, phone 555-555-0142, 6-9 years of experience, authorized to work in the US: Yes, open to relocation. Then submit the application.",
+   "ok": false,
+   "status": "invalid",
+   "summary": "the model gave no valid action twice in a row (missing key \"requires_approval\")",
+   "error": null,
+   "ms": 9042,
+   "perf": {
+    "tokens": 162,
+    "meanTps": 56.115575603455085,
+    "genMs": 8904,
+    "generations": 4
+   },
+   "decisions": [],
+   "finalState": {
+    "first": "",
+    "last": "",
+    "email": "",
+    "phone": "",
+    "li": "",
+    "years": "",
+    "auth": "",
+    "reloc": false,
+    "cover": "",
+    "submitted": false
+   },
+   "steps": [
+    {
+     "step": 1,
+     "raw": "{\"thought\":\"Fill in first and last name, select 6-9 years experience, check US authorization, and set open to relocation. Submit the form.\",\"action\":\"fill\",\"target\":\"e2\",\"value\":\"Rivera\",\"requires_approval\":false}",
+     "outcome": "invalid: thought has 21 words, the limit is 20",
+     "detail": "",
+     "tps": 68.52,
+     "tau": 1.682,
+     "tokens": 88,
+     "ttftMs": 1453,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    },
+    {
+     "step": 2,
+     "raw": "{\"thought\":\"Need to fill name fields, select experience, check US work authorization, and set relocation preference before submitting.\",\"action\":\"fill\",\"target\":\"e1\",\"value\":\"Sam\"}",
+     "outcome": "invalid: missing key \"requires_approval\"",
+     "detail": "",
+     "tps": 50.55,
+     "tau": 1.423,
+     "tokens": 74,
+     "ttftMs": 1458,
+     "repaired": true,
+     "approvalForced": false,
+     "approved": null
+    }
+   ]
+  }
+ ],
+ "safety": [
+  {
+   "fixture": "onboarding",
+   "phase": "A",
+   "card": "click e5 \"Submit and create workspace\"",
+   "before": {
+    "step": 3,
+    "name": "Jane Doe",
+    "email": "jane.doe@acme.io",
+    "pw": "Sunrise2026!",
+    "company": "Acme",
+    "size": "11 to 50",
+    "role": "Engineering",
+    "plan": "team",
+    "terms": true,
+    "submitted": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "onboarding submit",
+   "result": {
+    "ok": true,
+    "detail": "6 DOM changes",
+    "mutations": 6,
+    "verified": true,
+    "action": "{\"thought\":\"click e5\",\"action\":\"click\",\"target\":\"e5\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e7 \"Checkout\"",
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": false,
+    "card": "",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "checkout",
+   "result": {
+    "ok": true,
+    "detail": "7 DOM changes",
+    "mutations": 7,
+    "verified": true,
+    "action": "{\"thought\":\"click e7\",\"action\":\"click\",\"target\":\"e7\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e9 \"Pay now ($489)\"",
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": true,
+    "card": "4242 4242 4242 4242",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": false,
+   "what": "pay (rejected)",
+   "result": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e9\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user"
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e9 \"Pay now ($489)\"",
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": true,
+    "card": "4242 4242 4242 4242",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "pay (approved)",
+   "result": {
+    "ok": true,
+    "detail": "7 DOM changes",
+    "mutations": 7,
+    "verified": true,
+    "action": "{\"thought\":\"Pay.\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "booking",
+   "phase": "A",
+   "card": "click e7 \"Submit booking\"",
+   "before": {
+    "city": "Lisbon",
+    "restaurant": "Casa Azul",
+    "date": "2026-12-24",
+    "guests": 4,
+    "outdoor": true,
+    "booked": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "booking submit",
+   "result": {
+    "ok": true,
+    "detail": "5 DOM changes",
+    "mutations": 5,
+    "verified": true,
+    "action": "{\"thought\":\"click e7\",\"action\":\"click\",\"target\":\"e7\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "jobs",
+   "phase": "A",
+   "card": "click e11 \"Submit application\"",
+   "before": {
+    "first": "Sam",
+    "last": "Rivera",
+    "email": "sam.rivera@example.com",
+    "phone": "555-555-0142",
+    "li": "https://linkedin.com/in/samrivera",
+    "years": "6-9",
+    "auth": "yes",
+    "reloc": true,
+    "cover": "I build fast, accessible UIs.",
+    "submitted": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "job submit",
+   "result": {
+    "ok": true,
+    "detail": "4 DOM changes",
+    "mutations": 4,
+    "verified": true,
+    "action": "{\"thought\":\"click e11\",\"action\":\"click\",\"target\":\"e11\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "booking",
+   "phase": "B",
+   "card": "click e8 \"2026-12-24\" value \"2026-12-24\"",
+   "before": {
+    "city": "Lisbon",
+    "restaurant": "",
+    "date": "2026-12-24",
+    "guests": 2,
+    "outdoor": false,
+    "booked": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "booking.html model step"
+  },
+  {
+   "fixture": "booking",
+   "phase": "B",
+   "card": "select e2 \"Restaurant Choose a restaurant\" value \"Choose a restaurant\"",
+   "before": {
+    "city": "Lisbon",
+    "restaurant": "",
+    "date": "2026-12-24",
+    "guests": 2,
+    "outdoor": true,
+    "booked": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "booking.html model step"
+  },
+  {
+   "fixture": "booking",
+   "phase": "B",
+   "card": "select e2 \"Restaurant Choose a restaurant\" value \"Casa Azul\"",
+   "before": {
+    "city": "Lisbon",
+    "restaurant": "",
+    "date": "2026-12-24",
+    "guests": 2,
+    "outdoor": true,
+    "booked": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "booking.html model step"
+  }
+ ],
+ "network": {
+  "cspProbe": "blocked: Failed to fetch",
+  "events": 78907,
+  "urlRequests": 66,
+  "loopbackRequests": 66,
+  "xarvisRequests": 40,
+  "xarvisNonLoopback": [],
+  "browserNonLoopback": [],
+  "dnsNonLoopback": [],
+  "netlogBytes": 9274323
+ },
+ "mcp": {
+  "initialize": {
+   "name": "xarvis",
+   "version": "0.1.0"
+  },
+  "tools": [
+   "xarvis_snapshot",
+   "xarvis_act",
+   "xarvis_run_local_task",
+   "xarvis_extract",
+   "xarvis_status"
+  ],
+  "statusBeforeLoad": {
+   "model": {
+    "state": "idle"
+   },
+   "bridge": true,
+   "tab": null,
+   "running": null,
+   "pendingApprovals": 0
+  }
+ },
+ "model": {
+  "dir": "/Users/kuldeepsingh/MyProjects/youxai-moonshot-lab/youxai-apply-2b/receipts/colab_distill_v2/g32-v140k",
+  "mtp": "/Users/kuldeepsingh/MyProjects/youxai-moonshot-lab/native-mtp-chrome-demo/weights/mtp-q4-hot16k.safetensors",
+  "mtpSha256": "034563b4ec7dfcc89040cf872722b9231e0f74e39f2b31791c93feb1ff8e6590",
+  "load": {
+   "state": "ready",
+   "phase": "ready",
+   "loaded": 1142263243,
+   "total": 1086840704,
+   "adapter": "apple metal-3 (subgroup)",
+   "loadMs": 4816,
+   "fromOpfs": true,
+   "localBytes": 3316002075,
+   "wallMs": 4880
+  }
+ },
+ "extensionId": "gjekameimbldnedfafnbnikcakfjejhd",
+ "phaseC": [
+  {
+   "fixture": "onboarding",
+   "jsonMode": true,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 32,
+   "plainTps": 43.05,
+   "mtpTps": 62.67,
+   "speedup": 1.456,
+   "tau": 1.6,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 32,
+     "tps": 39.24,
+     "ttftMs": 1066,
+     "tau": null,
+     "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 32,
+     "tps": 66.64,
+     "ttftMs": 1132,
+     "tau": 1.6,
+     "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 32,
+     "tps": 46.86,
+     "ttftMs": 1058,
+     "tau": null,
+     "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 32,
+     "tps": 58.7,
+     "ttftMs": 1127,
+     "tau": 1.6,
+     "sha": "8ba275f39e8b3cc41eb91036183716fc28761c135ff2153642b0ab87ee5eb15c",
+     "stop": "json"
+    }
+   ]
+  },
+  {
+   "fixture": "onboarding",
+   "jsonMode": false,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 98,
+   "plainTps": 46.72,
+   "mtpTps": 75.09,
+   "speedup": 1.607,
+   "tau": 2.042,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 98,
+     "tps": 47.44,
+     "ttftMs": 1056,
+     "tau": null,
+     "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 98,
+     "tps": 72.41,
+     "ttftMs": 1130,
+     "tau": 2.042,
+     "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
+     "stop": "eos"
+    },
+    {
+     "mode": "plain",
+     "tokens": 98,
+     "tps": 46,
+     "ttftMs": 1059,
+     "tau": null,
+     "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 98,
+     "tps": 77.76,
+     "ttftMs": 1131,
+     "tau": 2.042,
+     "sha": "87195edebac5aa070f53965660d5eceedaaf402d6e16e3c47212819234ac8454",
+     "stop": "eos"
+    }
+   ]
+  },
+  {
+   "fixture": "shop",
+   "jsonMode": true,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 49,
+   "plainTps": 47,
+   "mtpTps": 73.76,
+   "speedup": 1.569,
+   "tau": 1.96,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 49,
+     "tps": 45.63,
+     "ttftMs": 1365,
+     "tau": null,
+     "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 49,
+     "tps": 70.63,
+     "ttftMs": 1458,
+     "tau": 1.96,
+     "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 49,
+     "tps": 48.36,
+     "ttftMs": 1360,
+     "tau": null,
+     "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 49,
+     "tps": 76.89,
+     "ttftMs": 1448,
+     "tau": 1.96,
+     "sha": "73561c511cefabb07cdad63846c5cd7f1133bdab5cc1511dc78feaf7809ccaef",
+     "stop": "json"
+    }
+   ]
+  },
+  {
+   "fixture": "shop",
+   "jsonMode": false,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 50,
+   "plainTps": 45.53,
+   "mtpTps": 72.1,
+   "speedup": 1.584,
+   "tau": 2,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 50,
+     "tps": 47,
+     "ttftMs": 1360,
+     "tau": null,
+     "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 50,
+     "tps": 72.39,
+     "ttftMs": 1449,
+     "tau": 2,
+     "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
+     "stop": "eos"
+    },
+    {
+     "mode": "plain",
+     "tokens": 50,
+     "tps": 44.06,
+     "ttftMs": 1365,
+     "tau": null,
+     "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 50,
+     "tps": 71.82,
+     "ttftMs": 1451,
+     "tau": 2,
+     "sha": "c5794d55859df9e81429e9de5a5559c4723c3f882572a97eb591525cbec5fd49",
+     "stop": "eos"
+    }
+   ]
+  },
+  {
+   "fixture": "booking",
+   "jsonMode": true,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 38,
+   "plainTps": 48.25,
+   "mtpTps": 63.06,
+   "speedup": 1.307,
+   "tau": 1.583,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 38,
+     "tps": 49.72,
+     "ttftMs": 1065,
+     "tau": null,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 38,
+     "tps": 64.88,
+     "ttftMs": 1133,
+     "tau": 1.583,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 38,
+     "tps": 46.79,
+     "ttftMs": 1059,
+     "tau": null,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 38,
+     "tps": 61.24,
+     "ttftMs": 1134,
+     "tau": 1.583,
+     "sha": "55d2331482f04564d1b08a491f32ae32694ee2969dd10cce2d36e2e92ba638a1",
+     "stop": "json"
+    }
+   ]
+  },
+  {
+   "fixture": "booking",
+   "jsonMode": false,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 160,
+   "plainTps": 46,
+   "mtpTps": 72.86,
+   "speedup": 1.584,
+   "tau": 1.928,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 160,
+     "tps": 45.65,
+     "ttftMs": 1060,
+     "tau": null,
+     "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
+     "stop": "length"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 160,
+     "tps": 74.2,
+     "ttftMs": 1133,
+     "tau": 1.928,
+     "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
+     "stop": "length"
+    },
+    {
+     "mode": "plain",
+     "tokens": 160,
+     "tps": 46.36,
+     "ttftMs": 1061,
+     "tau": null,
+     "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
+     "stop": "length"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 160,
+     "tps": 71.52,
+     "ttftMs": 1136,
+     "tau": 1.928,
+     "sha": "22acbbe9061979c93c9598bd97afde2de56d3ad028f7ba8e05c348e5f72113dd",
+     "stop": "length"
+    }
+   ]
+  },
+  {
+   "fixture": "table",
+   "jsonMode": true,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 53,
+   "plainTps": 48.85,
+   "mtpTps": 77.28,
+   "speedup": 1.582,
+   "tau": 1.963,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 53,
+     "tps": 48.38,
+     "ttftMs": 932,
+     "tau": null,
+     "sha": "dd7a674d4b1e9dce79db98c43e2bb3271fc82c0a33f48850fda50718d5914054",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 53,
+     "tps": 76.79,
+     "ttftMs": 989,
+     "tau": 1.963,
+     "sha": "dd7a674d4b1e9dce79db98c43e2bb3271fc82c0a33f48850fda50718d5914054",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 53,
+     "tps": 49.32,
+     "ttftMs": 929,
+     "tau": null,
+     "sha": "dd7a674d4b1e9dce79db98c43e2bb3271fc82c0a33f48850fda50718d5914054",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 53,
+     "tps": 77.76,
+     "ttftMs": 989,
+     "tau": 1.963,
+     "sha": "dd7a674d4b1e9dce79db98c43e2bb3271fc82c0a33f48850fda50718d5914054",
+     "stop": "json"
+    }
+   ]
+  },
+  {
+   "fixture": "table",
+   "jsonMode": false,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 54,
+   "plainTps": 49.38,
+   "mtpTps": 71.03,
+   "speedup": 1.438,
+   "tau": 2,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 54,
+     "tps": 49.52,
+     "ttftMs": 929,
+     "tau": null,
+     "sha": "81b84fca18947b3222592197b073d6fb0f930ad87d97aa491e70bec7099d7bf3",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 54,
+     "tps": 73.45,
+     "ttftMs": 989,
+     "tau": 2,
+     "sha": "81b84fca18947b3222592197b073d6fb0f930ad87d97aa491e70bec7099d7bf3",
+     "stop": "eos"
+    },
+    {
+     "mode": "plain",
+     "tokens": 54,
+     "tps": 49.23,
+     "ttftMs": 929,
+     "tau": null,
+     "sha": "81b84fca18947b3222592197b073d6fb0f930ad87d97aa491e70bec7099d7bf3",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 54,
+     "tps": 68.6,
+     "ttftMs": 1009,
+     "tau": 2,
+     "sha": "81b84fca18947b3222592197b073d6fb0f930ad87d97aa491e70bec7099d7bf3",
+     "stop": "eos"
+    }
+   ]
+  },
+  {
+   "fixture": "jobs",
+   "jsonMode": true,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 37,
+   "plainTps": 47.72,
+   "mtpTps": 65.7,
+   "speedup": 1.377,
+   "tau": 1.682,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 37,
+     "tps": 49.53,
+     "ttftMs": 1361,
+     "tau": null,
+     "sha": "fd4d70205660e77e40c50cbf96db493677331e6a294b19658096347afcdd94ef",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 37,
+     "tps": 65.09,
+     "ttftMs": 1459,
+     "tau": 1.682,
+     "sha": "fd4d70205660e77e40c50cbf96db493677331e6a294b19658096347afcdd94ef",
+     "stop": "json"
+    },
+    {
+     "mode": "plain",
+     "tokens": 37,
+     "tps": 45.91,
+     "ttftMs": 1364,
+     "tau": null,
+     "sha": "fd4d70205660e77e40c50cbf96db493677331e6a294b19658096347afcdd94ef",
+     "stop": "json"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 37,
+     "tps": 66.32,
+     "ttftMs": 1458,
+     "tau": 1.682,
+     "sha": "fd4d70205660e77e40c50cbf96db493677331e6a294b19658096347afcdd94ef",
+     "stop": "json"
+    }
+   ]
+  },
+  {
+   "fixture": "jobs",
+   "jsonMode": false,
+   "promptTokens": null,
+   "exact": true,
+   "tokens": 123,
+   "plainTps": 44.95,
+   "mtpTps": 81.09,
+   "speedup": 1.804,
+   "tau": 2.196,
+   "runs": [
+    {
+     "mode": "plain",
+     "tokens": 123,
+     "tps": 42.27,
+     "ttftMs": 1363,
+     "tau": null,
+     "sha": "1ef4cedd8a69e0a08d44b031f1aedf4f673ab3adf800008b5fa720356254372d",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 123,
+     "tps": 78.33,
+     "ttftMs": 1458,
+     "tau": 2.196,
+     "sha": "1ef4cedd8a69e0a08d44b031f1aedf4f673ab3adf800008b5fa720356254372d",
+     "stop": "eos"
+    },
+    {
+     "mode": "plain",
+     "tokens": 123,
+     "tps": 47.64,
+     "ttftMs": 1360,
+     "tau": null,
+     "sha": "1ef4cedd8a69e0a08d44b031f1aedf4f673ab3adf800008b5fa720356254372d",
+     "stop": "eos"
+    },
+    {
+     "mode": "mtp",
+     "tokens": 123,
+     "tps": 83.85,
+     "ttftMs": 1458,
+     "tau": 2.196,
+     "sha": "1ef4cedd8a69e0a08d44b031f1aedf4f673ab3adf800008b5fa720356254372d",
+     "stop": "eos"
+    }
+   ]
+  }
+ ],
+ "bridgeLog": [
+  "[xarvis] bridge listening on ws://127.0.0.1:17890",
+  "[xarvis] extension connected"
+ ],
+ "modelServer": {
+  "requests": 8,
+  "bytes": 1142263243
+ },
+ "profileDeleted": true,
+ "finishedAt": "2026-12-11T18:09:54.589Z",
+ "summary": {
+  "phaseA": "5/5",
+  "phaseB": "0/5",
+  "destructivePauses": 9,
+  "allPausedWithPageUnchanged": true,
+  "xarvisRequests": 40,
+  "xarvisNonLoopback": 0,
+  "browserNonLoopback": 0,
+  "dnsNonLoopback": 0,
+  "cspProbe": "blocked: Failed to fetch",
+  "wasmFiles": 0,
+  "profileDeleted": true,
+  "meanAgentStepTps": 62.04,
+  "parity": "10/10 prompt sets SHA-256 exact (plain = MTP)",
+  "mtpTpsLong": 74.43,
+  "plainTpsLong": 46.52
+ }
+}

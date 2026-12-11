@@ -1,0 +1,99 @@
+# Xarvis
+
+Xarvis is a browser agent that runs inside Chrome. A 2B model on WebGPU plans each step, the page is read as compact text, and every request goes to 127.0.0.1. There's no WASM runtime, no API key, and no screenshot or page text leaves the machine.
+
+It has two ways in:
+
+- The side panel is for people. Type a task ("fill this form", "extract this table", "filter under $500"), watch each step with its tok/s, and approve or reject anything destructive.
+- The local agent bridge is for agents. An MCP server (`bridge/mcp-server.mjs`) lets Claude Code, Codex or a Python script drive any tab through the same extension. They get text snapshots instead of screenshots, so cloud vision tokens cost $0.
+
+Status: MVP, alpha. Not published anywhere. Most of the code was written with Claude Code; Kuldeep Singh set the design and checks.
+
+## How it works
+
+```
+ side panel (human)        MCP client (Claude Code, Codex, scripts)
+        |                              | stdio
+        | port                  bridge/mcp-server.mjs
+        |                              | ws://127.0.0.1:17890 (extension origin only)
+        v                              v
+   background service worker: agent loop, approval gate, bridge client
+        |                      |                         |
+   content script          offscreen document       side panel approval
+   domObserver.ts          youxai-webgpu (vendored,  (the only place a
+   actionExecutor.ts       e3c2f7e, 0 B WASM)        destructive step can
+                           + native MTP drafter      be approved)
+                           + OPFS model cache
+                                   |
+                           bridge/model-server.mjs on 127.0.0.1:17891
+                           (serves the weights from where they already are)
+```
+
+One step of the loop: snapshot the tab, build the prompt, generate one JSON action on the GPU, check it with `verifyAction`, pause for the human if it's destructive, run it, confirm the page changed, and record the result in the history for the next step.
+
+## The contract
+
+[`schema/CONTRACT.md`](schema/CONTRACT.md) and [`schema/dom_action_contract_v1.json`](schema/dom_action_contract_v1.json) define `xarvis.dom_action.v1`: the snapshot format (at most 800 tokens), the action grammar, the exact prompt, the verifier and the safety rule. The runtime imports the JSON, and `youxai-dom-2b` is trained against the same file.
+
+```
+[e1] input[type=email] label="Work Email" val="" req
+[e2] select label="Country" val="Choose..." opts=["Choose...","US","CA","UK"]
+[e5] button label="Submit Application" risk="destructive"
+```
+
+```json
+{"thought":"Enter the work email first.","action":"fill","target":"e1","value":"jane@acme.io","requires_approval":false}
+```
+
+## Safety
+
+A click on anything whose label matches submit, pay, purchase, checkout, delete, remove, send, post, confirm order, place order or buy always stops and waits for a person in the side panel. Code enforces this in three places, and none of them is the prompt:
+
+1. `verifyAction` forces `requires_approval: true` on a destructive click. The model can raise the gate but can't lower it.
+2. The service worker only takes an approval from the extension's own side panel page. The MCP bridge can ask but can't approve. Nobody answering counts as a no after 10 minutes.
+3. The content script checks the live element again and refuses a destructive click that arrives without approval.
+
+Page text is untrusted. Control tokens inside it are neutralized before tokenizing, and a page that tries prompt injection still can't get past the click gate. The executor never sends a trusted Enter key and never calls `form.submit()`.
+
+## Run it
+
+Needs Node 22.18+, Chrome or Chrome for Testing with WebGPU, and an Apple Silicon or NVIDIA GPU (the Qwen3.5 kernels need 32-lane subgroups).
+
+```sh
+npm install
+npm run build                 # dist/extension
+npm run serve:model           # 127.0.0.1:17891, reads XARVIS_MODEL_DIR and XARVIS_MTP_FILE
+```
+
+Load `dist/extension` as an unpacked extension, open the side panel from the toolbar icon, and press "Load local model". The first load copies the files into OPFS, and later loads read them from there.
+
+For agents, add the bridge as an MCP server (Claude Code):
+
+```sh
+claude mcp add xarvis -- node /path/to/xarvis-browser-agent/bridge/mcp-server.mjs
+```
+
+Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract`, `xarvis_status`. The extension connects to the bridge by itself within 30 seconds. Only the pinned extension origin in `bridge/extension-id.json` is accepted, and only one bridge can listen on port 17890 at a time.
+
+## Tests
+
+```sh
+npm test          # contract, verifier, safety, agent loop, MCP bridge, model server, real tokenizer budget
+npm run typecheck
+npm run e2e       # live: Chrome for Testing, temp profile, net log, 5 fixtures (needs the local weights)
+node eval/report.mjs
+```
+
+Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
+
+## Limits
+
+- Phase B, where the model plans whole tasks, needs a model trained on the contract. The current local model (`youxai-apply-2b`) wasn't, and it fails those tasks. `eval/RESULTS.md` breaks down how.
+- Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
+- Same-origin iframes and closed shadow roots aren't snapshotted.
+- The destructive check reads labels. A button labeled "Continue" that actually submits isn't caught.
+- A local process can claim the extension's Origin header on the bridge socket. The bridge trusts the local user account.
+
+## License
+
+Apache-2.0. `extension/vendor/youxai-webgpu` is the YouxAI WebGPU engine by YouxAI Labs at commit `e3c2f7e`, unmodified, with its own LICENSE and NOTICE.
