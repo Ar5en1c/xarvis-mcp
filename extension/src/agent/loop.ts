@@ -119,6 +119,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     // The executor found a destructive node on the way (a combobox option, a label), or the target turned destructive:
     // ask with that on the card, then run once more.
     if (!r.ok && r.needsApproval) {
+      rec.approvalForced = true;
       card = { ...card, destructive: true, option: r.option ?? card.option };
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;

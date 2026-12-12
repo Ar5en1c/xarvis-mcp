@@ -76,3 +76,24 @@ test('ask_user ends the run with the question; max steps is honored', async () =
   const g = fake([A({ action: 'scroll', value: 'down' }), A({ action: 'scroll', value: 'up' }), A({ action: 'scroll', value: 'down' })], null);
   assert.equal((await runTask('t', g.deps, 2)).status, 'max_steps');
 });
+
+test('an executor-forced approval on a non-destructive snapshot target sets approvalForced', async () => {
+  const f = fake([A({ action: 'select', target: 'e1', value: 'Delete all', requires_approval: false })], true);
+  f.deps.snapshot = async () => ({
+    text: 'XARVIS/SNAPSHOT v1\n---\n[e1] combobox label="Bulk actions" val=""',
+    index: { e1: { kind: 'combobox', label: 'Bulk actions' } },
+  });
+  let calls = 0;
+  f.deps.execute = async (a, approved) => {
+    calls++;
+    f.executed.push({ a, approved });
+    if (!approved) return { ok: false, detail: 'destructive option', needsApproval: true, option: 'Delete all' };
+    return { ok: true, detail: 'deleted' };
+  };
+  const r = await runTask('pick option', f.deps);
+  assert.equal(calls, 2);
+  assert.deepEqual(f.approvals, ['select Bulk actions']);
+  assert.equal(r.steps[0].approvalForced, true);
+  assert.equal(r.steps[0].approved, true);
+  assert.equal(r.steps[0].outcome, 'ok (approved)');
+});

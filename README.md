@@ -91,7 +91,7 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Limits
 
-- The default local model (`youxai-dom-2b` v1, configured in `scripts/lib/paths.mjs` and overridable with `XARVIS_MODEL_DIR`) is trained on the `xarvis.dom_action.v1` contract and produces 0 invalid replies in Phase B, but currently passes 1/5 whole-task fixtures (2/5 reach the right page or data state, 1/5 ends with `done`; the other tasks repeat their last step instead of stopping). `eval/RESULTS.md` breaks down both `youxai-dom-2b` and the pre-training `youxai-apply-2b` baseline.
+- The default local model (`youxai-dom-2b` v1, configured in `scripts/lib/paths.mjs` and overridable with `XARVIS_MODEL_DIR`) is trained on the `xarvis.dom_action.v1` contract and produces 0 invalid steps after the one repair turn (1 of 34 steps used repair), but currently passes 1/5 whole-task fixtures (`jobs` reaches the right state and ends with `done`; `table` extracts the right data but repeats `extract` instead of stopping; `onboarding`, `shop`, and `booking` get stuck repeating an action on incomplete tasks/forms). `eval/RESULTS.md` breaks down both `youxai-dom-2b` and the pre-training `youxai-apply-2b` baseline.
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
 - Iframes and closed shadow roots aren't snapshotted.
 - The destructive check reads labels, and the patterns are English only. A button labeled "Continue" that actually submits isn't caught.

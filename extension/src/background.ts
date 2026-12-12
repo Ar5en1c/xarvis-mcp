@@ -262,6 +262,7 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   const entry = a.target ? index[a.target] : undefined;
   let card: ApprovalCard & { url?: string } = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, url: tab.url };
   let approved = false;
+  let approvalForced = v.approval_forced;
   const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
   if (gateNeeded(a, index)) {
     approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
@@ -269,13 +270,14 @@ async function actOnTabInner(raw: unknown, tabHint?: string) {
   }
   let r = await executeOn(tabId, a, approved, card, gen);
   if (!r.ok && r.needsApproval) {
+    approvalForced = true;
     card = { ...card, destructive: true, option: r.option ?? card.option };
     approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
     if (!approved) { bridgeSnap = null; return rejected; }
     r = await executeOn(tabId, a, true, card, gen);
   }
   bridgeSnap = null; // the page changed; the next act verifies against a new snapshot
-  return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced: v.approval_forced };
+  return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced };
 }
 
 /** Constant time string compare for the pairing proof. */

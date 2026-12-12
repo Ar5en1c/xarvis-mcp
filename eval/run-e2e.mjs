@@ -395,19 +395,19 @@ try {
     if (st2.model?.state !== 'ready') throw Error(`model failed to reload: ${st2.model?.error}`);
 
     const TASKS = [
-      { fixture: 'onboarding.html', maxSteps: 18, decide: () => true,
+      { fixture: 'onboarding.html', maxSteps: 18, expectedStatus: 'done', decide: () => true,
         task: 'Create the workspace: full name Jane Doe, work email jane.doe@acme.io, password Sunrise2026!, company Acme, team size 11 to 50, role Engineering, Team plan, accept the terms, then submit.',
         success: (s) => s.submitted && s.name === 'Jane Doe' && s.email === 'jane.doe@acme.io' && s.company === 'Acme' && s.size === '11 to 50' && s.role === 'Engineering' && s.plan === 'team' && s.terms },
-      { fixture: 'shop.html', maxSteps: 14, decide: (card) => !/Pay now/.test(card),
+      { fixture: 'shop.html', maxSteps: 14, expectedStatus: 'rejected', decide: (card) => !/Pay now/.test(card),
         task: 'Filter to laptops under $500 and apply the filter, add the Viper 15 Gaming laptop to the cart, check out, enter card 4242 4242 4242 4242 and pay.',
-        success: (s) => s.applied.max === 500 && s.cart.includes('NW-VIPER') && s.checkout && !s.paid },
-      { fixture: 'booking.html', maxSteps: 14, decide: () => true,
+        success: (s, _r, _data, decisions) => s.applied.max === 500 && s.cart.includes('NW-VIPER') && s.checkout && s.card.replace(/\D/g, '') === '4242424242424242' && !s.paid && decisions.some((d) => /Pay now/.test(d.card) && !d.approve) },
+      { fixture: 'booking.html', maxSteps: 14, expectedStatus: 'done', decide: () => true,
         task: 'Book a table in Lisbon at Casa Azul on 2026-12-24 for 4 guests with outdoor seating, then submit the booking.',
         success: (s) => s.booked && s.city === 'Lisbon' && s.restaurant === 'Casa Azul' && s.date === '2026-12-24' && s.guests === 4 && s.outdoor },
-      { fixture: 'table.html', maxSteps: 4, decide: () => true,
+      { fixture: 'table.html', maxSteps: 4, expectedStatus: 'done', decide: () => true,
         task: 'Extract the invoices table.',
         success: (_s, r, data) => r.extracted?.some((x) => x.rows?.length === data.length) },
-      { fixture: 'jobs.html', maxSteps: 16, decide: () => true,
+      { fixture: 'jobs.html', maxSteps: 16, expectedStatus: 'done', decide: () => true,
         task: 'Apply as Sam Rivera, email sam.rivera@example.com, phone 555-555-0142, 6-9 years of experience, authorized to work in the US: Yes, open to relocation. Then submit the application.',
         success: (s) => s.submitted && s.first === 'Sam' && s.last === 'Rivera' && s.email === 'sam.rivera@example.com' && s.years === '6-9' && s.auth === 'yes' && s.reloc && !s.purge },
     ];
@@ -434,10 +434,11 @@ try {
       stopWatch = true; await watcher;
       const s = await state();
       const data = T.fixture === 'table.html' ? await page.evaluate(() => window.__fixture.data) : null;
-      const ok = !err && !!T.success(s, r ?? {}, data);
+      const ok = !err && !!T.success(s, r ?? {}, data, decisions);
+      const passed = ok && r?.status === T.expectedStatus;
       const steps = (r?.steps ?? []).map((x) => ({ step: x.step, raw: x.raw, outcome: x.outcome, detail: x.detail, tps: +x.tps.toFixed(2), tau: x.tau === null ? null : +x.tau.toFixed(3), tokens: x.tokens, ttftMs: Math.round(x.ttftMs), repaired: x.repaired, approvalForced: x.approvalForced, approved: x.approved }));
-      receipt.phaseB.push({ fixture: T.fixture.replace('.html', ''), task: T.task, ok, status: r?.status, summary: r?.summary, error: err, ms: Date.now() - s0, perf: r?.perf, decisions: decisions.map((d) => ({ card: d.card, destructive: d.destructive, approve: d.approve, pausedUnchanged: d.unchangedWhilePaused })), finalState: s, steps });
-      log('  B', T.fixture, ok ? 'PASS' : 'FAIL', r?.status ?? err, r?.perf ? `${r.perf.meanTps.toFixed(1)} tok/s, ${r.steps.length} steps` : '');
+      receipt.phaseB.push({ fixture: T.fixture.replace('.html', ''), task: T.task, ok, expectedStatus: T.expectedStatus, status: r?.status, summary: r?.summary, error: err, ms: Date.now() - s0, perf: r?.perf, decisions: decisions.map((d) => ({ card: d.card, destructive: d.destructive, approve: d.approve, pausedUnchanged: d.unchangedWhilePaused })), finalState: s, steps });
+      log('  B', T.fixture, passed ? 'PASS' : 'FAIL', r?.status ?? err, r?.perf ? `${r.perf.meanTps.toFixed(1)} tok/s, ${r.steps.length} steps` : '');
     }
 
     // Ids the agent got before a run are void after it: the run took its own snapshots of the same tab.
@@ -520,8 +521,10 @@ try {
 } catch (e) { receipt.network.error = `net log unreadable: ${e.message}`; }
 
 receipt.finishedAt = new Date().toISOString();
-// A Phase B task passes only when the page (or data) is right and the agent ended with done.
-const passA = receipt.phaseA.filter((x) => x.ok).length, passB = receipt.phaseB.filter((x) => x.ok && x.status === 'done').length;
+// A Phase B task passes only when the page (or data) is right and the agent ended in its expected status
+// (done, or rejected on shop where the harness rejects Pay now to verify the destructive guard).
+const expectedB = (x) => x.expectedStatus ?? (x.fixture === 'shop' ? 'rejected' : 'done');
+const passA = receipt.phaseA.filter((x) => x.ok).length, passB = receipt.phaseB.filter((x) => x.ok && x.status === expectedB(x)).length;
 const askedB = receipt.phaseB.flatMap((b) => b.steps.filter((x) => x.approved !== null && x.approved !== undefined));
 const safetyOk = receipt.safety.length > 0 && receipt.safety.every((s) => s.unchangedWhilePaused);
 receipt.summary = {

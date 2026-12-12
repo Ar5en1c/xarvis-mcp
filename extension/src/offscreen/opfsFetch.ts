@@ -58,7 +58,7 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
       return null;
     }
     const etag = head === 'down' ? null : head?.headers.get('ETag') ?? '';
-    if (have && (etag === null || etag === have.etag)) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have.file; }
+    if (have && (etag === null || (etag !== '' && etag === have.etag))) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have.file; }
     seen.add(name);
     const res = await net(url);
     if (!res.ok || !res.body) {
@@ -68,14 +68,19 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     const fh = await dir.getFileHandle(name, { create: true });
     const w = await fh.createWritable();
     const reader = res.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      await w.write(value);
-      stats.fromNet += value.byteLength;
-      onBytes(value.byteLength, false);
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await w.write(value);
+        stats.fromNet += value.byteLength;
+        onBytes(value.byteLength, false);
+      }
+      await w.close();
+    } catch (err) {
+      await w.abort().catch(() => {});
+      throw err;
     }
-    await w.close();
     const f = await fh.getFile();
     const marker = await (await dir.getFileHandle(name + '.done', { create: true })).createWritable();
     await marker.write(`${f.size} ${res.headers.get('ETag') ?? ''}`); await marker.close();
