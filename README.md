@@ -62,10 +62,10 @@ Needs Node 22.18+, Chrome or Chrome for Testing with WebGPU, and an Apple Silico
 ```sh
 npm install
 npm run build                 # dist/extension
-npm run serve:model           # 127.0.0.1:17891, reads XARVIS_MODEL_DIR and XARVIS_MTP_FILE
+npm run serve:model           # 127.0.0.1:17891, defaults to youxai-dom-2b (override with XARVIS_MODEL_DIR / XARVIS_MTP_FILE)
 ```
 
-Load `dist/extension` as an unpacked extension, open the side panel from the toolbar icon, and press "Load local model". The first load copies the files into OPFS, and later loads read them from there.
+Load `dist/extension` as an unpacked extension, open the side panel from the toolbar icon, and press "Load local model". The default checkpoint in `scripts/lib/paths.mjs` is the local `youxai-dom-2b` v1 build (`youxai-apply-2b` is kept as `BASELINE_MODEL_DIR` for comparison runs via `XARVIS_MODEL_DIR`). The first load caches the files in the browser profile's OPFS (keyed by the model server's ETag, so switching checkpoints re-fetches changed files and drops removed optional files), and later loads read them from there.
 
 For agents, add the bridge as an MCP server (Claude Code):
 
@@ -80,7 +80,7 @@ Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which c
 ## Tests
 
 ```sh
-npm test          # contract, verifier, safety, agent loop, MCP bridge, model server, real tokenizer budget
+npm test          # contract, verifier, safety, agent loop, MCP bridge, model server, OPFS cache, real tokenizer budget
 npm run typecheck
 npm run test:dom  # the content script on tricky markup (glued text, shadow DOM, blur commits), headless, no network
 npm run e2e       # live: Chrome for Testing, temp profile, net log, 5 fixtures (needs the local weights)
@@ -91,7 +91,7 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Limits
 
-- Phase B, where the model plans whole tasks, needs a model trained on the contract. The current local model (`youxai-apply-2b`) wasn't, and it fails those tasks. `eval/RESULTS.md` breaks down how.
+- The default local model (`youxai-dom-2b` v1, configured in `scripts/lib/paths.mjs` and overridable with `XARVIS_MODEL_DIR`) is trained on the `xarvis.dom_action.v1` contract and produces 0 invalid replies in Phase B, but currently passes 1/5 whole-task fixtures (2/5 reach the right page or data state, 1/5 ends with `done`; the other tasks repeat their last step instead of stopping). `eval/RESULTS.md` breaks down both `youxai-dom-2b` and the pre-training `youxai-apply-2b` baseline.
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
 - Iframes and closed shadow roots aren't snapshotted.
 - The destructive check reads labels, and the patterns are English only. A button labeled "Continue" that actually submits isn't caught.

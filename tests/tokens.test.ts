@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Measures real Qwen3.5 token counts (the engine's tokenizer over the local youxai-apply-2b folder) for the
+// Measures real Qwen3.5 token counts (the engine's tokenizer over MODEL_DIR) for the
 // snapshot budget. Skips when the weights folder is not on this machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';

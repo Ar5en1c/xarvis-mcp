@@ -151,7 +151,11 @@ export function createBridge({ token = bridgeToken(), port = 17890, allowOrigins
 export function serveMcp(bridge, input = process.stdin, output = process.stdout) {
   const send = (m) => output.write(JSON.stringify(m) + '\n');
   const rl = readline.createInterface({ input });
-  rl.on('line', async (line) => {
+  const inflight = new Set();
+  /** Resolves once every request read so far has been answered. */
+  rl.idle = () => Promise.allSettled([...inflight]);
+  rl.on('line', (line) => { const p = handle(line); inflight.add(p); p.finally(() => inflight.delete(p)); });
+  async function handle(line) {
     if (!line.trim()) return;
     let msg; try { msg = JSON.parse(line); } catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); return; }
     const { id, method, params } = msg;
@@ -175,7 +179,7 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout)
         }
       } else fail(-32601, `method not found: ${method}`);
     } catch (e) { fail(-32603, e.message); }
-  });
+  }
   return rl;
 }
 
@@ -190,7 +194,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
     process.exit(1);
   }
   process.stderr.write('[xarvis] bridge listening on ws://127.0.0.1:' + (process.env.XARVIS_BRIDGE_PORT ?? 17890) + '\n');
-  serveMcp(bridge);
-  // The MCP client owns this process: when it goes away (stdin closes), so does the bridge and its port.
-  process.stdin.on('end', () => process.exit(0));
+  const rl = serveMcp(bridge);
+  // The MCP client owns this process: when it closes stdin, wait for readline to flush any final line,
+  // answer what was already asked (up to 60 s, since a call can be waiting on a human approval), flush stdout,
+  // then exit and free the port.
+  rl.on('close', async () => {
+    let timer;
+    await Promise.race([rl.idle(), new Promise((r) => { timer = setTimeout(r, 60_000); timer.unref(); })]);
+    clearTimeout(timer);
+    process.stdout.write('', () => process.exit(0));
+  });
 }

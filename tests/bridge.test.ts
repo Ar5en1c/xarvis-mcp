@@ -59,7 +59,8 @@ test('MCP stdio round trip: initialize, tools/list, tools/call through the WebSo
     const ext = await pairedExtension();
     ext.on('message', (d: WebSocket.RawData) => {
       const m = JSON.parse(String(d));
-      if (m.method === 'snapshot') ext.send(JSON.stringify({ id: m.id, result: { text: 'XARVIS/SNAPSHOT v1\n---\n[e1] button label="Go"', tab: m.params.tab ?? null } }));
+      // Answered after a short delay, so the stdin close check below has a call in flight.
+      if (m.method === 'snapshot') setTimeout(() => ext.send(JSON.stringify({ id: m.id, result: { text: 'XARVIS/SNAPSHOT v1\n---\n[e1] button label="Go"', tab: m.params.tab ?? null } })), 300);
       else ext.send(JSON.stringify({ id: m.id, error: `no ${m.method}` }));
     });
     const snap = await rpc(3, 'tools/call', { name: 'xarvis_snapshot', arguments: { tab: 'fixtures' } });
@@ -71,6 +72,12 @@ test('MCP stdio round trip: initialize, tools/list, tools/call through the WebSo
     assert.match(bad.result.content[0].text, /no extract/);
     const unknown = await rpc(5, 'nope/nope');
     assert.equal(unknown.error.code, -32601);
+    // The client sends a call and closes stdin at once: the call is still answered, then the bridge exits.
+    const exited = new Promise<number | null>((res) => child.on('exit', res));
+    const last = rpc(6, 'tools/call', { name: 'xarvis_snapshot', arguments: {} });
+    child.stdin.end();
+    assert.equal((await last).result.isError, false);
+    assert.equal(await exited, 0);
     ext.close();
   } finally { child.kill(); fs.rmSync(path.dirname(tokenFile), { recursive: true, force: true }); }
 });
@@ -89,11 +96,25 @@ test('model server: Range reads, 416, allow list, no path escape', async () => {
       assert.equal(r.status, 206);
       assert.equal(await r.text(), '2345');
       assert.equal(r.headers.get('content-range'), 'bytes 2-5/10');
-      // A file's identity for caches: changes when the file is replaced.
+      // A file's identity for caches: changes when the file is replaced or served from another path.
       const tag1 = r.headers.get('etag');
-      assert.match(tag1 ?? '', /^"a-[0-9a-f]+"$/);
-      fs.utimesSync(path.join(dir, 'config.json'), new Date(), new Date(Date.now() + 5000));
-      assert.notEqual((await fetch(`${base}/model/config.json`, { method: 'HEAD' })).headers.get('etag'), tag1);
+      assert.match(tag1 ?? '', /^"a-[0-9a-f]+-[0-9a-f]{12}"$/);
+      const sameTime = new Date(Math.floor(Date.now() / 1000) * 1000 + 5000);
+      fs.utimesSync(path.join(dir, 'config.json'), sameTime, sameTime);
+      const tag2 = (await fetch(`${base}/model/config.json`, { method: 'HEAD' })).headers.get('etag');
+      assert.notEqual(tag2, tag1);
+      // Same size and preserved mtime in a different directory must still get a different ETag.
+      const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'xarvis-ms2-'));
+      try {
+        fs.writeFileSync(path.join(dir2, 'config.json'), '9876543210');
+        fs.utimesSync(path.join(dir2, 'config.json'), sameTime, sameTime);
+        const s2 = await startModelServer({ port: 0, modelDir: dir2, mtpFile: mtp });
+        try {
+          const base2 = `http://127.0.0.1:${(s2.server.address() as any).port ?? s2.port}`;
+          const tagOtherDir = (await fetch(`${base2}/model/config.json`, { method: 'HEAD' })).headers.get('etag');
+          assert.notEqual(tagOtherDir, tag2);
+        } finally { s2.server.close(); }
+      } finally { fs.rmSync(dir2, { recursive: true, force: true }); }
       assert.equal((await fetch(`${base}/model/config.json`, { headers: { Range: 'bytes=20-' } })).status, 416);
       assert.equal(await (await fetch(`${base}/mtp/mtp-q4-hot16k.safetensors`)).text(), 'abc');
       assert.equal((await fetch(`${base}/model/secret.txt`)).status, 404);

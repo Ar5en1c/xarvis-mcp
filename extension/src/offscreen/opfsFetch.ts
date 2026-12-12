@@ -46,14 +46,25 @@ export function opfsFetch(bases: string[], net: typeof fetch, onBytes: (n: numbe
     const dir = await dirFor(base);
     const name = nameOf(url);
     const have = await existing(dir, name);
-    // Reuse only the same file: the server's ETag (size and mtime) must match the one it was cached with. With the
-    // server down, the cached copy is used as is.
-    const head = have ? await net(url, { method: 'HEAD' }).catch(() => null) : null;
-    const etag = head?.ok ? head.headers.get('ETag') ?? '' : null;
+    // Reuse only the same file: the server's ETag (size, mtime and path) must match the one it was cached with. Only
+    // when the server cannot be reached at all is the cached copy used as is. Any HTTP answer that is not a success
+    // (a 404 because the new model folder has no such file, for one) drops the cached copy, so an optional file of
+    // the previous model is never served for the next one.
+    let head: Response | null | 'down' = null;
+    if (have) head = await net(url, { method: 'HEAD' }).catch(() => 'down' as const);
+    if (have && head !== 'down' && head && !head.ok) {
+      await dir.removeEntry(name + '.done').catch(() => {}); await dir.removeEntry(name).catch(() => {});
+      seen.add(name);
+      return null;
+    }
+    const etag = head === 'down' ? null : head?.headers.get('ETag') ?? '';
     if (have && (etag === null || etag === have.etag)) { if (!seen.has(name)) { seen.add(name); stats.reused.push(name); } return have.file; }
     seen.add(name);
     const res = await net(url);
-    if (!res.ok || !res.body) return null;
+    if (!res.ok || !res.body) {
+      if (have) { await dir.removeEntry(name + '.done').catch(() => {}); await dir.removeEntry(name).catch(() => {}); }
+      return null;
+    }
     const fh = await dir.getFileHandle(name, { create: true });
     const w = await fh.createWritable();
     const reader = res.body.getReader();

@@ -3,6 +3,7 @@
 // Serves the local model files to the extension on 127.0.0.1 only, straight from where they already live
 // (no copy, no download). GET and HEAD with HTTP Range, a fixed allow list of file names, nothing else.
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,8 +31,10 @@ export function startModelServer({ port = PORTS.model, modelDir = MODEL_DIR, mtp
     if (!file || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
     const st = fs.statSync(file);
     const size = st.size;
-    // Identity of this exact file: a cache keyed by URL alone would keep serving an older model at the same path.
-    const etag = `"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    // Identity of this exact file: size, mtime and resolved path, so switching checkpoints (or repointing a symlink)
+    // to another file with the same size and preserved mtime still invalidates the cache.
+    const realFile = fs.realpathSync(file);
+    const etag = `"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${crypto.createHash('sha256').update(realFile).digest('hex').slice(0, 12)}"`;
     const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
     let start = 0, end = size - 1, status = 200;
     if (m) {
