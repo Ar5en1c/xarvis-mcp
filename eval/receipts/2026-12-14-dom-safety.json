@@ -1,7 +1,8 @@
 {
- "at": "2026-12-14T04:08:53.685Z",
- "gitHead": "799b3ffb357c4528630d6f0dedeb3960b08e46f1",
- "gitDirty": 2,
+ "at": "2026-12-14T04:19:35.733Z",
+ "gitHead": "6ce418090e40fe71816e650a3df2a627046bc8c9",
+ "gitDirty": 0,
+ "gitDirtyFiles": [],
  "results": [
   {
    "name": "select with no whitespace between options is destructive and pauses",

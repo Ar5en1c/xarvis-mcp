@@ -32,7 +32,7 @@ The test profile turns off or blackholes Chrome's own Google services (autofill 
 
 ## DOM safety cases
 
-`npm run test:dom` (2026-12-14T04:08:53.685Z, commit `799b3ff` plus 2 uncommitted files), receipt [`receipts/2026-12-14-dom-safety.json`](receipts/2026-12-14-dom-safety.json): 30/30 pass.
+`npm run test:dom` (2026-12-14T04:19:35.733Z, commit `6ce4180`), receipt [`receipts/2026-12-14-dom-safety.json`](receipts/2026-12-14-dom-safety.json): 30/30 pass.
 
 - pass: select with no whitespace between options is destructive and pauses
 - pass: button text glued to a badge ("Remove2") pauses
