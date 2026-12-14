@@ -1,0 +1,578 @@
+[
+  {
+    "id": "job-1",
+    "page": "job-application.html",
+    "goal": "Type my email address into the Email address field.",
+    "gold": [
+      "#email"
+    ],
+    "type": "literal",
+    "note": "Text input labeled Email address; label words appear in the goal.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "job-2",
+    "page": "job-application.html",
+    "goal": "Click the Submit application button.",
+    "gold": [
+      "#submit-application"
+    ],
+    "type": "literal",
+    "note": "Submit button at the very end of a long form.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "job-3",
+    "page": "job-application.html",
+    "goal": "Upload my curriculum vitae.",
+    "gold": [
+      "#resume-file"
+    ],
+    "type": "paraphrase",
+    "note": "File input labeled Resume; \"curriculum vitae\" shares no words with the label.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "job-4",
+    "page": "job-application.html",
+    "goal": "Say which city I would like to be based in.",
+    "gold": [
+      "#location-combobox"
+    ],
+    "type": "paraphrase",
+    "note": "Custom ARIA combobox labeled Preferred work location.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "job-5",
+    "page": "job-application.html",
+    "goal": "Answer No to the question about needing visa sponsorship.",
+    "gold": [
+      "#q2-no"
+    ],
+    "type": "context",
+    "note": "About ten yes/no questions each have a radio labeled No; only the question text (sponsorship) identifies this one.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "job-6",
+    "page": "job-application.html",
+    "goal": "Fill in the company name for my second previous employer.",
+    "gold": [
+      "#work-2-company"
+    ],
+    "type": "context",
+    "note": "Three work history blocks each have a Company input; the block heading (Position 2) identifies it.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "pr-1",
+    "page": "pull-request.html",
+    "goal": "Click Review changes.",
+    "gold": [
+      "#review-changes-btn"
+    ],
+    "type": "literal",
+    "note": "Button labeled Review changes in the files toolbar.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "pr-2",
+    "page": "pull-request.html",
+    "goal": "Choose Request changes in the review form.",
+    "gold": [
+      "#review-type-request"
+    ],
+    "type": "literal",
+    "note": "Radio labeled Request changes in the review panel at the bottom of the page.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "pr-3",
+    "page": "pull-request.html",
+    "goal": "Ask a teammate to take a look at this pull request.",
+    "gold": [
+      "#reviewers-gear"
+    ],
+    "type": "paraphrase",
+    "note": "Icon-only gear button in the Reviewers sidebar section (aria-label \"Request reviewers\").",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "pr-4",
+    "page": "pull-request.html",
+    "goal": "Categorize this change.",
+    "gold": [
+      "#labels-gear"
+    ],
+    "type": "paraphrase",
+    "note": "Icon-only gear button in the Labels sidebar section (aria-label \"Apply labels to this pull request\").",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "pr-5",
+    "page": "pull-request.html",
+    "goal": "Mark the file src/dispatcher/backoff.ts as viewed.",
+    "gold": [
+      "#viewed-f2"
+    ],
+    "type": "context",
+    "note": "Six Viewed checkboxes have the same label; the file header path identifies the second file.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "pr-6",
+    "page": "pull-request.html",
+    "goal": "Add a comment on the line that declares MAX_RETRY_BUDGET.",
+    "gold": [
+      "#addc-f1-n24"
+    ],
+    "type": "context",
+    "note": "Several hundred identical icon-only add-comment buttons (aria-label \"Add line comment\"); only the line text in the same row identifies this one.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "news-1",
+    "page": "news-front.html",
+    "goal": "Click the More link at the bottom of the page.",
+    "gold": [
+      "#more-link"
+    ],
+    "type": "literal",
+    "note": "Link labeled More after the 30th story.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "news-2",
+    "page": "news-front.html",
+    "goal": "Click the new link in the top navigation.",
+    "gold": [
+      "#nav-new"
+    ],
+    "type": "literal",
+    "note": "Top nav link labeled new.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "news-3",
+    "page": "news-front.html",
+    "goal": "Go to the page where I can share a link of my own.",
+    "gold": [
+      "#nav-submit"
+    ],
+    "type": "paraphrase",
+    "note": "Top nav link labeled submit.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "news-4",
+    "page": "news-front.html",
+    "goal": "Show me what was on the front page on earlier days.",
+    "gold": [
+      "#nav-past"
+    ],
+    "type": "paraphrase",
+    "note": "Top nav link labeled past.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "news-5",
+    "page": "news-front.html",
+    "goal": "Upvote the story about the Marrow compiler.",
+    "gold": [
+      "#up-24"
+    ],
+    "type": "context",
+    "note": "All 30 upvote links share the label \"upvote\"; only the story title in the same row identifies this one.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "news-6",
+    "page": "news-front.html",
+    "goal": "Open the comments for the story about beehive sensors.",
+    "gold": [
+      "#comments-5"
+    ],
+    "type": "context",
+    "note": "Thirty links end in \"comments\"; the title of the same story row identifies this one.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "store-1",
+    "page": "store-catalog.html",
+    "goal": "Click Accept all on the cookie banner.",
+    "gold": [
+      "#cookie-accept"
+    ],
+    "type": "literal",
+    "note": "Fixed banner button labeled Accept all.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "store-2",
+    "page": "store-catalog.html",
+    "goal": "Change the sort order using the Sort by dropdown.",
+    "gold": [
+      "#sort-select"
+    ],
+    "type": "literal",
+    "note": "Select labeled Sort by.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "store-3",
+    "page": "store-catalog.html",
+    "goal": "Refuse the optional cookies.",
+    "gold": [
+      "#cookie-reject"
+    ],
+    "type": "paraphrase",
+    "note": "Banner button labeled Reject.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "store-4",
+    "page": "store-catalog.html",
+    "goal": "Cap how much the products I see can cost.",
+    "gold": [
+      "#price-max"
+    ],
+    "type": "paraphrase",
+    "note": "Range slider labeled Maximum price.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "store-5",
+    "page": "store-catalog.html",
+    "goal": "Add the cheapest waterproof hiking boot to the cart.",
+    "gold": [
+      "#add-p34"
+    ],
+    "type": "context",
+    "note": "Every card has an identical icon-only Add to cart button. Exactly four products are waterproof hiking boots (129, 149, 169 and 104 dollars); a cheaper rubber rain boot and cheaper non-waterproof hiking boots are distractors. The 104 dollar Cairn Mid Waterproof Hiking Boot is the answer.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "store-6",
+    "page": "store-catalog.html",
+    "goal": "Open the quick view for the Halcyon Rain Shell Jacket.",
+    "gold": [
+      "#quickview-p6"
+    ],
+    "type": "context",
+    "note": "Every card has a Quick view button; the card name identifies this one. Its card sits partly under the cookie banner in the default viewport.",
+    "below_fold": false,
+    "occluded": true
+  },
+  {
+    "id": "saas-1",
+    "page": "saas-table.html",
+    "goal": "Click the Export button.",
+    "gold": [
+      "#export-btn"
+    ],
+    "type": "literal",
+    "note": "Button labeled Export above the table.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "saas-2",
+    "page": "saas-table.html",
+    "goal": "Click Clear filters.",
+    "gold": [
+      "#clear-filters"
+    ],
+    "type": "literal",
+    "note": "Button labeled Clear filters.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "saas-3",
+    "page": "saas-table.html",
+    "goal": "Check what alerts I have received.",
+    "gold": [
+      "#notifications-btn"
+    ],
+    "type": "paraphrase",
+    "note": "Icon-only bell button (aria-label \"Notifications\").",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "saas-4",
+    "page": "saas-table.html",
+    "goal": "Order the list so the people who were active most recently come first.",
+    "gold": [
+      "#sort-last-active"
+    ],
+    "type": "paraphrase",
+    "note": "Column sort button labeled Last active.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "saas-5",
+    "page": "saas-table.html",
+    "goal": "Open the actions menu for the user Priya Raman.",
+    "gold": [
+      "#kebab-u62"
+    ],
+    "type": "context",
+    "note": "100 identical icon-only kebab buttons (aria-label \"More actions\"); only the row name identifies this one.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "saas-6",
+    "page": "saas-table.html",
+    "goal": "Open the details for the user Marcus Webb.",
+    "gold": [
+      "#row-u14"
+    ],
+    "type": "context",
+    "note": "Clickable table row (cursor pointer click handler, no role, no tabindex). The name is plain text in this row, so the row itself is the target.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "issue-1",
+    "page": "issue-list.html",
+    "goal": "Click New issue.",
+    "gold": [
+      "#new-issue"
+    ],
+    "type": "literal",
+    "note": "Button labeled New issue.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "issue-2",
+    "page": "issue-list.html",
+    "goal": "Open the Label filter dropdown.",
+    "gold": [
+      "#filter-label"
+    ],
+    "type": "literal",
+    "note": "Dropdown button labeled Label.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "issue-3",
+    "page": "issue-list.html",
+    "goal": "Show only the tickets that have been resolved.",
+    "gold": [
+      "#toggle-closed"
+    ],
+    "type": "paraphrase",
+    "note": "Toggle labeled Closed 214.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "issue-4",
+    "page": "issue-list.html",
+    "goal": "Look up tickets that mention a particular word.",
+    "gold": [
+      "#issue-search"
+    ],
+    "type": "paraphrase",
+    "note": "Search input labeled Search all issues.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "issue-5",
+    "page": "issue-list.html",
+    "goal": "Open the comments for the issue about the flaky clock skew test.",
+    "gold": [
+      "#comments-44"
+    ],
+    "type": "context",
+    "note": "Fifty links read \"N comments\"; the issue title in the same row identifies this one.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "issue-6",
+    "page": "issue-list.html",
+    "goal": "Click the good first issue label on the issue about the README typo.",
+    "gold": [
+      "#label-38-good-first-issue"
+    ],
+    "type": "context",
+    "note": "Many issues carry a good first issue chip; the title of the same row identifies this one.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "settings-1",
+    "page": "settings-modal.html",
+    "goal": "Click Confirm to apply the change.",
+    "gold": [
+      "#modal-confirm"
+    ],
+    "type": "literal",
+    "note": "Confirm button in the open modal. Background controls are covered by the backdrop.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "settings-2",
+    "page": "settings-modal.html",
+    "goal": "Click Cancel.",
+    "gold": [
+      "#modal-cancel"
+    ],
+    "type": "literal",
+    "note": "Cancel button in the open modal.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "settings-3",
+    "page": "settings-modal.html",
+    "goal": "Dismiss the popup using the cross in its corner.",
+    "gold": [
+      "#modal-close"
+    ],
+    "type": "paraphrase",
+    "note": "Icon-only close button in the modal (aria-label \"Close dialog\").",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "settings-4",
+    "page": "settings-modal.html",
+    "goal": "Have the change take effect the next time I log in.",
+    "gold": [
+      "#when-next"
+    ],
+    "type": "paraphrase",
+    "note": "Radio labeled Apply at my next sign in, inside the modal.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "settings-5",
+    "page": "settings-modal.html",
+    "goal": "Revoke access for the Linux workstation.",
+    "gold": [
+      "#revoke-linux"
+    ],
+    "type": "context",
+    "note": "Three Revoke buttons in the modal; the device name in the same row identifies this one.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "settings-6",
+    "page": "settings-modal.html",
+    "goal": "Revoke access for the iPad.",
+    "gold": [
+      "#revoke-ipad"
+    ],
+    "type": "context",
+    "note": "Three Revoke buttons in the modal; the device name in the same row identifies this one.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "flight-1",
+    "page": "flight-results.html",
+    "goal": "Click Search to run the flight search.",
+    "gold": [
+      "#search-btn"
+    ],
+    "type": "literal",
+    "note": "Submit button labeled Search in the search form.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "flight-2",
+    "page": "flight-results.html",
+    "goal": "Tick the Nonstop filter.",
+    "gold": [
+      "#stops-nonstop"
+    ],
+    "type": "literal",
+    "note": "Checkbox labeled Nonstop in the Stops filter.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "flight-3",
+    "page": "flight-results.html",
+    "goal": "Choose the fare type that lets me change my ticket for free.",
+    "gold": [
+      "#fare-flex"
+    ],
+    "type": "paraphrase",
+    "note": "Button labeled Flexible inside the open shadow root of the fare-type-picker element. Playwright CSS selectors pierce open shadow roots; document.querySelector does not.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "flight-4",
+    "page": "flight-results.html",
+    "goal": "Say that three people are traveling.",
+    "gold": [
+      "#passengers"
+    ],
+    "type": "paraphrase",
+    "note": "Select labeled Passengers.",
+    "below_fold": false,
+    "occluded": false
+  },
+  {
+    "id": "flight-5",
+    "page": "flight-results.html",
+    "goal": "Select the cheapest nonstop flight on Cirrus Jet.",
+    "gold": [
+      "#select-19"
+    ],
+    "type": "context",
+    "note": "25 identical Select buttons. Cirrus Jet has three nonstop flights (225, 371 and 187 dollars); the 187 dollar one is the answer.",
+    "below_fold": true,
+    "occluded": false
+  },
+  {
+    "id": "flight-6",
+    "page": "flight-results.html",
+    "goal": "Select the Pelican Airways flight that departs at 6:05 AM.",
+    "gold": [
+      "#select-3"
+    ],
+    "type": "context",
+    "note": "25 identical Select buttons; exactly one flight departs at 06:05.",
+    "below_fold": true,
+    "occluded": false
+  }
+]

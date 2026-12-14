@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberboard News</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #f3f1ea; font: 13px/1.35 Verdana, Geneva, sans-serif; }
+.page { width: 1100px; margin: 8px auto; background: #fbfaf5; }
+.bar { background: #e8590c; display: flex; align-items: center; gap: 10px; padding: 3px 8px; font-size: 13px; }
+.bar a { color: #1a1a1a; }
+.bar .logo { display: inline-flex; width: 18px; height: 18px; border: 1px solid #fff; color: #fff; font-weight: 700; align-items: center; justify-content: center; }
+.bar b a { font-weight: 700; }
+.bar .right { margin-left: auto; }
+.mobile-nav { display: none; }
+.story { position: relative; padding: 4px 8px 4px 70px; min-height: 36px; font-size: 13px; }
+.rank { position: absolute; left: 8px; width: 28px; text-align: right; color: #828282; top: 4px; }
+.arrow { position: absolute; left: 42px; top: 6px; width: 14px; height: 14px; display: block; }
+.tri { display: block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 10px solid #9a9a9a; margin: 2px; }
+.title { color: #000; font-size: 13.5px; }
+.site { font-size: 11px; color: #828282; }
+.site a { color: #828282; }
+.sub { font-size: 11px; color: #828282; }
+.sub a { color: #828282; }
+.sub a:hover, .site a:hover { text-decoration: underline; }
+.more { padding: 12px 8px 12px 70px; }
+.foot { border-top: 2px solid #e8590c; padding: 14px 8px; text-align: center; font-size: 11px; }
+.foot a { margin: 0 6px; color: #444; }
+.foot form { margin-top: 10px; }
+.main { display: grid; grid-template-columns: 1fr 230px; }
+aside { padding: 8px 8px 8px 0; font-size: 11px; }
+aside h2 { font-size: 12px; margin: 8px 0 4px; }
+aside ul { list-style: none; padding: 0; margin: 0; }
+aside li { margin: 3px 0; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#stories" id="skip-link">Skip to stories</a>
+<div class="page">
+<header class="bar" id="topbar">
+<a href="/" class="logo" id="home-logo" aria-label="Emberboard home">E</a>
+<b><a href="/" id="nav-brand">Emberboard News</a></b>
+<nav aria-label="Sections" id="desktop-nav"><a href="new" id="nav-new">new</a> | <a href="past" id="nav-past">past</a> | <a href="comments" id="nav-comments">comments</a> | <a href="ask" id="nav-ask">ask</a> | <a href="show" id="nav-show">show</a> | <a href="jobs" id="nav-jobs">jobs</a> | <a href="submit" id="nav-submit">submit</a></nav>
+<nav class="mobile-nav" aria-label="Sections (mobile)" id="mobile-nav"><button type="button" id="mobile-menu" aria-label="Menu">Menu</button><a href="new" id="m-nav-new">new</a><a href="past" id="m-nav-past">past</a><a href="comments" id="m-nav-comments">comments</a><a href="ask" id="m-nav-ask">ask</a><a href="show" id="m-nav-show">show</a><a href="jobs" id="m-nav-jobs">jobs</a><a href="submit" id="m-nav-submit">submit</a></nav>
+<span class="right"><a href="user?id=ravenhill" id="nav-user">ravenhill</a> (412) | <a href="logout" id="nav-logout">logout</a></span>
+</header>
+<div class="main">
+<main id="stories">
+<div class="story" id="story-1">
+<span class="rank">1.</span>
+<a class="arrow" id="up-1" href="vote?id=900101&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-1" href="item?id=900101">Release notes: Fennel 4.0 database engine</a> <span class="site">(<a href="from?site=fennel-db.org" id="site-1">fennel-db.org</a>)</span></span>
+<div class="sub"><span id="score-1">412 points</span> by <a href="user?id=dendrite" id="user-1">dendrite</a> <a href="item?id=900101" id="age-1">38 minutes ago</a> | <a href="hide?id=900101" id="hide-1">hide</a> | <a href="item?id=900101" id="comments-1">134 comments</a></div>
+</div>
+<div class="story" id="story-2">
+<span class="rank">2.</span>
+<a class="arrow" id="up-2" href="vote?id=900102&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-2" href="item?id=900102">The long tail of 32-bit time bugs in industrial controllers</a> <span class="site">(<a href="from?site=plcnotes.net" id="site-2">plcnotes.net</a>)</span></span>
+<div class="sub"><span id="score-2">405 points</span> by <a href="user?id=nadiak" id="user-2">nadiak</a> <a href="item?id=900102" id="age-2">38 minutes ago</a> | <a href="hide?id=900102" id="hide-2">hide</a> | <a href="item?id=900102" id="comments-2">252 comments</a></div>
+</div>
+<div class="story" id="story-3">
+<span class="rank">3.</span>
+<a class="arrow" id="up-3" href="vote?id=900103&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-3" href="item?id=900103">A field guide to sourdough starter microbiology</a> <span class="site">(<a href="from?site=breadscience.org" id="site-3">breadscience.org</a>)</span></span>
+<div class="sub"><span id="score-3">396 points</span> by <a href="user?id=nadiak" id="user-3">nadiak</a> <a href="item?id=900103" id="age-3">38 minutes ago</a> | <a href="hide?id=900103" id="hide-3">hide</a> | <a href="item?id=900103" id="comments-3">68 comments</a></div>
+</div>
+<div class="story" id="story-4">
+<span class="rank">4.</span>
+<a class="arrow" id="up-4" href="vote?id=900104&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-4" href="item?id=900104">Why our team moved the billing service back to a single Postgres</a> <span class="site">(<a href="from?site=halyard.io" id="site-4">halyard.io</a>)</span></span>
+<div class="sub"><span id="score-4">383 points</span> by <a href="user?id=hexagram" id="user-4">hexagram</a> <a href="item?id=900104" id="age-4">1 hour ago</a> | <a href="hide?id=900104" id="hide-4">hide</a> | <a href="item?id=900104" id="comments-4">190 comments</a></div>
+</div>
+<div class="story" id="story-5">
+<span class="rank">5.</span>
+<a class="arrow" id="up-5" href="vote?id=900105&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-5" href="item?id=900105">Beekeeping with cheap LoRa sensors: two summers of beehive data</a> <span class="site">(<a href="from?site=hivewatch.dev" id="site-5">hivewatch.dev</a>)</span></span>
+<div class="sub"><span id="score-5">371 points</span> by <a href="user?id=quietfox" id="user-5">quietfox</a> <a href="item?id=900105" id="age-5">1 hour ago</a> | <a href="hide?id=900105" id="hide-5">hide</a> | <a href="item?id=900105" id="comments-5">88 comments</a></div>
+</div>
+<div class="story" id="story-6">
+<span class="rank">6.</span>
+<a class="arrow" id="up-6" href="vote?id=900106&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-6" href="item?id=900106">Ask: What is your setup for reading papers on an e-ink tablet?</a></span>
+<div class="sub"><span id="score-6">357 points</span> by <a href="user?id=ravenhill" id="user-6">ravenhill</a> <a href="item?id=900106" id="age-6">2 hours ago</a> | <a href="hide?id=900106" id="hide-6">hide</a> | <a href="item?id=900106" id="comments-6">210 comments</a></div>
+</div>
+<div class="story" id="story-7">
+<span class="rank">7.</span>
+<a class="arrow" id="up-7" href="vote?id=900107&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-7" href="item?id=900107">A small proof that most spreadsheets are databases in disguise</a> <span class="site">(<a href="from?site=cellfolio.com" id="site-7">cellfolio.com</a>)</span></span>
+<div class="sub"><span id="score-7">349 points</span> by <a href="user?id=wombat77" id="user-7">wombat77</a> <a href="item?id=900107" id="age-7">2 hours ago</a> | <a href="hide?id=900107" id="hide-7">hide</a> | <a href="item?id=900107" id="comments-7">152 comments</a></div>
+</div>
+<div class="story" id="story-8">
+<span class="rank">8.</span>
+<a class="arrow" id="up-8" href="vote?id=900108&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-8" href="item?id=900108">Notes from a year of running a home cluster on salvaged laptops</a> <span class="site">(<a href="from?site=garrowan.org" id="site-8">garrowan.org</a>)</span></span>
+<div class="sub"><span id="score-8">337 points</span> by <a href="user?id=wombat77" id="user-8">wombat77</a> <a href="item?id=900108" id="age-8">2 hours ago</a> | <a href="hide?id=900108" id="hide-8">hide</a> | <a href="item?id=900108" id="comments-8">365 comments</a></div>
+</div>
+<div class="story" id="story-9">
+<span class="rank">9.</span>
+<a class="arrow" id="up-9" href="vote?id=900109&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-9" href="item?id=900109">Lighthouse keepers' logbooks digitized and searchable</a> <span class="site">(<a href="from?site=tidelogs.org" id="site-9">tidelogs.org</a>)</span></span>
+<div class="sub"><span id="score-9">330 points</span> by <a href="user?id=pellucid" id="user-9">pellucid</a> <a href="item?id=900109" id="age-9">3 hours ago</a> | <a href="hide?id=900109" id="hide-9">hide</a> | <a href="item?id=900109" id="comments-9">287 comments</a></div>
+</div>
+<div class="story" id="story-10">
+<span class="rank">10.</span>
+<a class="arrow" id="up-10" href="vote?id=900110&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-10" href="item?id=900110">The unreasonable effectiveness of ruled paper</a> <span class="site">(<a href="from?site=notebookpress.net" id="site-10">notebookpress.net</a>)</span></span>
+<div class="sub"><span id="score-10">317 points</span> by <a href="user?id=ravenhill" id="user-10">ravenhill</a> <a href="item?id=900110" id="age-10">3 hours ago</a> | <a href="hide?id=900110" id="hide-10">hide</a> | <a href="item?id=900110" id="comments-10">20 comments</a></div>
+</div>
+<div class="story" id="story-11">
+<span class="rank">11.</span>
+<a class="arrow" id="up-11" href="vote?id=900111&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-11" href="item?id=900111">Show: Parchment, a Markdown editor that keeps everything in one SQLite file</a> <span class="site">(<a href="from?site=parchment.app" id="site-11">parchment.app</a>)</span></span>
+<div class="sub"><span id="score-11">306 points</span> by <a href="user?id=bytewright" id="user-11">bytewright</a> <a href="item?id=900111" id="age-11">4 hours ago</a> | <a href="hide?id=900111" id="hide-11">hide</a> | <a href="item?id=900111" id="comments-11">280 comments</a></div>
+</div>
+<div class="story" id="story-12">
+<span class="rank">12.</span>
+<a class="arrow" id="up-12" href="vote?id=900112&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-12" href="item?id=900112">How a 1970s bus timetable format still shapes transit APIs</a> <span class="site">(<a href="from?site=transitnotes.dev" id="site-12">transitnotes.dev</a>)</span></span>
+<div class="sub"><span id="score-12">291 points</span> by <a href="user?id=lunaria" id="user-12">lunaria</a> <a href="item?id=900112" id="age-12">4 hours ago</a> | <a href="hide?id=900112" id="hide-12">hide</a> | <a href="item?id=900112" id="comments-12">156 comments</a></div>
+</div>
+<div class="story" id="story-13">
+<span class="rank">13.</span>
+<a class="arrow" id="up-13" href="vote?id=900113&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-13" href="item?id=900113">Reverse engineering the firmware of a twelve dollar smart plug</a> <span class="site">(<a href="from?site=bitbasher.xyz" id="site-13">bitbasher.xyz</a>)</span></span>
+<div class="sub"><span id="score-13">286 points</span> by <a href="user?id=quietfox" id="user-13">quietfox</a> <a href="item?id=900113" id="age-13">4 hours ago</a> | <a href="hide?id=900113" id="hide-13">hide</a> | <a href="item?id=900113" id="comments-13">359 comments</a></div>
+</div>
+<div class="story" id="story-14">
+<span class="rank">14.</span>
+<a class="arrow" id="up-14" href="vote?id=900114&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-14" href="item?id=900114">Show: I built a mechanical keyboard from salvaged calculator parts</a> <span class="site">(<a href="from?site=tinkerbench.io" id="site-14">tinkerbench.io</a>)</span></span>
+<div class="sub"><span id="score-14">269 points</span> by <a href="user?id=mmarsh" id="user-14">mmarsh</a> <a href="item?id=900114" id="age-14">5 hours ago</a> | <a href="hide?id=900114" id="hide-14">hide</a> | <a href="item?id=900114" id="comments-14">25 comments</a></div>
+</div>
+<div class="story" id="story-15">
+<span class="rank">15.</span>
+<a class="arrow" id="up-15" href="vote?id=900115&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-15" href="item?id=900115">Why the compiler flagged our harmless loop as unreachable</a> <span class="site">(<a href="from?site=kestrelsoft.dev" id="site-15">kestrelsoft.dev</a>)</span></span>
+<div class="sub"><span id="score-15">265 points</span> by <a href="user?id=ostrich42" id="user-15">ostrich42</a> <a href="item?id=900115" id="age-15">5 hours ago</a> | <a href="hide?id=900115" id="hide-15">hide</a> | <a href="item?id=900115" id="comments-15">315 comments</a></div>
+</div>
+<div class="story" id="story-16">
+<span class="rank">16.</span>
+<a class="arrow" id="up-16" href="vote?id=900116&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-16" href="item?id=900116">Fifty years of pocket calculators, charted</a> <span class="site">(<a href="from?site=calcmuseum.org" id="site-16">calcmuseum.org</a>)</span></span>
+<div class="sub"><span id="score-16">251 points</span> by <a href="user?id=ostrich42" id="user-16">ostrich42</a> <a href="item?id=900116" id="age-16">6 hours ago</a> | <a href="hide?id=900116" id="hide-16">hide</a> | <a href="item?id=900116" id="comments-16">311 comments</a></div>
+</div>
+<div class="story" id="story-17">
+<span class="rank">17.</span>
+<a class="arrow" id="up-17" href="vote?id=900117&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-17" href="item?id=900117">A gentle introduction to Bloom filters with moving pictures</a> <span class="site">(<a href="from?site=visualalgo.dev" id="site-17">visualalgo.dev</a>)</span></span>
+<div class="sub"><span id="score-17">236 points</span> by <a href="user?id=octave_9" id="user-17">octave_9</a> <a href="item?id=900117" id="age-17">6 hours ago</a> | <a href="hide?id=900117" id="hide-17">hide</a> | <a href="item?id=900117" id="comments-17">200 comments</a></div>
+</div>
+<div class="story" id="story-18">
+<span class="rank">18.</span>
+<a class="arrow" id="up-18" href="vote?id=900118&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-18" href="item?id=900118">Ask: How do you keep a team's dashboards from rotting?</a></span>
+<div class="sub"><span id="score-18">230 points</span> by <a href="user?id=lunaria" id="user-18">lunaria</a> <a href="item?id=900118" id="age-18">6 hours ago</a> | <a href="hide?id=900118" id="hide-18">hide</a> | <a href="item?id=900118" id="comments-18">276 comments</a></div>
+</div>
+<div class="story" id="story-19">
+<span class="rank">19.</span>
+<a class="arrow" id="up-19" href="vote?id=900119&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-19" href="item?id=900119">A satellite ground station that fits in a backpack</a> <span class="site">(<a href="from?site=skyham.net" id="site-19">skyham.net</a>)</span></span>
+<div class="sub"><span id="score-19">217 points</span> by <a href="user?id=lunaria" id="user-19">lunaria</a> <a href="item?id=900119" id="age-19">7 hours ago</a> | <a href="hide?id=900119" id="hide-19">hide</a> | <a href="item?id=900119" id="comments-19">348 comments</a></div>
+</div>
+<div class="story" id="story-20">
+<span class="rank">20.</span>
+<a class="arrow" id="up-20" href="vote?id=900120&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-20" href="item?id=900120">Writing a modal text editor in 400 lines</a> <span class="site">(<a href="from?site=toolsmith.blog" id="site-20">toolsmith.blog</a>)</span></span>
+<div class="sub"><span id="score-20">206 points</span> by <a href="user?id=ostrich42" id="user-20">ostrich42</a> <a href="item?id=900120" id="age-20">7 hours ago</a> | <a href="hide?id=900120" id="hide-20">hide</a> | <a href="item?id=900120" id="comments-20">378 comments</a></div>
+</div>
+<div class="story" id="story-21">
+<span class="rank">21.</span>
+<a class="arrow" id="up-21" href="vote?id=900121&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-21" href="item?id=900121">Heat pumps in cold climates: what the field data says</a> <span class="site">(<a href="from?site=warmhome.org" id="site-21">warmhome.org</a>)</span></span>
+<div class="sub"><span id="score-21">199 points</span> by <a href="user?id=lunaria" id="user-21">lunaria</a> <a href="item?id=900121" id="age-21">9 hours ago</a> | <a href="hide?id=900121" id="hide-21">hide</a> | <a href="item?id=900121" id="comments-21">333 comments</a></div>
+</div>
+<div class="story" id="story-22">
+<span class="rank">22.</span>
+<a class="arrow" id="up-22" href="vote?id=900122&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-22" href="item?id=900122">Ten years of an open source ceramic glaze database</a> <span class="site">(<a href="from?site=glazeroom.org" id="site-22">glazeroom.org</a>)</span></span>
+<div class="sub"><span id="score-22">185 points</span> by <a href="user?id=toolsmith" id="user-22">toolsmith</a> <a href="item?id=900122" id="age-22">9 hours ago</a> | <a href="hide?id=900122" id="hide-22">hide</a> | <a href="item?id=900122" id="comments-22">304 comments</a></div>
+</div>
+<div class="story" id="story-23">
+<span class="rank">23.</span>
+<a class="arrow" id="up-23" href="vote?id=900123&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-23" href="item?id=900123">Postmortem: the day our certificate renewal job silently stopped</a> <span class="site">(<a href="from?site=opswire.dev" id="site-23">opswire.dev</a>)</span></span>
+<div class="sub"><span id="score-23">175 points</span> by <a href="user?id=cobalt_sky" id="user-23">cobalt_sky</a> <a href="item?id=900123" id="age-23">9 hours ago</a> | <a href="hide?id=900123" id="hide-23">hide</a> | <a href="item?id=900123" id="comments-23">260 comments</a></div>
+</div>
+<div class="story" id="story-24">
+<span class="rank">24.</span>
+<a class="arrow" id="up-24" href="vote?id=900124&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-24" href="item?id=900124">Show: Tessel, an incremental compiler for the Marrow language</a> <span class="site">(<a href="from?site=tessel.dev" id="site-24">tessel.dev</a>)</span></span>
+<div class="sub"><span id="score-24">160 points</span> by <a href="user?id=ravenhill" id="user-24">ravenhill</a> <a href="item?id=900124" id="age-24">11 hours ago</a> | <a href="hide?id=900124" id="hide-24">hide</a> | <a href="item?id=900124" id="comments-24">211 comments</a></div>
+</div>
+<div class="story" id="story-25">
+<span class="rank">25.</span>
+<a class="arrow" id="up-25" href="vote?id=900125&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-25" href="item?id=900125">Show: Pocketflow, an offline-first todo app</a> <span class="site">(<a href="from?site=pocketflow.app" id="site-25">pocketflow.app</a>)</span></span>
+<div class="sub"><span id="score-25">152 points</span> by <a href="user?id=octave_9" id="user-25">octave_9</a> <a href="item?id=900125" id="age-25">11 hours ago</a> | <a href="hide?id=900125" id="hide-25">hide</a> | <a href="item?id=900125" id="comments-25">128 comments</a></div>
+</div>
+<div class="story" id="story-26">
+<span class="rank">26.</span>
+<a class="arrow" id="up-26" href="vote?id=900126&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-26" href="item?id=900126">A tour of the oldest running mail server in the world</a> <span class="site">(<a href="from?site=oldiron.net" id="site-26">oldiron.net</a>)</span></span>
+<div class="sub"><span id="score-26">144 points</span> by <a href="user?id=hexagram" id="user-26">hexagram</a> <a href="item?id=900126" id="age-26">13 hours ago</a> | <a href="hide?id=900126" id="hide-26">hide</a> | <a href="item?id=900126" id="comments-26">5 comments</a></div>
+</div>
+<div class="story" id="story-27">
+<span class="rank">27.</span>
+<a class="arrow" id="up-27" href="vote?id=900127&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-27" href="item?id=900127">Voting systems compared by how they handle ties</a> <span class="site">(<a href="from?site=civicmath.org" id="site-27">civicmath.org</a>)</span></span>
+<div class="sub"><span id="score-27">128 points</span> by <a href="user?id=fjordling" id="user-27">fjordling</a> <a href="item?id=900127" id="age-27">13 hours ago</a> | <a href="hide?id=900127" id="hide-27">hide</a> | <a href="item?id=900127" id="comments-27">149 comments</a></div>
+</div>
+<div class="story" id="story-28">
+<span class="rank">28.</span>
+<a class="arrow" id="up-28" href="vote?id=900128&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-28" href="item?id=900128">Tiny fonts: designing a legible 3x5 pixel typeface</a> <span class="site">(<a href="from?site=pixelforge.design" id="site-28">pixelforge.design</a>)</span></span>
+<div class="sub"><span id="score-28">120 points</span> by <a href="user?id=cobalt_sky" id="user-28">cobalt_sky</a> <a href="item?id=900128" id="age-28">13 hours ago</a> | <a href="hide?id=900128" id="hide-28">hide</a> | <a href="item?id=900128" id="comments-28">104 comments</a></div>
+</div>
+<div class="story" id="story-29">
+<span class="rank">29.</span>
+<a class="arrow" id="up-29" href="vote?id=900129&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-29" href="item?id=900129">Why we replaced our feature flags with plain config files</a> <span class="site">(<a href="from?site=rowanlane.dev" id="site-29">rowanlane.dev</a>)</span></span>
+<div class="sub"><span id="score-29">106 points</span> by <a href="user?id=ostrich42" id="user-29">ostrich42</a> <a href="item?id=900129" id="age-29">15 hours ago</a> | <a href="hide?id=900129" id="hide-29">hide</a> | <a href="item?id=900129" id="comments-29">374 comments</a></div>
+</div>
+<div class="story" id="story-30">
+<span class="rank">30.</span>
+<a class="arrow" id="up-30" href="vote?id=900130&amp;how=up" aria-label="upvote"><span class="tri"></span></a>
+<span class="tl"><a class="title" id="title-30" href="item?id=900130">The strange history of the metric clock</a> <span class="site">(<a href="from?site=chronolab.net" id="site-30">chronolab.net</a>)</span></span>
+<div class="sub"><span id="score-30">97 points</span> by <a href="user?id=octave_9" id="user-30">octave_9</a> <a href="item?id=900130" id="age-30">15 hours ago</a> | <a href="hide?id=900130" id="hide-30">hide</a> | <a href="item?id=900130" id="comments-30">91 comments</a></div>
+</div>
+<div class="more"><a href="news?p=2" id="more-link" rel="next">More</a></div>
+</main>
+<aside aria-label="Trending">
+<h2>Trending domains</h2>
+<ul><li><a href="from?site=tessel.dev" id="trend-1">tessel.dev</a></li><li><a href="from?site=plcnotes.net" id="trend-2">plcnotes.net</a></li><li><a href="from?site=breadscience.org" id="trend-3">breadscience.org</a></li><li><a href="from?site=halyard.io" id="trend-4">halyard.io</a></li><li><a href="from?site=hivewatch.dev" id="trend-5">hivewatch.dev</a></li><li><a href="from?site=cellfolio.com" id="trend-6">cellfolio.com</a></li><li><a href="from?site=garrowan.org" id="trend-7">garrowan.org</a></li><li><a href="from?site=tidelogs.org" id="trend-8">tidelogs.org</a></li></ul>
+<h2>Top commenters this week</h2>
+<ul><li><a href="user?id=ravenhill" id="top-user-1">ravenhill</a></li><li><a href="user?id=octave_9" id="top-user-2">octave_9</a></li><li><a href="user?id=mmarsh" id="top-user-3">mmarsh</a></li><li><a href="user?id=toolsmith" id="top-user-4">toolsmith</a></li><li><a href="user?id=pellucid" id="top-user-5">pellucid</a></li><li><a href="user?id=nadiak" id="top-user-6">nadiak</a></li><li><a href="user?id=wombat77" id="top-user-7">wombat77</a></li><li><a href="user?id=quietfox" id="top-user-8">quietfox</a></li></ul>
+<h2>Community</h2>
+<ul><li><a href="#" id="side-rules">Posting rules</a></li><li><a href="#" id="side-newsletter">Weekly digest</a></li></ul>
+</aside>
+</div>
+<footer class="foot">
+<a href="#" id="foot-guidelines">Guidelines</a>|<a href="#" id="foot-faq">FAQ</a>|<a href="#" id="foot-lists">Lists</a>|<a href="#" id="foot-api">API</a>|<a href="#" id="foot-security">Security</a>|<a href="#" id="foot-legal">Legal</a>|<a href="#" id="foot-apply">Apply to the board</a>|<a href="#" id="foot-contact">Contact</a>
+<form role="search" onsubmit="return false"><label for="search-input">Search:</label> <input type="text" id="search-input" name="q" size="17" autocorrect="off"></form>
+</footer>
+</div>
+<script>
+
+document.querySelectorAll('a.arrow').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); a.style.visibility = 'hidden'; }); });
+</script>
+</body>
+</html>

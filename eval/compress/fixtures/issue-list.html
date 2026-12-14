@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issues, tessera/ledgerline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #fff; font-size: 14px; }
+.hd { background: #24292f; color: #fff; display: flex; align-items: center; gap: 16px; padding: 10px 24px; }
+.hd a { color: #e6edf3; }
+.mnav { display: none; }
+.repo { padding: 16px 24px 0; border-bottom: 1px solid #d0d7de; background: #f6f8fa; }
+.repo h1 { font-size: 20px; margin: 0 0 10px; font-weight: 400; }
+.tabs { display: flex; gap: 6px; }
+.tabs a { color: #1f2328; padding: 8px 12px; border-bottom: 2px solid transparent; }
+.tabs a.on { font-weight: 700; border-color: #fd8c73; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
+.row1 { display: flex; gap: 8px; margin-bottom: 12px; }
+.row1 input { flex: 1; padding: 6px 10px; border: 1px solid #d0d7de; border-radius: 6px; }
+.box { border: 1px solid #d0d7de; border-radius: 6px; }
+.box-h { background: #f6f8fa; padding: 10px 14px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #d0d7de; border-radius: 6px 6px 0 0; }
+.box-h .toggles a, .box-h .toggles button { margin-right: 10px; border: 0; background: none; color: #636c76; font-size: 14px; padding: 0; }
+.box-h .toggles .on { color: #1f2328; font-weight: 700; }
+.dd { border: 0; background: none; color: #636c76; padding: 2px 6px; }
+ul.issues { list-style: none; margin: 0; padding: 0; }
+.issue { display: grid; grid-template-columns: 28px 1fr 28px 110px; gap: 8px; align-items: start; padding: 8px 14px; border-bottom: 1px solid #d8dee4; }
+.issue:last-child { border-bottom: 0; }
+.ttl { color: #1f2328; font-weight: 600; font-size: 15px; margin-right: 6px; }
+.lab { display: inline-block; border-radius: 12px; padding: 0 8px; font-size: 12px; font-weight: 600; margin-right: 4px; }
+.sub { color: #636c76; font-size: 12px; margin-top: 2px; }
+.sub a { color: #636c76; }
+.asg { width: 20px; height: 20px; border-radius: 50%; background: #8b9bb0; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.cm { color: #636c76; font-size: 12px; text-align: right; }
+.pager { display: flex; gap: 6px; justify-content: center; padding: 16px; }
+.pager a, .pager button { border: 1px solid #d0d7de; border-radius: 6px; padding: 4px 10px; background: #fff; color: #0969da; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#issue-list" id="skip-link">Skip to issues</a>
+<header class="hd"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="#f0883e"/><path d="M7 15l3-6 3 4 2-3 2 5" stroke="#fff" stroke-width="1.8" fill="none"/></svg><strong>Tessera Hub</strong><a href="#" id="top-pulls">Pull requests</a><a href="#" id="top-issues">Issues</a><a href="#" id="top-marketplace">Marketplace</a><span style="flex:1"></span>
+<nav class="mnav" aria-label="Mobile" id="mobile-nav"><button type="button" id="mobile-menu" aria-label="Open navigation">Menu</button><a href="#" id="m-pulls">Pull requests</a><a href="#" id="m-issues">Issues</a></nav>
+<button type="button" class="icon-btn" id="top-notifications" aria-label="Notifications"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3a5 5 0 0 0-5 5v3l-1.5 3h13L15 11V8a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button></header>
+<div class="repo"><h1><a href="#" id="repo-owner">tessera</a> / <strong><a href="#" id="repo-name">ledgerline</a></strong></h1>
+<nav class="tabs" aria-label="Repository"><a href="#" id="tab-code">Code</a><a href="#" id="tab-issues" class="on" aria-current="page">Issues <span class="sr-only">(50 open)</span></a><a href="#" id="tab-pulls">Pull requests</a><a href="#" id="tab-actions">Actions</a><a href="#" id="tab-projects">Projects</a><a href="#" id="tab-wiki">Wiki</a><a href="#" id="tab-security">Security</a></nav></div>
+<div class="wrap">
+<div class="row1" role="search"><label for="issue-search" class="sr-only">Search all issues</label><input type="search" id="issue-search" value="is:issue is:open" aria-label="Search all issues"><button type="button" class="btn" id="labels-btn">Labels</button><button type="button" class="btn" id="milestones-btn">Milestones</button><button type="button" class="btn primary" id="new-issue">New issue</button></div>
+<div class="box">
+<div class="box-h"><div class="toggles"><button type="button" class="on" id="toggle-open" aria-pressed="true">Open 50</button><button type="button" id="toggle-closed" aria-pressed="false">Closed 214</button></div><span style="flex:1"></span>
+<button type="button" class="dd" id="filter-author" aria-haspopup="menu" aria-expanded="false">Author <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><button type="button" class="dd" id="filter-label" aria-haspopup="menu" aria-expanded="false">Label <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><button type="button" class="dd" id="filter-projects" aria-haspopup="menu" aria-expanded="false">Projects <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><button type="button" class="dd" id="filter-milestones" aria-haspopup="menu" aria-expanded="false">Milestones <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><button type="button" class="dd" id="filter-assignee" aria-haspopup="menu" aria-expanded="false">Assignee <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><button type="button" class="dd" id="filter-sort" aria-haspopup="menu" aria-expanded="false">Sort <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></div>
+<ul class="issues" id="issue-list">
+<li class="issue" id="issue-1">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1176" id="title-1">Ledger export drops the last row when the page size divides evenly</a>
+<a href="labels/security" class="lab" id="label-1-security" style="background:#b60205;color:#fff">security</a><a href="labels/bug" class="lab" id="label-1-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1176 opened 2 weeks ago by <a href="#" id="by-1">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-1" aria-label="Assigned to tomasz-w">T</a>
+<a href="issues/1176#comments" class="cm" id="comments-1">6 comments</a>
+</li>
+<li class="issue" id="issue-2">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1172" id="title-2">Add a dry run flag to the reconcile command</a>
+<a href="labels/bug" class="lab" id="label-2-bug" style="background:#d73a4a;color:#fff">bug</a><a href="labels/security" class="lab" id="label-2-security" style="background:#b60205;color:#fff">security</a>
+<div class="sub">#1172 opened last week by <a href="#" id="by-2">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-2" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1172#comments" class="cm" id="comments-2">6 comments</a>
+</li>
+<li class="issue" id="issue-3">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1164" id="title-3">Show the config file path in the verbose output</a>
+<a href="labels/enhancement" class="lab" id="label-3-enhancement" style="background:#a2eeef;color:#073">enhancement</a>
+<div class="sub">#1164 opened last week by <a href="#" id="by-3">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-3" aria-label="Assigned to ivo-m">I</a>
+<a href="issues/1164#comments" class="cm" id="comments-3">7 comments</a>
+</li>
+<li class="issue" id="issue-4">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1156" id="title-4">Allow environment variables inside the config file</a>
+<a href="labels/good-first-issue" class="lab" id="label-4-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/bug" class="lab" id="label-4-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1156 opened 3 days ago by <a href="#" id="by-4">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-4" aria-label="Assigned to omar-b">O</a>
+<a href="issues/1156#comments" class="cm" id="comments-4">16 comments</a>
+</li>
+<li class="issue" id="issue-5">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1148" id="title-5">Memory use grows during long imports of CSV files over 2 GB</a>
+<a href="labels/flaky-test" class="lab" id="label-5-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/performance" class="lab" id="label-5-performance" style="background:#fbca04;color:#333">performance</a>
+<div class="sub">#1148 opened 1 hour ago by <a href="#" id="by-5">dana-ke</a></div></div>
+<a href="#" class="asg" id="assignee-5" aria-label="Assigned to omar-b">O</a>
+<a href="issues/1148#comments" class="cm" id="comments-5">1 comments</a>
+</li>
+<li class="issue" id="issue-6">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1141" id="title-6">Support currency codes in lowercase</a>
+<a href="labels/good-first-issue" class="lab" id="label-6-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/docs" class="lab" id="label-6-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#1141 opened last week by <a href="#" id="by-6">dana-ke</a></div></div>
+<a href="#" class="asg" id="assignee-6" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1141#comments" class="cm" id="comments-6">4 comments</a>
+</li>
+<li class="issue" id="issue-7">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1137" id="title-7">Document the retry behavior of the sync daemon</a>
+<a href="labels/performance" class="lab" id="label-7-performance" style="background:#fbca04;color:#333">performance</a><a href="labels/docs" class="lab" id="label-7-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#1137 opened 1 hour ago by <a href="#" id="by-7">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-7" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/1137#comments" class="cm" id="comments-7">9 comments</a>
+</li>
+<li class="issue" id="issue-8">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1130" id="title-8">Panic when the config file contains a trailing comma</a>
+<a href="labels/security" class="lab" id="label-8-security" style="background:#b60205;color:#fff">security</a><a href="labels/enhancement" class="lab" id="label-8-enhancement" style="background:#a2eeef;color:#073">enhancement</a>
+<div class="sub">#1130 opened 2 weeks ago by <a href="#" id="by-8">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-8" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/1130#comments" class="cm" id="comments-8">5 comments</a>
+</li>
+<li class="issue" id="issue-9">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1121" id="title-9">Allow custom date formats in the import mapping</a>
+<a href="labels/docs" class="lab" id="label-9-docs" style="background:#0075ca;color:#fff">docs</a><a href="labels/enhancement" class="lab" id="label-9-enhancement" style="background:#a2eeef;color:#073">enhancement</a>
+<div class="sub">#1121 opened 3 days ago by <a href="#" id="by-9">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-9" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/1121#comments" class="cm" id="comments-9">0 comments</a>
+</li>
+<li class="issue" id="issue-10">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1116" id="title-10">Upgrade the SQLite driver to the latest patch release</a>
+<a href="labels/bug" class="lab" id="label-10-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1116 opened 3 days ago by <a href="#" id="by-10">priyanka-r</a></div></div>
+<a href="#" class="asg" id="assignee-10" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/1116#comments" class="cm" id="comments-10">5 comments</a>
+</li>
+<li class="issue" id="issue-11">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1107" id="title-11">Reconcile report shows negative totals for refunds</a>
+<a href="labels/docs" class="lab" id="label-11-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#1107 opened 3 days ago by <a href="#" id="by-11">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-11" aria-label="Assigned to omar-b">O</a>
+<a href="issues/1107#comments" class="cm" id="comments-11">13 comments</a>
+</li>
+<li class="issue" id="issue-12">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1101" id="title-12">Add shell completion for the fish shell</a>
+<a href="labels/bug" class="lab" id="label-12-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1101 opened 2 weeks ago by <a href="#" id="by-12">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-12" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1101#comments" class="cm" id="comments-12">18 comments</a>
+</li>
+<li class="issue" id="issue-13">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1094" id="title-13">Sync daemon hangs after the laptop wakes from sleep</a>
+<a href="labels/good-first-issue" class="lab" id="label-13-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/bug" class="lab" id="label-13-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1094 opened on Mar 4 by <a href="#" id="by-13">dana-ke</a></div></div>
+<a href="#" class="asg" id="assignee-13" aria-label="Assigned to omar-b">O</a>
+<a href="issues/1094#comments" class="cm" id="comments-13">12 comments</a>
+</li>
+<li class="issue" id="issue-14">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1087" id="title-14">Provide a JSON schema for the mapping file</a>
+<a href="labels/good-first-issue" class="lab" id="label-14-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a>
+<div class="sub">#1087 opened 2 days ago by <a href="#" id="by-14">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-14" aria-label="Assigned to ivo-m">I</a>
+<a href="issues/1087#comments" class="cm" id="comments-14">10 comments</a>
+</li>
+<li class="issue" id="issue-15">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1080" id="title-15">Error message for a missing account id is not helpful</a>
+<a href="labels/flaky-test" class="lab" id="label-15-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/needs-triage" class="lab" id="label-15-needs-triage" style="background:#ededed;color:#333">needs triage</a>
+<div class="sub">#1080 opened on Mar 4 by <a href="#" id="by-15">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-15" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1080#comments" class="cm" id="comments-15">8 comments</a>
+</li>
+<li class="issue" id="issue-16">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1071" id="title-16">Speed up the duplicate detector for large ledgers</a>
+<a href="labels/docs" class="lab" id="label-16-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#1071 opened 2 days ago by <a href="#" id="by-16">dana-ke</a></div></div>
+<a href="#" class="asg" id="assignee-16" aria-label="Assigned to tomasz-w">T</a>
+<a href="issues/1071#comments" class="cm" id="comments-16">9 comments</a>
+</li>
+<li class="issue" id="issue-17">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1064" id="title-17">Rename the &quot;balance&quot; subcommand to &quot;totals&quot;</a>
+<a href="labels/needs-triage" class="lab" id="label-17-needs-triage" style="background:#ededed;color:#333">needs triage</a>
+<div class="sub">#1064 opened 2 weeks ago by <a href="#" id="by-17">priyanka-r</a></div></div>
+<a href="#" class="asg" id="assignee-17" aria-label="Assigned to dana-ke">D</a>
+<a href="issues/1064#comments" class="cm" id="comments-17">13 comments</a>
+</li>
+<li class="issue" id="issue-18">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1059" id="title-18">Add an example for multi-currency ledgers to the docs</a>
+<a href="labels/good-first-issue" class="lab" id="label-18-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/security" class="lab" id="label-18-security" style="background:#b60205;color:#fff">security</a>
+<div class="sub">#1059 opened on Mar 4 by <a href="#" id="by-18">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-18" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/1059#comments" class="cm" id="comments-18">20 comments</a>
+</li>
+<li class="issue" id="issue-19">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1051" id="title-19">CLI exits with code 0 even when validation fails</a>
+<a href="labels/security" class="lab" id="label-19-security" style="background:#b60205;color:#fff">security</a><a href="labels/flaky-test" class="lab" id="label-19-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#1051 opened yesterday by <a href="#" id="by-19">omar-b</a></div></div>
+<a href="#" class="asg" id="assignee-19" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/1051#comments" class="cm" id="comments-19">5 comments</a>
+</li>
+<li class="issue" id="issue-20">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1045" id="title-20">Handle Windows line endings in imported files</a>
+<a href="labels/flaky-test" class="lab" id="label-20-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#1045 opened yesterday by <a href="#" id="by-20">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-20" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1045#comments" class="cm" id="comments-20">5 comments</a>
+</li>
+<li class="issue" id="issue-21">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1039" id="title-21">Add a progress bar to long running imports</a>
+<a href="labels/flaky-test" class="lab" id="label-21-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/bug" class="lab" id="label-21-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#1039 opened yesterday by <a href="#" id="by-21">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-21" aria-label="Assigned to ivo-m">I</a>
+<a href="issues/1039#comments" class="cm" id="comments-21">8 comments</a>
+</li>
+<li class="issue" id="issue-22">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1031" id="title-22">The &quot;--since&quot; flag ignores the time zone</a>
+<a href="labels/security" class="lab" id="label-22-security" style="background:#b60205;color:#fff">security</a>
+<div class="sub">#1031 opened 2 weeks ago by <a href="#" id="by-22">ivo-m</a></div></div>
+<a href="#" class="asg" id="assignee-22" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/1031#comments" class="cm" id="comments-22">7 comments</a>
+</li>
+<li class="issue" id="issue-23">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1024" id="title-23">Document how to run the integration tests locally</a>
+<a href="labels/docs" class="lab" id="label-23-docs" style="background:#0075ca;color:#fff">docs</a><a href="labels/enhancement" class="lab" id="label-23-enhancement" style="background:#a2eeef;color:#073">enhancement</a>
+<div class="sub">#1024 opened yesterday by <a href="#" id="by-23">ivo-m</a></div></div>
+<a href="#" class="asg" id="assignee-23" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/1024#comments" class="cm" id="comments-23">0 comments</a>
+</li>
+<li class="issue" id="issue-24">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1016" id="title-24">Log lines are interleaved when two syncs run at once</a>
+<a href="labels/bug" class="lab" id="label-24-bug" style="background:#d73a4a;color:#fff">bug</a><a href="labels/needs-triage" class="lab" id="label-24-needs-triage" style="background:#ededed;color:#333">needs triage</a>
+<div class="sub">#1016 opened last week by <a href="#" id="by-24">ivo-m</a></div></div>
+<a href="#" class="asg" id="assignee-24" aria-label="Assigned to dana-ke">D</a>
+<a href="issues/1016#comments" class="cm" id="comments-24">15 comments</a>
+</li>
+<li class="issue" id="issue-25">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1011" id="title-25">Support importing from a password protected archive</a>
+<a href="labels/performance" class="lab" id="label-25-performance" style="background:#fbca04;color:#333">performance</a><a href="labels/security" class="lab" id="label-25-security" style="background:#b60205;color:#fff">security</a>
+<div class="sub">#1011 opened yesterday by <a href="#" id="by-25">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-25" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/1011#comments" class="cm" id="comments-25">15 comments</a>
+</li>
+<li class="issue" id="issue-26">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/1003" id="title-26">Add a command to rebuild the search index</a>
+<a href="labels/security" class="lab" id="label-26-security" style="background:#b60205;color:#fff">security</a><a href="labels/enhancement" class="lab" id="label-26-enhancement" style="background:#a2eeef;color:#073">enhancement</a>
+<div class="sub">#1003 opened 1 hour ago by <a href="#" id="by-26">omar-b</a></div></div>
+<a href="#" class="asg" id="assignee-26" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/1003#comments" class="cm" id="comments-26">10 comments</a>
+</li>
+<li class="issue" id="issue-27">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/997" id="title-27">Broken link in the contributing guide</a>
+<a href="labels/flaky-test" class="lab" id="label-27-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#997 opened yesterday by <a href="#" id="by-27">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-27" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/997#comments" class="cm" id="comments-27">4 comments</a>
+</li>
+<li class="issue" id="issue-28">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/990" id="title-28">Crash when the output directory is read only</a>
+<a href="labels/flaky-test" class="lab" id="label-28-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/performance" class="lab" id="label-28-performance" style="background:#fbca04;color:#333">performance</a>
+<div class="sub">#990 opened on Mar 4 by <a href="#" id="by-28">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-28" aria-label="Assigned to ivo-m">I</a>
+<a href="issues/990#comments" class="cm" id="comments-28">2 comments</a>
+</li>
+<li class="issue" id="issue-29">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/981" id="title-29">Add a per-account summary to the reconcile report</a>
+<a href="labels/docs" class="lab" id="label-29-docs" style="background:#0075ca;color:#fff">docs</a><a href="labels/flaky-test" class="lab" id="label-29-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#981 opened 2 days ago by <a href="#" id="by-29">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-29" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/981#comments" class="cm" id="comments-29">12 comments</a>
+</li>
+<li class="issue" id="issue-30">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/975" id="title-30">Make the retry delay configurable</a>
+<a href="labels/bug" class="lab" id="label-30-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#975 opened yesterday by <a href="#" id="by-30">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-30" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/975#comments" class="cm" id="comments-30">0 comments</a>
+</li>
+<li class="issue" id="issue-31">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/969" id="title-31">Unicode account names are sorted incorrectly</a>
+<a href="labels/bug" class="lab" id="label-31-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#969 opened yesterday by <a href="#" id="by-31">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-31" aria-label="Assigned to tomasz-w">T</a>
+<a href="issues/969#comments" class="cm" id="comments-31">20 comments</a>
+</li>
+<li class="issue" id="issue-32">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/962" id="title-32">Add a machine readable output mode (JSON lines)</a>
+<a href="labels/good-first-issue" class="lab" id="label-32-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a>
+<div class="sub">#962 opened yesterday by <a href="#" id="by-32">dana-ke</a></div></div>
+<a href="#" class="asg" id="assignee-32" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/962#comments" class="cm" id="comments-32">5 comments</a>
+</li>
+<li class="issue" id="issue-33">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/953" id="title-33">Dependency audit reports a moderate issue in the yaml parser</a>
+<a href="labels/needs-triage" class="lab" id="label-33-needs-triage" style="background:#ededed;color:#333">needs triage</a>
+<div class="sub">#953 opened 2 days ago by <a href="#" id="by-33">ivo-m</a></div></div>
+<a href="#" class="asg" id="assignee-33" aria-label="Assigned to omar-b">O</a>
+<a href="issues/953#comments" class="cm" id="comments-33">1 comments</a>
+</li>
+<li class="issue" id="issue-34">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/946" id="title-34">Tab completion suggests removed flags</a>
+<a href="labels/needs-triage" class="lab" id="label-34-needs-triage" style="background:#ededed;color:#333">needs triage</a><a href="labels/security" class="lab" id="label-34-security" style="background:#b60205;color:#fff">security</a>
+<div class="sub">#946 opened on Mar 4 by <a href="#" id="by-34">omar-b</a></div></div>
+<a href="#" class="asg" id="assignee-34" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/946#comments" class="cm" id="comments-34">1 comments</a>
+</li>
+<li class="issue" id="issue-35">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/940" id="title-35">Docs build fails on a clean checkout</a>
+<a href="labels/performance" class="lab" id="label-35-performance" style="background:#fbca04;color:#333">performance</a><a href="labels/needs-triage" class="lab" id="label-35-needs-triage" style="background:#ededed;color:#333">needs triage</a>
+<div class="sub">#940 opened 2 weeks ago by <a href="#" id="by-35">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-35" aria-label="Assigned to ivo-m">I</a>
+<a href="issues/940#comments" class="cm" id="comments-35">13 comments</a>
+</li>
+<li class="issue" id="issue-36">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/931" id="title-36">Reduce binary size by trimming unused locales</a>
+<a href="labels/performance" class="lab" id="label-36-performance" style="background:#fbca04;color:#333">performance</a>
+<div class="sub">#931 opened on Mar 4 by <a href="#" id="by-36">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-36" aria-label="Assigned to dana-ke">D</a>
+<a href="issues/931#comments" class="cm" id="comments-36">21 comments</a>
+</li>
+<li class="issue" id="issue-37">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/924" id="title-37">Flaky test: sync_backoff_resets_after_success</a>
+<a href="labels/bug" class="lab" id="label-37-bug" style="background:#d73a4a;color:#fff">bug</a><a href="labels/flaky-test" class="lab" id="label-37-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#924 opened 2 days ago by <a href="#" id="by-37">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-37" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/924#comments" class="cm" id="comments-37">1 comments</a>
+</li>
+<li class="issue" id="issue-38">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/919" id="title-38">Typo in the README quickstart: &quot;ledgerlne&quot; should be &quot;ledgerline&quot;</a>
+<a href="labels/good-first-issue" class="lab" id="label-38-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/docs" class="lab" id="label-38-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#919 opened 3 days ago by <a href="#" id="by-38">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-38" aria-label="Assigned to omar-b">O</a>
+<a href="issues/919#comments" class="cm" id="comments-38">2 comments</a>
+</li>
+<li class="issue" id="issue-39">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/914" id="title-39">Add support for QIF files</a>
+<a href="labels/needs-triage" class="lab" id="label-39-needs-triage" style="background:#ededed;color:#333">needs triage</a><a href="labels/flaky-test" class="lab" id="label-39-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#914 opened 2 weeks ago by <a href="#" id="by-39">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-39" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/914#comments" class="cm" id="comments-39">0 comments</a>
+</li>
+<li class="issue" id="issue-40">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/904" id="title-40">Import fails on files with a byte order mark</a>
+<a href="labels/flaky-test" class="lab" id="label-40-flaky-test" style="background:#e99695;color:#333">flaky test</a>
+<div class="sub">#904 opened yesterday by <a href="#" id="by-40">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-40" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/904#comments" class="cm" id="comments-40">11 comments</a>
+</li>
+<li class="issue" id="issue-41">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/896" id="title-41">Add an option to skip the first N rows</a>
+<a href="labels/flaky-test" class="lab" id="label-41-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/bug" class="lab" id="label-41-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#896 opened 3 days ago by <a href="#" id="by-41">tomasz-w</a></div></div>
+<a href="#" class="asg" id="assignee-41" aria-label="Assigned to omar-b">O</a>
+<a href="issues/896#comments" class="cm" id="comments-41">2 comments</a>
+</li>
+<li class="issue" id="issue-42">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/893" id="title-42">Typo in the --help text for the import command</a>
+<a href="labels/bug" class="lab" id="label-42-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#893 opened 2 weeks ago by <a href="#" id="by-42">priyanka-r</a></div></div>
+<a href="#" class="asg" id="assignee-42" aria-label="Assigned to tomasz-w">T</a>
+<a href="issues/893#comments" class="cm" id="comments-42">9 comments</a>
+</li>
+<li class="issue" id="issue-43">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/885" id="title-43">Report generation is slow when there are more than 10,000 transactions</a>
+<a href="labels/enhancement" class="lab" id="label-43-enhancement" style="background:#a2eeef;color:#073">enhancement</a><a href="labels/bug" class="lab" id="label-43-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#885 opened on Mar 4 by <a href="#" id="by-43">gwen-s</a></div></div>
+<a href="#" class="asg" id="assignee-43" aria-label="Assigned to lena-hv">L</a>
+<a href="issues/885#comments" class="cm" id="comments-43">12 comments</a>
+</li>
+<li class="issue" id="issue-44">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/875" id="title-44">Flaky test: reconcile_handles_clock_skew fails about one run in twenty</a>
+<a href="labels/flaky-test" class="lab" id="label-44-flaky-test" style="background:#e99695;color:#333">flaky test</a><a href="labels/bug" class="lab" id="label-44-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#875 opened 2 weeks ago by <a href="#" id="by-44">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-44" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/875#comments" class="cm" id="comments-44">19 comments</a>
+</li>
+<li class="issue" id="issue-45">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/870" id="title-45">Add a changelog entry for each release</a>
+<a href="labels/docs" class="lab" id="label-45-docs" style="background:#0075ca;color:#fff">docs</a><a href="labels/performance" class="lab" id="label-45-performance" style="background:#fbca04;color:#333">performance</a>
+<div class="sub">#870 opened last week by <a href="#" id="by-45">lena-hv</a></div></div>
+<a href="#" class="asg" id="assignee-45" aria-label="Assigned to gwen-s">G</a>
+<a href="issues/870#comments" class="cm" id="comments-45">21 comments</a>
+</li>
+<li class="issue" id="issue-46">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/864" id="title-46">Archive command should keep file permissions</a>
+<a href="labels/performance" class="lab" id="label-46-performance" style="background:#fbca04;color:#333">performance</a><a href="labels/docs" class="lab" id="label-46-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#864 opened last week by <a href="#" id="by-46">priyanka-r</a></div></div>
+<a href="#" class="asg" id="assignee-46" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/864#comments" class="cm" id="comments-46">10 comments</a>
+</li>
+<li class="issue" id="issue-47">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/856" id="title-47">Improve error text when the network is unreachable</a>
+<a href="labels/docs" class="lab" id="label-47-docs" style="background:#0075ca;color:#fff">docs</a>
+<div class="sub">#856 opened 1 hour ago by <a href="#" id="by-47">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-47" aria-label="Assigned to omar-b">O</a>
+<a href="issues/856#comments" class="cm" id="comments-47">19 comments</a>
+</li>
+<li class="issue" id="issue-48">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/849" id="title-48">Allow exporting a single account</a>
+<a href="labels/good-first-issue" class="lab" id="label-48-good-first-issue" style="background:#7057ff;color:#fff">good first issue</a><a href="labels/bug" class="lab" id="label-48-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#849 opened 2 weeks ago by <a href="#" id="by-48">omar-b</a></div></div>
+<a href="#" class="asg" id="assignee-48" aria-label="Assigned to dana-ke">D</a>
+<a href="issues/849#comments" class="cm" id="comments-48">15 comments</a>
+</li>
+<li class="issue" id="issue-49">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/841" id="title-49">Offer a dark theme for the HTML report</a>
+<a href="labels/bug" class="lab" id="label-49-bug" style="background:#d73a4a;color:#fff">bug</a>
+<div class="sub">#841 opened 2 weeks ago by <a href="#" id="by-49">rhea-p</a></div></div>
+<a href="#" class="asg" id="assignee-49" aria-label="Assigned to rhea-p">R</a>
+<a href="issues/841#comments" class="cm" id="comments-49">4 comments</a>
+</li>
+<li class="issue" id="issue-50">
+<span class="st"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Open issue"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a7f37" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="#1a7f37"/></svg></span>
+<div class="main"><a class="ttl" href="issues/837" id="title-50">Clarify the license header requirement in the contributing guide</a>
+<a href="labels/performance" class="lab" id="label-50-performance" style="background:#fbca04;color:#333">performance</a>
+<div class="sub">#837 opened 1 hour ago by <a href="#" id="by-50">omar-b</a></div></div>
+<a href="#" class="asg" id="assignee-50" aria-label="Assigned to priyanka-r">P</a>
+<a href="issues/837#comments" class="cm" id="comments-50">5 comments</a>
+</li>
+</ul></div>
+<nav class="pager" aria-label="Pagination"><button type="button" id="page-prev" disabled>Previous</button><a href="#" id="page-1" aria-current="page">1</a><a href="#" id="page-2">2</a><a href="#" id="page-3">3</a><a href="#" id="page-next">Next</a></nav>
+</div>
+
+</body>
+</html>

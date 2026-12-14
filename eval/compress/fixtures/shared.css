@@ -1,0 +1,15 @@
+/* Shared base for the compression benchmark fixtures. Offline: system fonts only. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1f2328; background: #fff; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+a { color: #0b57d0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #d0d7de; background: #f6f8fa; border-radius: 6px; width: 28px; height: 28px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid #d0d7de; background: #f6f8fa; border-radius: 6px; font-weight: 600; }
+.btn.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.btn.danger { background: #fff; border-color: #cf222e; color: #cf222e; }
+.only-mobile { display: none; }

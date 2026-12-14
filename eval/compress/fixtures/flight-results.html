@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flights from Lisbon to Berlin | Skylark Fares</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #eaf1f7; }
+.bar { position: sticky; top: 0; z-index: 30; height: 64px; background: #0e2a47; color: #fff; display: flex; align-items: center; gap: 20px; padding: 0 28px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.bar a { color: #cfe3f7; }
+.bar .brand { font-weight: 800; font-size: 18px; display: flex; gap: 8px; align-items: center; color: #fff; }
+.mobile-nav { display: none; }
+.search { background: #fff; margin: 16px 28px 0; border-radius: 10px; padding: 14px 18px; display: flex; gap: 12px; align-items: end; border: 1px solid #cfdbe7; }
+.search .fld { display: flex; flex-direction: column; flex: 1; }
+.search label { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+.search input, .search select { padding: 8px 10px; border: 1px solid #aebccb; border-radius: 6px; }
+.layout { display: grid; grid-template-columns: 250px 1fr; gap: 18px; padding: 16px 28px 80px; }
+.filters { background: #fff; border: 1px solid #cfdbe7; border-radius: 10px; padding: 10px 14px; align-self: start; }
+.filters fieldset { border: 0; border-top: 1px solid #e4ebf2; margin: 0; padding: 8px 0; }
+.filters fieldset:first-child { border-top: 0; }
+.chk { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid #aebccb; background: #fff; border-radius: 14px; padding: 3px 10px; }
+.chip[aria-pressed=true] { background: #0e2a47; color: #fff; }
+.cal { background: #fff; border: 1px solid #cfdbe7; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dow { text-align: center; font-size: 11px; color: #5d6e80; }
+.day { border: 1px solid #d5e0ea; background: #f8fbfe; border-radius: 6px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; }
+.dp { font-size: 10px; color: #2a7a3d; }
+.fcard { background: #fff; border: 1px solid #cfdbe7; border-radius: 10px; padding: 14px 18px; margin-bottom: 12px; display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 1.2fr; gap: 12px; align-items: center; min-height: 112px; }
+.tm { font-size: 20px; font-weight: 800; } .sep { margin: 0 8px; color: #5d6e80; }
+.mid { display: flex; flex-direction: column; gap: 2px; }
+.muted { color: #5d6e80; font-size: 12px; }
+.buy { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.price { font-size: 22px; font-weight: 800; }
+.fare { margin-bottom: 14px; }
+.results-h { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#results" id="skip-link">Skip to flight results</a>
+<header class="bar" id="sticky-bar">
+<a class="brand" href="#" id="home-link"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="#47b5ff"/><path d="M7 15l3-6 3 4 2-3 2 5" stroke="#fff" stroke-width="1.8" fill="none"/></svg> Skylark Fares</a>
+<nav aria-label="Main" id="desktop-nav"><a href="#" id="nav-flights">Flights</a> &nbsp; <a href="#" id="nav-hotels">Stays</a> &nbsp; <a href="#" id="nav-trips">My trips</a></nav>
+<nav class="mobile-nav" aria-label="Main (mobile)" id="mobile-nav"><button type="button" id="mobile-menu" aria-label="Open menu">Menu</button><a href="#" id="m-nav-flights">Flights</a><a href="#" id="m-nav-hotels">Stays</a><a href="#" id="m-nav-trips">My trips</a></nav>
+<span style="flex:1"></span><span id="bar-summary">LIS to BER, 1 traveler</span><a href="#" id="nav-signin">Sign in</a></header>
+<form class="search" id="search-form" role="search" aria-label="Search flights" onsubmit="return false">
+<div class="fld"><label for="from-input">From</label><input id="from-input" name="from" type="text" value="Lisbon (LIS)"></div>
+<div class="fld"><label for="to-input">To</label><input id="to-input" name="to" type="text" value="Berlin (BER)"></div>
+<div class="fld"><label for="depart-date">Depart</label><input id="depart-date" name="depart" type="date" value="2027-03-12"></div>
+<div class="fld"><label for="return-date">Return</label><input id="return-date" name="return" type="date" value="2027-03-19"></div>
+<div class="fld"><label for="passengers">Passengers</label><select id="passengers" name="passengers"><option>1 adult</option><option>2 adults</option><option>3 adults</option><option>4 adults</option><option>2 adults, 1 child</option></select></div>
+<button type="submit" class="btn primary" id="search-btn">Search</button>
+</form>
+<div class="layout">
+<aside class="filters" aria-label="Filters" id="filters">
+<fieldset><legend><strong>Stops</strong></legend><label class="chk"><input type="checkbox" id="stops-nonstop" name="stops"> Nonstop</label><label class="chk"><input type="checkbox" id="stops-one" name="stops"> 1 stop</label><label class="chk"><input type="checkbox" id="stops-two" name="stops"> 2 or more stops</label></fieldset>
+<fieldset><legend><strong>Airlines</strong></legend><label class="chk"><input type="checkbox" id="air-1" name="airline"> Northwind Air</label><label class="chk"><input type="checkbox" id="air-2" name="airline"> Cirrus Jet</label><label class="chk"><input type="checkbox" id="air-3" name="airline"> Aerolume</label><label class="chk"><input type="checkbox" id="air-4" name="airline"> Pelican Airways</label><label class="chk"><input type="checkbox" id="air-5" name="airline"> Orchid Pacific</label><label class="chk"><input type="checkbox" id="air-6" name="airline"> Saltmarsh Air</label><label class="chk"><input type="checkbox" id="air-7" name="airline"> Dunmore Air</label><label class="chk"><input type="checkbox" id="air-8" name="airline"> Kite Regional</label></fieldset>
+<fieldset><legend><strong>Departure time</strong></legend><div class="chips"><button type="button" class="chip" id="time-1" aria-pressed="false">Early morning</button><button type="button" class="chip" id="time-2" aria-pressed="false">Morning</button><button type="button" class="chip" id="time-3" aria-pressed="false">Afternoon</button><button type="button" class="chip" id="time-4" aria-pressed="false">Evening</button></div></fieldset>
+<fieldset><legend><strong>Price</strong></legend><label for="price-cap" class="sr-only">Maximum price</label><input type="range" id="price-cap" min="100" max="600" value="600" style="width:100%"><span class="muted">Up to $600</span></fieldset>
+</aside>
+<main id="results">
+<section class="cal" aria-label="Flexible dates"><div class="cal-h"><button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><strong>March 2027</strong><button type="button" class="icon-btn" id="cal-next" aria-label="Next month"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></div>
+<div class="calgrid" role="group" aria-label="Departure dates"><div class="dow" aria-hidden="true">Sun</div><div class="dow" aria-hidden="true">Mon</div><div class="dow" aria-hidden="true">Tue</div><div class="dow" aria-hidden="true">Wed</div><div class="dow" aria-hidden="true">Thu</div><div class="dow" aria-hidden="true">Fri</div><div class="dow" aria-hidden="true">Sat</div><button type="button" class="day" id="day-1" disabled aria-label="February 28, 2027, unavailable"><span class="dn">28</span><span class="dp"></span></button><button type="button" class="day" id="day-2" disabled aria-label="March 1, 2027, unavailable"><span class="dn">1</span><span class="dp"></span></button><button type="button" class="day" id="day-3" disabled aria-label="March 2, 2027, unavailable"><span class="dn">2</span><span class="dp"></span></button><button type="button" class="day" id="day-4" aria-label="March 3, 2027, from $271"><span class="dn">3</span><span class="dp">$271</span></button><button type="button" class="day" id="day-5" aria-label="March 4, 2027, from $178"><span class="dn">4</span><span class="dp">$178</span></button><button type="button" class="day" id="day-6" aria-label="March 5, 2027, from $215"><span class="dn">5</span><span class="dp">$215</span></button><button type="button" class="day" id="day-7" aria-label="March 6, 2027, from $252"><span class="dn">6</span><span class="dp">$252</span></button><button type="button" class="day" id="day-8" aria-label="March 7, 2027, from $289"><span class="dn">7</span><span class="dp">$289</span></button><button type="button" class="day" id="day-9" aria-label="March 8, 2027, from $196"><span class="dn">8</span><span class="dp">$196</span></button><button type="button" class="day" id="day-10" aria-label="March 9, 2027, from $233"><span class="dn">9</span><span class="dp">$233</span></button><button type="button" class="day" id="day-11" aria-label="March 10, 2027, from $270"><span class="dn">10</span><span class="dp">$270</span></button><button type="button" class="day" id="day-12" aria-label="March 11, 2027, from $177"><span class="dn">11</span><span class="dp">$177</span></button><button type="button" class="day" id="day-13" aria-label="March 12, 2027, from $214"><span class="dn">12</span><span class="dp">$214</span></button><button type="button" class="day" id="day-14" aria-label="March 13, 2027, from $251"><span class="dn">13</span><span class="dp">$251</span></button><button type="button" class="day" id="day-15" aria-label="March 14, 2027, from $288"><span class="dn">14</span><span class="dp">$288</span></button><button type="button" class="day" id="day-16" aria-label="March 15, 2027, from $195"><span class="dn">15</span><span class="dp">$195</span></button><button type="button" class="day" id="day-17" aria-label="March 16, 2027, from $232"><span class="dn">16</span><span class="dp">$232</span></button><button type="button" class="day" id="day-18" aria-label="March 17, 2027, from $269"><span class="dn">17</span><span class="dp">$269</span></button><button type="button" class="day" id="day-19" aria-label="March 18, 2027, from $176"><span class="dn">18</span><span class="dp">$176</span></button><button type="button" class="day" id="day-20" aria-label="March 19, 2027, from $213"><span class="dn">19</span><span class="dp">$213</span></button><button type="button" class="day" id="day-21" aria-label="March 20, 2027, from $250"><span class="dn">20</span><span class="dp">$250</span></button><button type="button" class="day" id="day-22" aria-label="March 21, 2027, from $287"><span class="dn">21</span><span class="dp">$287</span></button><button type="button" class="day" id="day-23" aria-label="March 22, 2027, from $194"><span class="dn">22</span><span class="dp">$194</span></button><button type="button" class="day" id="day-24" aria-label="March 23, 2027, from $231"><span class="dn">23</span><span class="dp">$231</span></button><button type="button" class="day" id="day-25" aria-label="March 24, 2027, from $268"><span class="dn">24</span><span class="dp">$268</span></button><button type="button" class="day" id="day-26" aria-label="March 25, 2027, from $175"><span class="dn">25</span><span class="dp">$175</span></button><button type="button" class="day" id="day-27" aria-label="March 26, 2027, from $212"><span class="dn">26</span><span class="dp">$212</span></button><button type="button" class="day" id="day-28" aria-label="March 27, 2027, from $249"><span class="dn">27</span><span class="dp">$249</span></button><button type="button" class="day" id="day-29" aria-label="March 28, 2027, from $286"><span class="dn">28</span><span class="dp">$286</span></button><button type="button" class="day" id="day-30" aria-label="March 29, 2027, from $193"><span class="dn">29</span><span class="dp">$193</span></button><button type="button" class="day" id="day-31" aria-label="March 30, 2027, from $230"><span class="dn">30</span><span class="dp">$230</span></button><button type="button" class="day" id="day-32" aria-label="March 31, 2027, from $267"><span class="dn">31</span><span class="dp">$267</span></button><button type="button" class="day" id="day-33" aria-label="April 1, 2027, from $174"><span class="dn">1</span><span class="dp">$174</span></button><button type="button" class="day" id="day-34" aria-label="April 2, 2027, from $211"><span class="dn">2</span><span class="dp">$211</span></button><button type="button" class="day" id="day-35" aria-label="April 3, 2027, from $248"><span class="dn">3</span><span class="dp">$248</span></button></div></section>
+<section class="fare" aria-label="Fare type"><fare-type-picker id="fare-picker"></fare-type-picker></section>
+<div class="results-h"><h1 style="margin:0;font-size:19px">25 flights from Lisbon to Berlin</h1><label>Sort <select id="sort-flights" aria-label="Sort flights"><option>Best</option><option>Cheapest</option><option>Fastest</option><option>Earliest departure</option></select></label></div>
+<article class="fcard" id="flight-1" aria-labelledby="fl-air-1">
+<div class="times"><span class="tm" id="dep-1">05:25</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-1">12:13</span><span class="sr-only">Departs 05:25, arrives 12:13</span></div>
+<div class="mid"><strong id="fl-air-1">Northwind Air</strong><span class="muted">LF 107</span></div>
+<div class="mid"><span id="dur-1">6h 48m</span><span class="muted" id="stops-1">2 stops (Zurich and Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-1">$200</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-1" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-1">Details</a></div>
+<button type="button" class="btn primary" id="select-1">Select</button></div>
+</article>
+<article class="fcard" id="flight-2" aria-labelledby="fl-air-2">
+<div class="times"><span class="tm" id="dep-2">05:40</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-2">10:35</span><span class="sr-only">Departs 05:40, arrives 10:35</span></div>
+<div class="mid"><strong id="fl-air-2">Aerolume</strong><span class="muted">LF 114</span></div>
+<div class="mid"><span id="dur-2">4h 55m</span><span class="muted" id="stops-2">1 stop (Warsaw)</span></div>
+<div class="buy"><span class="price" id="price-2">$348</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-2" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-2">Details</a></div>
+<button type="button" class="btn primary" id="select-2">Select</button></div>
+</article>
+<article class="fcard" id="flight-3" aria-labelledby="fl-air-3">
+<div class="times"><span class="tm" id="dep-3">06:05</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-3">11:07</span><span class="sr-only">Departs 06:05, arrives 11:07</span></div>
+<div class="mid"><strong id="fl-air-3">Pelican Airways</strong><span class="muted">LF 121</span></div>
+<div class="mid"><span id="dur-3">5h 02m</span><span class="muted" id="stops-3">1 stop (Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-3">$256</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-3" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-3">Details</a></div>
+<button type="button" class="btn primary" id="select-3">Select</button></div>
+</article>
+<article class="fcard" id="flight-4" aria-labelledby="fl-air-4">
+<div class="times"><span class="tm" id="dep-4">07:39</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-4">12:22</span><span class="sr-only">Departs 07:39, arrives 12:22</span></div>
+<div class="mid"><strong id="fl-air-4">Cirrus Jet</strong><span class="muted">LF 128</span></div>
+<div class="mid"><span id="dur-4">4h 43m</span><span class="muted" id="stops-4">1 stop (Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-4">$341</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-4" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-4">Details</a></div>
+<button type="button" class="btn primary" id="select-4">Select</button></div>
+</article>
+<article class="fcard" id="flight-5" aria-labelledby="fl-air-5">
+<div class="times"><span class="tm" id="dep-5">08:28</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-5">13:09</span><span class="sr-only">Departs 08:28, arrives 13:09</span></div>
+<div class="mid"><strong id="fl-air-5">Northwind Air</strong><span class="muted">LF 135</span></div>
+<div class="mid"><span id="dur-5">4h 41m</span><span class="muted" id="stops-5">1 stop (Vienna)</span></div>
+<div class="buy"><span class="price" id="price-5">$147</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-5" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-5">Details</a></div>
+<button type="button" class="btn primary" id="select-5">Select</button></div>
+</article>
+<article class="fcard" id="flight-6" aria-labelledby="fl-air-6">
+<div class="times"><span class="tm" id="dep-6">08:56</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-6">14:13</span><span class="sr-only">Departs 08:56, arrives 14:13</span></div>
+<div class="mid"><strong id="fl-air-6">Pelican Airways</strong><span class="muted">LF 142</span></div>
+<div class="mid"><span id="dur-6">5h 17m</span><span class="muted" id="stops-6">1 stop (Vienna)</span></div>
+<div class="buy"><span class="price" id="price-6">$155</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-6" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-6">Details</a></div>
+<button type="button" class="btn primary" id="select-6">Select</button></div>
+</article>
+<article class="fcard" id="flight-7" aria-labelledby="fl-air-7">
+<div class="times"><span class="tm" id="dep-7">09:37</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-7">15:59</span><span class="sr-only">Departs 09:37, arrives 15:59</span></div>
+<div class="mid"><strong id="fl-air-7">Aerolume</strong><span class="muted">LF 149</span></div>
+<div class="mid"><span id="dur-7">6h 22m</span><span class="muted" id="stops-7">2 stops (Madrid and Vienna)</span></div>
+<div class="buy"><span class="price" id="price-7">$173</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-7" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-7">Details</a></div>
+<button type="button" class="btn primary" id="select-7">Select</button></div>
+</article>
+<article class="fcard" id="flight-8" aria-labelledby="fl-air-8">
+<div class="times"><span class="tm" id="dep-8">10:18</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-8">13:27</span><span class="sr-only">Departs 10:18, arrives 13:27</span></div>
+<div class="mid"><strong id="fl-air-8">Orchid Pacific</strong><span class="muted">LF 156</span></div>
+<div class="mid"><span id="dur-8">3h 09m</span><span class="muted" id="stops-8">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-8">$327</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-8" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-8">Details</a></div>
+<button type="button" class="btn primary" id="select-8">Select</button></div>
+</article>
+<article class="fcard" id="flight-9" aria-labelledby="fl-air-9">
+<div class="times"><span class="tm" id="dep-9">11:08</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-9">15:57</span><span class="sr-only">Departs 11:08, arrives 15:57</span></div>
+<div class="mid"><strong id="fl-air-9">Northwind Air</strong><span class="muted">LF 163</span></div>
+<div class="mid"><span id="dur-9">4h 49m</span><span class="muted" id="stops-9">1 stop (Warsaw)</span></div>
+<div class="buy"><span class="price" id="price-9">$308</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-9" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-9">Details</a></div>
+<button type="button" class="btn primary" id="select-9">Select</button></div>
+</article>
+<article class="fcard" id="flight-10" aria-labelledby="fl-air-10">
+<div class="times"><span class="tm" id="dep-10">11:42</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-10">16:46</span><span class="sr-only">Departs 11:42, arrives 16:46</span></div>
+<div class="mid"><strong id="fl-air-10">Aerolume</strong><span class="muted">LF 170</span></div>
+<div class="mid"><span id="dur-10">5h 04m</span><span class="muted" id="stops-10">1 stop (Warsaw)</span></div>
+<div class="buy"><span class="price" id="price-10">$184</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-10" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-10">Details</a></div>
+<button type="button" class="btn primary" id="select-10">Select</button></div>
+</article>
+<article class="fcard" id="flight-11" aria-labelledby="fl-air-11">
+<div class="times"><span class="tm" id="dep-11">12:21</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-11">15:33</span><span class="sr-only">Departs 12:21, arrives 15:33</span></div>
+<div class="mid"><strong id="fl-air-11">Cirrus Jet</strong><span class="muted">LF 177</span></div>
+<div class="mid"><span id="dur-11">3h 12m</span><span class="muted" id="stops-11">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-11">$225</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-11" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-11">Details</a></div>
+<button type="button" class="btn primary" id="select-11">Select</button></div>
+</article>
+<article class="fcard" id="flight-12" aria-labelledby="fl-air-12">
+<div class="times"><span class="tm" id="dep-12">12:48</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-12">18:03</span><span class="sr-only">Departs 12:48, arrives 18:03</span></div>
+<div class="mid"><strong id="fl-air-12">Orchid Pacific</strong><span class="muted">LF 184</span></div>
+<div class="mid"><span id="dur-12">5h 15m</span><span class="muted" id="stops-12">1 stop (Madrid)</span></div>
+<div class="buy"><span class="price" id="price-12">$252</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-12" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-12">Details</a></div>
+<button type="button" class="btn primary" id="select-12">Select</button></div>
+</article>
+<article class="fcard" id="flight-13" aria-labelledby="fl-air-13">
+<div class="times"><span class="tm" id="dep-13">13:40</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-13">18:37</span><span class="sr-only">Departs 13:40, arrives 18:37</span></div>
+<div class="mid"><strong id="fl-air-13">Orchid Pacific</strong><span class="muted">LF 191</span></div>
+<div class="mid"><span id="dur-13">4h 57m</span><span class="muted" id="stops-13">1 stop (Vienna)</span></div>
+<div class="buy"><span class="price" id="price-13">$294</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-13" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-13">Details</a></div>
+<button type="button" class="btn primary" id="select-13">Select</button></div>
+</article>
+<article class="fcard" id="flight-14" aria-labelledby="fl-air-14">
+<div class="times"><span class="tm" id="dep-14">14:10</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-14">18:55</span><span class="sr-only">Departs 14:10, arrives 18:55</span></div>
+<div class="mid"><strong id="fl-air-14">Saltmarsh Air</strong><span class="muted">LF 198</span></div>
+<div class="mid"><span id="dur-14">4h 45m</span><span class="muted" id="stops-14">1 stop (Zurich)</span></div>
+<div class="buy"><span class="price" id="price-14">$230</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-14" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-14">Details</a></div>
+<button type="button" class="btn primary" id="select-14">Select</button></div>
+</article>
+<article class="fcard" id="flight-15" aria-labelledby="fl-air-15">
+<div class="times"><span class="tm" id="dep-15">15:03</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-15">20:03</span><span class="sr-only">Departs 15:03, arrives 20:03</span></div>
+<div class="mid"><strong id="fl-air-15">Orchid Pacific</strong><span class="muted">LF 205</span></div>
+<div class="mid"><span id="dur-15">5h 00m</span><span class="muted" id="stops-15">1 stop (Madrid)</span></div>
+<div class="buy"><span class="price" id="price-15">$385</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-15" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-15">Details</a></div>
+<button type="button" class="btn primary" id="select-15">Select</button></div>
+</article>
+<article class="fcard" id="flight-16" aria-labelledby="fl-air-16">
+<div class="times"><span class="tm" id="dep-16">15:26</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-16">20:14</span><span class="sr-only">Departs 15:26, arrives 20:14</span></div>
+<div class="mid"><strong id="fl-air-16">Pelican Airways</strong><span class="muted">LF 212</span></div>
+<div class="mid"><span id="dur-16">4h 48m</span><span class="muted" id="stops-16">1 stop (Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-16">$190</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-16" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-16">Details</a></div>
+<button type="button" class="btn primary" id="select-16">Select</button></div>
+</article>
+<article class="fcard" id="flight-17" aria-labelledby="fl-air-17">
+<div class="times"><span class="tm" id="dep-17">16:18</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-17">21:04</span><span class="sr-only">Departs 16:18, arrives 21:04</span></div>
+<div class="mid"><strong id="fl-air-17">Northwind Air</strong><span class="muted">LF 219</span></div>
+<div class="mid"><span id="dur-17">4h 46m</span><span class="muted" id="stops-17">1 stop (Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-17">$276</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-17" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-17">Details</a></div>
+<button type="button" class="btn primary" id="select-17">Select</button></div>
+</article>
+<article class="fcard" id="flight-18" aria-labelledby="fl-air-18">
+<div class="times"><span class="tm" id="dep-18">16:51</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-18">20:14</span><span class="sr-only">Departs 16:51, arrives 20:14</span></div>
+<div class="mid"><strong id="fl-air-18">Cirrus Jet</strong><span class="muted">LF 226</span></div>
+<div class="mid"><span id="dur-18">3h 23m</span><span class="muted" id="stops-18">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-18">$371</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-18" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-18">Details</a></div>
+<button type="button" class="btn primary" id="select-18">Select</button></div>
+</article>
+<article class="fcard" id="flight-19" aria-labelledby="fl-air-19">
+<div class="times"><span class="tm" id="dep-19">17:31</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-19">20:41</span><span class="sr-only">Departs 17:31, arrives 20:41</span></div>
+<div class="mid"><strong id="fl-air-19">Cirrus Jet</strong><span class="muted">LF 233</span></div>
+<div class="mid"><span id="dur-19">3h 10m</span><span class="muted" id="stops-19">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-19">$187</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-19" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-19">Details</a></div>
+<button type="button" class="btn primary" id="select-19">Select</button></div>
+</article>
+<article class="fcard" id="flight-20" aria-labelledby="fl-air-20">
+<div class="times"><span class="tm" id="dep-20">17:52</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-20">21:36</span><span class="sr-only">Departs 17:52, arrives 21:36</span></div>
+<div class="mid"><strong id="fl-air-20">Orchid Pacific</strong><span class="muted">LF 240</span></div>
+<div class="mid"><span id="dur-20">3h 44m</span><span class="muted" id="stops-20">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-20">$376</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-20" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-20">Details</a></div>
+<button type="button" class="btn primary" id="select-20">Select</button></div>
+</article>
+<article class="fcard" id="flight-21" aria-labelledby="fl-air-21">
+<div class="times"><span class="tm" id="dep-21">18:20</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-21">23:07</span><span class="sr-only">Departs 18:20, arrives 23:07</span></div>
+<div class="mid"><strong id="fl-air-21">Aerolume</strong><span class="muted">LF 247</span></div>
+<div class="mid"><span id="dur-21">4h 47m</span><span class="muted" id="stops-21">1 stop (Zurich)</span></div>
+<div class="buy"><span class="price" id="price-21">$165</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-21" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-21">Details</a></div>
+<button type="button" class="btn primary" id="select-21">Select</button></div>
+</article>
+<article class="fcard" id="flight-22" aria-labelledby="fl-air-22">
+<div class="times"><span class="tm" id="dep-22">18:41</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-22">21:47</span><span class="sr-only">Departs 18:41, arrives 21:47</span></div>
+<div class="mid"><strong id="fl-air-22">Orchid Pacific</strong><span class="muted">LF 254</span></div>
+<div class="mid"><span id="dur-22">3h 06m</span><span class="muted" id="stops-22">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-22">$281</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-22" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-22">Details</a></div>
+<button type="button" class="btn primary" id="select-22">Select</button></div>
+</article>
+<article class="fcard" id="flight-23" aria-labelledby="fl-air-23">
+<div class="times"><span class="tm" id="dep-23">19:35</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-23">23:17</span><span class="sr-only">Departs 19:35, arrives 23:17</span></div>
+<div class="mid"><strong id="fl-air-23">Orchid Pacific</strong><span class="muted">LF 261</span></div>
+<div class="mid"><span id="dur-23">3h 42m</span><span class="muted" id="stops-23">Nonstop</span></div>
+<div class="buy"><span class="price" id="price-23">$299</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-23" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-23">Details</a></div>
+<button type="button" class="btn primary" id="select-23">Select</button></div>
+</article>
+<article class="fcard" id="flight-24" aria-labelledby="fl-air-24">
+<div class="times"><span class="tm" id="dep-24">19:57</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-24">00:58</span><span class="sr-only">Departs 19:57, arrives 00:58</span></div>
+<div class="mid"><strong id="fl-air-24">Northwind Air</strong><span class="muted">LF 268</span></div>
+<div class="mid"><span id="dur-24">5h 01m</span><span class="muted" id="stops-24">1 stop (Vienna)</span></div>
+<div class="buy"><span class="price" id="price-24">$232</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-24" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-24">Details</a></div>
+<button type="button" class="btn primary" id="select-24">Select</button></div>
+</article>
+<article class="fcard" id="flight-25" aria-labelledby="fl-air-25">
+<div class="times"><span class="tm" id="dep-25">20:31</span><span class="sep" aria-hidden="true">to</span><span class="tm" id="arr-25">03:10</span><span class="sr-only">Departs 20:31, arrives 03:10</span></div>
+<div class="mid"><strong id="fl-air-25">Northwind Air</strong><span class="muted">LF 275</span></div>
+<div class="mid"><span id="dur-25">6h 39m</span><span class="muted" id="stops-25">2 stops (Zurich and Amsterdam)</span></div>
+<div class="buy"><span class="price" id="price-25">$142</span><span class="muted">per traveler</span>
+<div><button type="button" class="icon-btn" id="save-25" aria-label="Save flight"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <a href="#" id="details-25">Details</a></div>
+<button type="button" class="btn primary" id="select-25">Select</button></div>
+</article>
+</main></div>
+<script>
+
+class FareTypePicker extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: 'open' }); }
+  connectedCallback() {
+    this.shadowRoot.innerHTML = '<style>.w{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #cfdbe7;border-radius:10px;padding:10px 14px}.w button{border:1px solid #aebccb;background:#f8fbfe;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}.w button[aria-pressed=true]{background:#0e2a47;color:#fff}</style><div class="w" role="group" aria-label="Fare type"><strong>Fare type</strong><button type="button" id="fare-basic" aria-pressed="true">Basic</button><button type="button" id="fare-standard" aria-pressed="false">Standard</button><button type="button" id="fare-flex" aria-pressed="false">Flexible</button><span style="color:#5d6e80;font-size:12px">Flexible fares allow free changes.</span></div>';
+    var btns = this.shadowRoot.querySelectorAll('button');
+    btns.forEach(function (b) { b.addEventListener('click', function () { btns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); });
+  }
+}
+customElements.define('fare-type-picker', FareTypePicker);
+document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }); });
+</script>
+</body>
+</html>

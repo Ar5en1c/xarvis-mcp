@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiking and camping gear | Northpine Outfitters</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #f5f6f4; }
+.hdr { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dfe3de; display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 64px; }
+.hdr .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #1d3b2a; }
+.hdr form { flex: 1; display: flex; max-width: 520px; }
+.hdr input[type=search] { flex: 1; padding: 8px 12px; border: 1px solid #b9c2b8; border-radius: 6px 0 0 6px; }
+.hdr form button { border: 1px solid #1d3b2a; background: #1d3b2a; color: #fff; padding: 0 14px; border-radius: 0 6px 6px 0; }
+.mnav { display: none; }
+.cats { background: #1d3b2a; padding: 0 24px; display: flex; gap: 22px; height: 38px; align-items: center; }
+.cats a { color: #e1f0e5; font-weight: 600; }
+.wrap { display: grid; grid-template-columns: 250px 1fr; gap: 24px; padding: 16px 24px 160px; }
+.side { background: #fff; border: 1px solid #dfe3de; border-radius: 8px; padding: 10px 14px; align-self: start; }
+.facet { border: 0; border-top: 1px solid #eceee9; padding: 8px 0; margin: 0; }
+.facet:first-of-type { border-top: 0; }
+.facet legend { font-weight: 700; padding: 0; }
+.chk { display: flex; gap: 8px; align-items: center; margin: 3px 0; font-size: 13px; }
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bar select { padding: 6px 8px; border-radius: 6px; border: 1px solid #b9c2b8; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.card { background: #fff; border: 1px solid #dfe3de; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.card h3 { margin: 4px 0 0; font-size: 13.5px; line-height: 1.25; min-height: 34px; }
+.card h3 a { color: #17261d; }
+.img { height: 120px; border-radius: 6px; cursor: pointer; position: relative; }
+.tag { position: absolute; left: 6px; top: 6px; background: rgba(255,255,255,.85); border-radius: 4px; font-size: 11px; padding: 1px 6px; }
+.price { font-weight: 800; font-size: 16px; }
+.rate { color: #c57a00; font-size: 12px; }
+.muted { color: #6b756c; }
+.sw { display: flex; gap: 6px; }
+.swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #9aa59b; padding: 0; }
+.actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.pager { display: flex; gap: 6px; justify-content: center; margin: 26px 0 10px; }
+.pager a, .pager button { border: 1px solid #b9c2b8; background: #fff; border-radius: 6px; padding: 6px 12px; color: #1d3b2a; }
+.pager [aria-current=page] { background: #1d3b2a; color: #fff; }
+.cookie { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: #111c15; color: #fff; padding: 20px 32px 30px; display: flex; align-items: center; gap: 24px; box-shadow: 0 -4px 20px rgba(0,0,0,.35); min-height: 128px; }
+.cookie p { margin: 0; flex: 1; max-width: 700px; }
+.cookie .btn { background: #fff; color: #111c15; border-color: #fff; }
+.cookie .btn.ghost { background: transparent; color: #fff; border-color: #8ea295; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#results" id="skip-results">Skip to results</a>
+<header class="hdr">
+<a class="brand" href="#" id="home-link"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="#2f7d4f"/><path d="M7 15l3-6 3 4 2-3 2 5" stroke="#fff" stroke-width="1.8" fill="none"/></svg> Northpine Outfitters</a>
+<form role="search" onsubmit="return false"><label for="search-input" class="sr-only">Search the store</label><input type="search" id="search-input" name="q" placeholder="Search boots, jackets, packs"><button type="submit" id="search-btn">Search</button></form>
+<button type="button" class="btn" id="account-btn" aria-haspopup="menu">Account</button>
+<button type="button" class="btn" id="cart-btn" aria-label="Cart, 0 items"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg> <span aria-hidden="true">0</span></button>
+<nav class="mnav" aria-label="Mobile departments" id="mobile-nav"><button type="button" id="mobile-menu-btn" aria-label="Open departments">Menu</button><a href="#" id="m-cat-boots">Boots</a><a href="#" id="m-cat-jackets">Jackets</a><a href="#" id="m-cat-packs">Packs</a></nav>
+</header>
+<nav class="cats" aria-label="Departments" id="dept-nav"><a href="#" id="dept-boots">Boots</a><a href="#" id="dept-jackets">Jackets</a><a href="#" id="dept-packs">Packs</a><a href="#" id="dept-camp">Camping</a><a href="#" id="dept-sale">Sale</a><a href="#" id="dept-gift">Gift cards</a></nav>
+<div class="wrap">
+<aside class="side" aria-label="Filters" id="filters">
+<h2 style="margin:0 0 6px;font-size:16px">Filters <button type="button" class="btn" id="clear-filters" style="padding:2px 8px;font-weight:500">Clear</button></h2>
+<fieldset class="facet" id="facet-brand"><legend>Brand</legend><label class="chk"><input type="checkbox" id="f-brand-1" name="brand" value="Northpine"> Northpine</label><label class="chk"><input type="checkbox" id="f-brand-2" name="brand" value="Ridgeway"> Ridgeway</label><label class="chk"><input type="checkbox" id="f-brand-3" name="brand" value="Kestrel Works"> Kestrel Works</label><label class="chk"><input type="checkbox" id="f-brand-4" name="brand" value="Alderfield"> Alderfield</label><label class="chk"><input type="checkbox" id="f-brand-5" name="brand" value="Marlow and Finch"> Marlow and Finch</label><label class="chk"><input type="checkbox" id="f-brand-6" name="brand" value="Stonebrook"> Stonebrook</label><label class="chk"><input type="checkbox" id="f-brand-7" name="brand" value="Tamarack"> Tamarack</label><label class="chk"><input type="checkbox" id="f-brand-8" name="brand" value="Driftline"> Driftline</label><label class="chk"><input type="checkbox" id="f-brand-9" name="brand" value="Heron Peak"> Heron Peak</label><label class="chk"><input type="checkbox" id="f-brand-10" name="brand" value="Oakmoss"> Oakmoss</label></fieldset>
+<fieldset class="facet" id="facet-size"><legend>Size</legend><label class="chk"><input type="checkbox" id="f-size-1" name="size" value="XS"> XS</label><label class="chk"><input type="checkbox" id="f-size-2" name="size" value="S"> S</label><label class="chk"><input type="checkbox" id="f-size-3" name="size" value="M"> M</label><label class="chk"><input type="checkbox" id="f-size-4" name="size" value="L"> L</label><label class="chk"><input type="checkbox" id="f-size-5" name="size" value="XL"> XL</label><label class="chk"><input type="checkbox" id="f-size-6" name="size" value="40"> 40</label><label class="chk"><input type="checkbox" id="f-size-7" name="size" value="42"> 42</label><label class="chk"><input type="checkbox" id="f-size-8" name="size" value="44"> 44</label></fieldset>
+<fieldset class="facet" id="facet-color"><legend>Color</legend><label class="chk"><input type="checkbox" id="f-color-1" name="color" value="Forest green"> Forest green</label><label class="chk"><input type="checkbox" id="f-color-2" name="color" value="Slate blue"> Slate blue</label><label class="chk"><input type="checkbox" id="f-color-3" name="color" value="Sand"> Sand</label><label class="chk"><input type="checkbox" id="f-color-4" name="color" value="Charcoal"> Charcoal</label><label class="chk"><input type="checkbox" id="f-color-5" name="color" value="Rust"> Rust</label><label class="chk"><input type="checkbox" id="f-color-6" name="color" value="Moss"> Moss</label><label class="chk"><input type="checkbox" id="f-color-7" name="color" value="Glacier"> Glacier</label><label class="chk"><input type="checkbox" id="f-color-8" name="color" value="Plum"> Plum</label></fieldset>
+<fieldset class="facet" id="facet-price"><legend>Price</legend><label class="chk"><input type="checkbox" id="f-price-1" name="price" value="Under $25"> Under $25</label><label class="chk"><input type="checkbox" id="f-price-2" name="price" value="$25 to $50"> $25 to $50</label><label class="chk"><input type="checkbox" id="f-price-3" name="price" value="$50 to $100"> $50 to $100</label><label class="chk"><input type="checkbox" id="f-price-4" name="price" value="$100 to $150"> $100 to $150</label><label class="chk"><input type="checkbox" id="f-price-5" name="price" value="$150 and up"> $150 and up</label></fieldset>
+<fieldset class="facet" id="facet-category"><legend>Category</legend><label class="chk"><input type="checkbox" id="f-category-1" name="category" value="Boots"> Boots</label><label class="chk"><input type="checkbox" id="f-category-2" name="category" value="Jackets"> Jackets</label><label class="chk"><input type="checkbox" id="f-category-3" name="category" value="Packs"> Packs</label><label class="chk"><input type="checkbox" id="f-category-4" name="category" value="Socks"> Socks</label><label class="chk"><input type="checkbox" id="f-category-5" name="category" value="Tents"> Tents</label><label class="chk"><input type="checkbox" id="f-category-6" name="category" value="Accessories"> Accessories</label></fieldset>
+<fieldset class="facet" id="facet-more"><legend>More</legend><label class="chk"><input type="checkbox" id="f-more-1" name="more" value="Waterproof"> Waterproof</label><label class="chk"><input type="checkbox" id="f-more-2" name="more" value="Free shipping"> Free shipping</label><label class="chk"><input type="checkbox" id="f-more-3" name="more" value="On sale"> On sale</label></fieldset>
+<div class="facet"><label for="price-max"><strong>Maximum price</strong></label><input type="range" id="price-max" name="price-max" min="0" max="400" step="5" value="400" style="width:100%"><output id="price-max-out" for="price-max">$400</output></div>
+</aside>
+<main id="results">
+<div class="bar"><h1 style="font-size:18px;margin:0">Hiking and camping gear</h1><span class="muted" id="result-count">48 results</span><span style="flex:1"></span>
+<label for="sort-select">Sort by</label><select id="sort-select" name="sort"><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option><option>Top rated</option><option>Newest</option></select>
+<button type="button" class="icon-btn" id="view-grid" aria-label="Grid view" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button type="button" class="icon-btn" id="view-list" aria-label="List view" aria-pressed="false"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></div>
+<div class="grid" id="product-grid">
+<article class="card" id="card-p1" aria-labelledby="name-p1">
+<div class="img" id="img-p1" style="background:linear-gradient(135deg,#8f3b34,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/1" id="name-p1">Talus Waterproof Hiking Boot</a></h3>
+<div class="price" id="price-p1">$129.00</div>
+<div class="rate" id="rate-p1"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.4 out of 5 stars from 188 reviews</span> <span class="muted">(188)</span></div>
+<div class="sw" role="group" aria-label="Colors for Talus Waterproof Hiking Boot"><button type="button" class="swatch" id="sw-p1-1" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p1-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p1-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p1-4" aria-label="Color: Charcoal" style="background:#33363b"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p1">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p1" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p2" aria-labelledby="name-p2">
+<div class="img" id="img-p2" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/2" id="name-p2">Pebble 18L Daypack</a></h3>
+<div class="price" id="price-p2">$54.00</div>
+<div class="rate" id="rate-p2"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 202 reviews</span> <span class="muted">(202)</span></div>
+<div class="sw" role="group" aria-label="Colors for Pebble 18L Daypack"><button type="button" class="swatch" id="sw-p2-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p2-2" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p2-3" aria-label="Color: Charcoal" style="background:#33363b"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p2">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p2" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p3" aria-labelledby="name-p3">
+<div class="img" id="img-p3" style="background:linear-gradient(135deg,#33363b,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/3" id="name-p3">Ridgeline Waterproof Hiking Boot</a></h3>
+<div class="price" id="price-p3">$149.00</div>
+<div class="rate" id="rate-p3"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 312 reviews</span> <span class="muted">(312)</span></div>
+<div class="sw" role="group" aria-label="Colors for Ridgeline Waterproof Hiking Boot"><button type="button" class="swatch" id="sw-p3-1" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p3-2" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p3-3" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p3-4" aria-label="Color: Glacier" style="background:#9fc7d6"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p3">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p3" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p4" aria-labelledby="name-p4">
+<div class="img" id="img-p4" style="background:linear-gradient(135deg,#7a8a43,#e9edf1)" onclick="void 0"><span class="tag">Gloves</span></div>
+<h3><a href="product/4" id="name-p4">Trail Glove Liner</a></h3>
+<div class="price" id="price-p4">$18.00</div>
+<div class="rate" id="rate-p4"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 83 reviews</span> <span class="muted">(83)</span></div>
+<div class="sw" role="group" aria-label="Colors for Trail Glove Liner"><button type="button" class="swatch" id="sw-p4-1" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p4-2" aria-label="Color: Slate blue" style="background:#4a6a8a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p4">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p4" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p5" aria-labelledby="name-p5">
+<div class="img" id="img-p5" style="background:linear-gradient(135deg,#7a8a43,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/5" id="name-p5">Lowtide Windbreaker</a></h3>
+<div class="price" id="price-p5">$66.00</div>
+<div class="rate" id="rate-p5"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.8 out of 5 stars from 52 reviews</span> <span class="muted">(52)</span></div>
+<div class="sw" role="group" aria-label="Colors for Lowtide Windbreaker"><button type="button" class="swatch" id="sw-p5-1" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p5-2" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p5-3" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p5-4" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p5">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p5" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p6" aria-labelledby="name-p6">
+<div class="img" id="img-p6" style="background:linear-gradient(135deg,#111418,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/6" id="name-p6">Halcyon Rain Shell Jacket</a></h3>
+<div class="price" id="price-p6">$138.00</div>
+<div class="rate" id="rate-p6"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 256 reviews</span> <span class="muted">(256)</span></div>
+<div class="sw" role="group" aria-label="Colors for Halcyon Rain Shell Jacket"><button type="button" class="swatch" id="sw-p6-1" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p6-2" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p6">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p6" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p7" aria-labelledby="name-p7">
+<div class="img" id="img-p7" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/7" id="name-p7">Meadow Low Hiking Boot</a></h3>
+<div class="price" id="price-p7">$89.00</div>
+<div class="rate" id="rate-p7"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.1 out of 5 stars from 140 reviews</span> <span class="muted">(140)</span></div>
+<div class="sw" role="group" aria-label="Colors for Meadow Low Hiking Boot"><button type="button" class="swatch" id="sw-p7-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p7-2" aria-label="Color: Ink black" style="background:#111418"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p7">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p7" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p8" aria-labelledby="name-p8">
+<div class="img" id="img-p8" style="background:linear-gradient(135deg,#111418,#e9edf1)" onclick="void 0"><span class="tag">Socks</span></div>
+<h3><a href="product/8" id="name-p8">Liner Sock, 4 pair</a></h3>
+<div class="price" id="price-p8">$19.00</div>
+<div class="rate" id="rate-p8"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 90 reviews</span> <span class="muted">(90)</span></div>
+<div class="sw" role="group" aria-label="Colors for Liner Sock, 4 pair"><button type="button" class="swatch" id="sw-p8-1" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p8-2" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p8-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p8-4" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p8">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p8" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p9" aria-labelledby="name-p9">
+<div class="img" id="img-p9" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Bottles</span></div>
+<h3><a href="product/9" id="name-p9">Collapsible Flask 500 ml</a></h3>
+<div class="price" id="price-p9">$16.00</div>
+<div class="rate" id="rate-p9"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.9 out of 5 stars from 77 reviews</span> <span class="muted">(77)</span></div>
+<div class="sw" role="group" aria-label="Colors for Collapsible Flask 500 ml"><button type="button" class="swatch" id="sw-p9-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p9-2" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p9-3" aria-label="Color: Forest green" style="background:#2f5d3a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p9">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p9" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p10" aria-labelledby="name-p10">
+<div class="img" id="img-p10" style="background:linear-gradient(135deg,#9fc7d6,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/10" id="name-p10">Puddle Waterproof Rubber Boot</a></h3>
+<div class="price" id="price-p10">$59.00</div>
+<div class="rate" id="rate-p10"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.2 out of 5 stars from 330 reviews</span> <span class="muted">(330)</span></div>
+<div class="sw" role="group" aria-label="Colors for Puddle Waterproof Rubber Boot"><button type="button" class="swatch" id="sw-p10-1" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p10-2" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p10-3" aria-label="Color: Forest green" style="background:#2f5d3a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p10">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p10" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p11" aria-labelledby="name-p11">
+<div class="img" id="img-p11" style="background:linear-gradient(135deg,#d8c8a0,#e9edf1)" onclick="void 0"><span class="tag">Hats</span></div>
+<h3><a href="product/11" id="name-p11">Trail Cap</a></h3>
+<div class="price" id="price-p11">$22.00</div>
+<div class="rate" id="rate-p11"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 61 reviews</span> <span class="muted">(61)</span></div>
+<div class="sw" role="group" aria-label="Colors for Trail Cap"><button type="button" class="swatch" id="sw-p11-1" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p11-2" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p11-3" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p11-4" aria-label="Color: Plum" style="background:#6d3a5c"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p11">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p11" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p12" aria-labelledby="name-p12">
+<div class="img" id="img-p12" style="background:linear-gradient(135deg,#a4492a,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/12" id="name-p12">Switchback Waterproof Hiking Boot</a></h3>
+<div class="price" id="price-p12">$169.00</div>
+<div class="rate" id="rate-p12"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.7 out of 5 stars from 421 reviews</span> <span class="muted">(421)</span></div>
+<div class="sw" role="group" aria-label="Colors for Switchback Waterproof Hiking Boot"><button type="button" class="swatch" id="sw-p12-1" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p12-2" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p12-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p12-4" aria-label="Color: Sand" style="background:#d8c8a0"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p12">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p12" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p13" aria-labelledby="name-p13">
+<div class="img" id="img-p13" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/13" id="name-p13">Highmark 65L Trekking Pack</a></h3>
+<div class="price" id="price-p13">$219.00</div>
+<div class="rate" id="rate-p13"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.7 out of 5 stars from 88 reviews</span> <span class="muted">(88)</span></div>
+<div class="sw" role="group" aria-label="Colors for Highmark 65L Trekking Pack"><button type="button" class="swatch" id="sw-p13-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p13-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p13">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p13" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p14" aria-labelledby="name-p14">
+<div class="img" id="img-p14" style="background:linear-gradient(135deg,#d8c8a0,#e9edf1)" onclick="void 0"><span class="tag">Gloves</span></div>
+<h3><a href="product/14" id="name-p14">Alpine Insulated Glove</a></h3>
+<div class="price" id="price-p14">$64.00</div>
+<div class="rate" id="rate-p14"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 99 reviews</span> <span class="muted">(99)</span></div>
+<div class="sw" role="group" aria-label="Colors for Alpine Insulated Glove"><button type="button" class="swatch" id="sw-p14-1" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p14-2" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p14-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p14-4" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p14">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p14" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p15" aria-labelledby="name-p15">
+<div class="img" id="img-p15" style="background:linear-gradient(135deg,#33363b,#e9edf1)" onclick="void 0"><span class="tag">Tents</span></div>
+<h3><a href="product/15" id="name-p15">Bluff 1 Person Tent</a></h3>
+<div class="price" id="price-p15">$199.00</div>
+<div class="rate" id="rate-p15"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 49 reviews</span> <span class="muted">(49)</span></div>
+<div class="sw" role="group" aria-label="Colors for Bluff 1 Person Tent"><button type="button" class="swatch" id="sw-p15-1" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p15-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p15-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p15-4" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p15">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p15" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p16" aria-labelledby="name-p16">
+<div class="img" id="img-p16" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Socks</span></div>
+<h3><a href="product/16" id="name-p16">Merino Crew Sock, 2 pair</a></h3>
+<div class="price" id="price-p16">$24.00</div>
+<div class="rate" id="rate-p16"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 412 reviews</span> <span class="muted">(412)</span></div>
+<div class="sw" role="group" aria-label="Colors for Merino Crew Sock, 2 pair"><button type="button" class="swatch" id="sw-p16-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p16-2" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p16">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p16" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p17" aria-labelledby="name-p17">
+<div class="img" id="img-p17" style="background:linear-gradient(135deg,#8f3b34,#e9edf1)" onclick="void 0"><span class="tag">Headlamps</span></div>
+<h3><a href="product/17" id="name-p17">Glimmer 300 Headlamp</a></h3>
+<div class="price" id="price-p17">$39.00</div>
+<div class="rate" id="rate-p17"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.4 out of 5 stars from 301 reviews</span> <span class="muted">(301)</span></div>
+<div class="sw" role="group" aria-label="Colors for Glimmer 300 Headlamp"><button type="button" class="swatch" id="sw-p17-1" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p17-2" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p17-3" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p17-4" aria-label="Color: Ink black" style="background:#111418"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p17">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p17" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p18" aria-labelledby="name-p18">
+<div class="img" id="img-p18" style="background:linear-gradient(135deg,#6d3a5c,#e9edf1)" onclick="void 0"><span class="tag">Headlamps</span></div>
+<h3><a href="product/18" id="name-p18">Flare 1000 Headlamp</a></h3>
+<div class="price" id="price-p18">$79.00</div>
+<div class="rate" id="rate-p18"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 52 reviews</span> <span class="muted">(52)</span></div>
+<div class="sw" role="group" aria-label="Colors for Flare 1000 Headlamp"><button type="button" class="swatch" id="sw-p18-1" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p18-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p18">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p18" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p19" aria-labelledby="name-p19">
+<div class="img" id="img-p19" style="background:linear-gradient(135deg,#7a8a43,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/19" id="name-p19">Crag Roll-top Dry Bag</a></h3>
+<div class="price" id="price-p19">$29.00</div>
+<div class="rate" id="rate-p19"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.1 out of 5 stars from 145 reviews</span> <span class="muted">(145)</span></div>
+<div class="sw" role="group" aria-label="Colors for Crag Roll-top Dry Bag"><button type="button" class="swatch" id="sw-p19-1" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p19-2" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p19-3" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p19-4" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p19">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p19" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p20" aria-labelledby="name-p20">
+<div class="img" id="img-p20" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/20" id="name-p20">Torrent Storm Parka</a></h3>
+<div class="price" id="price-p20">$229.00</div>
+<div class="rate" id="rate-p20"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.8 out of 5 stars from 59 reviews</span> <span class="muted">(59)</span></div>
+<div class="sw" role="group" aria-label="Colors for Torrent Storm Parka"><button type="button" class="swatch" id="sw-p20-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p20-2" aria-label="Color: Charcoal" style="background:#33363b"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p20">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p20" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p21" aria-labelledby="name-p21">
+<div class="img" id="img-p21" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Headlamps</span></div>
+<h3><a href="product/21" id="name-p21">Beacon 600 Rechargeable Headlamp</a></h3>
+<div class="price" id="price-p21">$59.00</div>
+<div class="rate" id="rate-p21"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 188 reviews</span> <span class="muted">(188)</span></div>
+<div class="sw" role="group" aria-label="Colors for Beacon 600 Rechargeable Headlamp"><button type="button" class="swatch" id="sw-p21-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p21-2" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p21-3" aria-label="Color: Ink black" style="background:#111418"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p21">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p21" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p22" aria-labelledby="name-p22">
+<div class="img" id="img-p22" style="background:linear-gradient(135deg,#33363b,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/22" id="name-p22">Trailhopper Hiking Boot</a></h3>
+<div class="price" id="price-p22">$74.00</div>
+<div class="rate" id="rate-p22"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.9 out of 5 stars from 64 reviews</span> <span class="muted">(64)</span></div>
+<div class="sw" role="group" aria-label="Colors for Trailhopper Hiking Boot"><button type="button" class="swatch" id="sw-p22-1" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p22-2" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p22-3" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p22-4" aria-label="Color: Sand" style="background:#d8c8a0"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p22">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p22" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p23" aria-labelledby="name-p23">
+<div class="img" id="img-p23" style="background:linear-gradient(135deg,#9fc7d6,#e9edf1)" onclick="void 0"><span class="tag">Tents</span></div>
+<h3><a href="product/23" id="name-p23">Larch 2 Person Tent</a></h3>
+<div class="price" id="price-p23">$249.00</div>
+<div class="rate" id="rate-p23"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 77 reviews</span> <span class="muted">(77)</span></div>
+<div class="sw" role="group" aria-label="Colors for Larch 2 Person Tent"><button type="button" class="swatch" id="sw-p23-1" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p23-2" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p23-3" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p23-4" aria-label="Color: Sand" style="background:#d8c8a0"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p23">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p23" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p24" aria-labelledby="name-p24">
+<div class="img" id="img-p24" style="background:linear-gradient(135deg,#a4492a,#e9edf1)" onclick="void 0"><span class="tag">Hats</span></div>
+<h3><a href="product/24" id="name-p24">Brimmed Sun Hat</a></h3>
+<div class="price" id="price-p24">$31.00</div>
+<div class="rate" id="rate-p24"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 108 reviews</span> <span class="muted">(108)</span></div>
+<div class="sw" role="group" aria-label="Colors for Brimmed Sun Hat"><button type="button" class="swatch" id="sw-p24-1" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p24-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p24-3" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p24">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p24" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p25" aria-labelledby="name-p25">
+<div class="img" id="img-p25" style="background:linear-gradient(135deg,#8f3b34,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/25" id="name-p25">Alder Leather Hiking Boot</a></h3>
+<div class="price" id="price-p25">$139.00</div>
+<div class="rate" id="rate-p25"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 205 reviews</span> <span class="muted">(205)</span></div>
+<div class="sw" role="group" aria-label="Colors for Alder Leather Hiking Boot"><button type="button" class="swatch" id="sw-p25-1" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p25-2" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p25-3" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p25-4" aria-label="Color: Ink black" style="background:#111418"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p25">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p25" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p26" aria-labelledby="name-p26">
+<div class="img" id="img-p26" style="background:linear-gradient(135deg,#7a8a43,#e9edf1)" onclick="void 0"><span class="tag">Headlamps</span></div>
+<h3><a href="product/26" id="name-p26">Pinpoint Mini Headlamp</a></h3>
+<div class="price" id="price-p26">$19.00</div>
+<div class="rate" id="rate-p26"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.9 out of 5 stars from 120 reviews</span> <span class="muted">(120)</span></div>
+<div class="sw" role="group" aria-label="Colors for Pinpoint Mini Headlamp"><button type="button" class="swatch" id="sw-p26-1" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p26-2" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p26-3" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p26-4" aria-label="Color: Slate blue" style="background:#4a6a8a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p26">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p26" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p27" aria-labelledby="name-p27">
+<div class="img" id="img-p27" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/27" id="name-p27">Bramble Softshell Jacket</a></h3>
+<div class="price" id="price-p27">$112.00</div>
+<div class="rate" id="rate-p27"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.2 out of 5 stars from 71 reviews</span> <span class="muted">(71)</span></div>
+<div class="sw" role="group" aria-label="Colors for Bramble Softshell Jacket"><button type="button" class="swatch" id="sw-p27-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p27-2" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p27-3" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p27-4" aria-label="Color: Slate blue" style="background:#4a6a8a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p27">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p27" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p28" aria-labelledby="name-p28">
+<div class="img" id="img-p28" style="background:linear-gradient(135deg,#111418,#e9edf1)" onclick="void 0"><span class="tag">Headlamps</span></div>
+<h3><a href="product/28" id="name-p28">Nocturne Red Light Headlamp</a></h3>
+<div class="price" id="price-p28">$44.00</div>
+<div class="rate" id="rate-p28"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.2 out of 5 stars from 66 reviews</span> <span class="muted">(66)</span></div>
+<div class="sw" role="group" aria-label="Colors for Nocturne Red Light Headlamp"><button type="button" class="swatch" id="sw-p28-1" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p28-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p28-3" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p28">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p28" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p29" aria-labelledby="name-p29">
+<div class="img" id="img-p29" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Gloves</span></div>
+<h3><a href="product/29" id="name-p29">Touchscreen Hiker Glove</a></h3>
+<div class="price" id="price-p29">$32.00</div>
+<div class="rate" id="rate-p29"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.1 out of 5 stars from 72 reviews</span> <span class="muted">(72)</span></div>
+<div class="sw" role="group" aria-label="Colors for Touchscreen Hiker Glove"><button type="button" class="swatch" id="sw-p29-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p29-2" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p29-3" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p29-4" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p29">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p29" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p30" aria-labelledby="name-p30">
+<div class="img" id="img-p30" style="background:linear-gradient(135deg,#6d3a5c,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/30" id="name-p30">Wren 12L Hydration Vest</a></h3>
+<div class="price" id="price-p30">$79.00</div>
+<div class="rate" id="rate-p30"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 61 reviews</span> <span class="muted">(61)</span></div>
+<div class="sw" role="group" aria-label="Colors for Wren 12L Hydration Vest"><button type="button" class="swatch" id="sw-p30-1" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p30-2" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p30">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p30" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p31" aria-labelledby="name-p31">
+<div class="img" id="img-p31" style="background:linear-gradient(135deg,#6d3a5c,#e9edf1)" onclick="void 0"><span class="tag">Hats</span></div>
+<h3><a href="product/31" id="name-p31">Storm Brim Rain Hat</a></h3>
+<div class="price" id="price-p31">$34.00</div>
+<div class="rate" id="rate-p31"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.1 out of 5 stars from 47 reviews</span> <span class="muted">(47)</span></div>
+<div class="sw" role="group" aria-label="Colors for Storm Brim Rain Hat"><button type="button" class="swatch" id="sw-p31-1" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p31-2" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p31-3" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p31-4" aria-label="Color: Slate blue" style="background:#4a6a8a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p31">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p31" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p32" aria-labelledby="name-p32">
+<div class="img" id="img-p32" style="background:linear-gradient(135deg,#7a8a43,#e9edf1)" onclick="void 0"><span class="tag">Socks</span></div>
+<h3><a href="product/32" id="name-p32">Cushion Trail Sock, 3 pair</a></h3>
+<div class="price" id="price-p32">$28.00</div>
+<div class="rate" id="rate-p32"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.4 out of 5 stars from 233 reviews</span> <span class="muted">(233)</span></div>
+<div class="sw" role="group" aria-label="Colors for Cushion Trail Sock, 3 pair"><button type="button" class="swatch" id="sw-p32-1" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p32-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p32">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p32" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p33" aria-labelledby="name-p33">
+<div class="img" id="img-p33" style="background:linear-gradient(135deg,#a4492a,#e9edf1)" onclick="void 0"><span class="tag">Socks</span></div>
+<h3><a href="product/33" id="name-p33">Wool Expedition Sock</a></h3>
+<div class="price" id="price-p33">$22.00</div>
+<div class="rate" id="rate-p33"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.7 out of 5 stars from 160 reviews</span> <span class="muted">(160)</span></div>
+<div class="sw" role="group" aria-label="Colors for Wool Expedition Sock"><button type="button" class="swatch" id="sw-p33-1" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p33-2" aria-label="Color: Plum" style="background:#6d3a5c"></button><button type="button" class="swatch" id="sw-p33-3" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p33-4" aria-label="Color: Ink black" style="background:#111418"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p33">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p33" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p34" aria-labelledby="name-p34">
+<div class="img" id="img-p34" style="background:linear-gradient(135deg,#111418,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/34" id="name-p34">Cairn Mid Waterproof Hiking Boot</a></h3>
+<div class="price" id="price-p34">$104.00</div>
+<div class="rate" id="rate-p34"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 97 reviews</span> <span class="muted">(97)</span></div>
+<div class="sw" role="group" aria-label="Colors for Cairn Mid Waterproof Hiking Boot"><button type="button" class="swatch" id="sw-p34-1" aria-label="Color: Ink black" style="background:#111418"></button><button type="button" class="swatch" id="sw-p34-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p34-3" aria-label="Color: Sand" style="background:#d8c8a0"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p34">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p34" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p35" aria-labelledby="name-p35">
+<div class="img" id="img-p35" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Bottles</span></div>
+<h3><a href="product/35" id="name-p35">Filter Bottle 650 ml</a></h3>
+<div class="price" id="price-p35">$45.00</div>
+<div class="rate" id="rate-p35"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 130 reviews</span> <span class="muted">(130)</span></div>
+<div class="sw" role="group" aria-label="Colors for Filter Bottle 650 ml"><button type="button" class="swatch" id="sw-p35-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p35-2" aria-label="Color: Charcoal" style="background:#33363b"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p35">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p35" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p36" aria-labelledby="name-p36">
+<div class="img" id="img-p36" style="background:linear-gradient(135deg,#a4492a,#e9edf1)" onclick="void 0"><span class="tag">Tents</span></div>
+<h3><a href="product/36" id="name-p36">Ember 4 Season Tent</a></h3>
+<div class="price" id="price-p36">$389.00</div>
+<div class="rate" id="rate-p36"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.8 out of 5 stars from 31 reviews</span> <span class="muted">(31)</span></div>
+<div class="sw" role="group" aria-label="Colors for Ember 4 Season Tent"><button type="button" class="swatch" id="sw-p36-1" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p36-2" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p36-3" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p36">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p36" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p37" aria-labelledby="name-p37">
+<div class="img" id="img-p37" style="background:linear-gradient(135deg,#33363b,#e9edf1)" onclick="void 0"><span class="tag">Bottles</span></div>
+<h3><a href="product/37" id="name-p37">Insulated Bottle 1 L</a></h3>
+<div class="price" id="price-p37">$38.00</div>
+<div class="rate" id="rate-p37"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 241 reviews</span> <span class="muted">(241)</span></div>
+<div class="sw" role="group" aria-label="Colors for Insulated Bottle 1 L"><button type="button" class="swatch" id="sw-p37-1" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p37-2" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p37-3" aria-label="Color: Brick" style="background:#8f3b34"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p37">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p37" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p38" aria-labelledby="name-p38">
+<div class="img" id="img-p38" style="background:linear-gradient(135deg,#a4492a,#e9edf1)" onclick="void 0"><span class="tag">Bottles</span></div>
+<h3><a href="product/38" id="name-p38">Steel Bottle 750 ml</a></h3>
+<div class="price" id="price-p38">$27.00</div>
+<div class="rate" id="rate-p38"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 380 reviews</span> <span class="muted">(380)</span></div>
+<div class="sw" role="group" aria-label="Colors for Steel Bottle 750 ml"><button type="button" class="swatch" id="sw-p38-1" aria-label="Color: Rust" style="background:#a4492a"></button><button type="button" class="swatch" id="sw-p38-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p38">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p38" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p39" aria-labelledby="name-p39">
+<div class="img" id="img-p39" style="background:linear-gradient(135deg,#8f3b34,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/39" id="name-p39">Skerry Insulated Jacket</a></h3>
+<div class="price" id="price-p39">$189.00</div>
+<div class="rate" id="rate-p39"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 93 reviews</span> <span class="muted">(93)</span></div>
+<div class="sw" role="group" aria-label="Colors for Skerry Insulated Jacket"><button type="button" class="swatch" id="sw-p39-1" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p39-2" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p39-3" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p39">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p39" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p40" aria-labelledby="name-p40">
+<div class="img" id="img-p40" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/40" id="name-p40">Fernhill Fleece Jacket</a></h3>
+<div class="price" id="price-p40">$84.00</div>
+<div class="rate" id="rate-p40"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.3 out of 5 stars from 119 reviews</span> <span class="muted">(119)</span></div>
+<div class="sw" role="group" aria-label="Colors for Fernhill Fleece Jacket"><button type="button" class="swatch" id="sw-p40-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p40-2" aria-label="Color: Plum" style="background:#6d3a5c"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p40">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p40" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p41" aria-labelledby="name-p41">
+<div class="img" id="img-p41" style="background:linear-gradient(135deg,#9fc7d6,#e9edf1)" onclick="void 0"><span class="tag">Hats</span></div>
+<h3><a href="product/41" id="name-p41">Merino Beanie</a></h3>
+<div class="price" id="price-p41">$26.00</div>
+<div class="rate" id="rate-p41"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.6 out of 5 stars from 154 reviews</span> <span class="muted">(154)</span></div>
+<div class="sw" role="group" aria-label="Colors for Merino Beanie"><button type="button" class="swatch" id="sw-p41-1" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p41-2" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p41-3" aria-label="Color: Sand" style="background:#d8c8a0"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p41">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p41" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p42" aria-labelledby="name-p42">
+<div class="img" id="img-p42" style="background:linear-gradient(135deg,#d8c8a0,#e9edf1)" onclick="void 0"><span class="tag">Tents</span></div>
+<h3><a href="product/42" id="name-p42">Meadowlark Tarp Shelter</a></h3>
+<div class="price" id="price-p42">$89.00</div>
+<div class="rate" id="rate-p42"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 56 reviews</span> <span class="muted">(56)</span></div>
+<div class="sw" role="group" aria-label="Colors for Meadowlark Tarp Shelter"><button type="button" class="swatch" id="sw-p42-1" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p42-2" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p42-3" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p42-4" aria-label="Color: Brick" style="background:#8f3b34"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p42">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p42" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p43" aria-labelledby="name-p43">
+<div class="img" id="img-p43" style="background:linear-gradient(135deg,#8f3b34,#e9edf1)" onclick="void 0"><span class="tag">Socks</span></div>
+<h3><a href="product/43" id="name-p43">Compression Hiker Sock</a></h3>
+<div class="price" id="price-p43">$21.00</div>
+<div class="rate" id="rate-p43"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.8 out of 5 stars from 44 reviews</span> <span class="muted">(44)</span></div>
+<div class="sw" role="group" aria-label="Colors for Compression Hiker Sock"><button type="button" class="swatch" id="sw-p43-1" aria-label="Color: Brick" style="background:#8f3b34"></button><button type="button" class="swatch" id="sw-p43-2" aria-label="Color: Moss" style="background:#7a8a43"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p43">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p43" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p44" aria-labelledby="name-p44">
+<div class="img" id="img-p44" style="background:linear-gradient(135deg,#33363b,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/44" id="name-p44">Orchard Hip Pack</a></h3>
+<div class="price" id="price-p44">$36.00</div>
+<div class="rate" id="rate-p44"><span aria-hidden="true">****</span><span class="sr-only">Rated 3.9 out of 5 stars from 38 reviews</span> <span class="muted">(38)</span></div>
+<div class="sw" role="group" aria-label="Colors for Orchard Hip Pack"><button type="button" class="swatch" id="sw-p44-1" aria-label="Color: Charcoal" style="background:#33363b"></button><button type="button" class="swatch" id="sw-p44-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p44">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p44" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p45" aria-labelledby="name-p45">
+<div class="img" id="img-p45" style="background:linear-gradient(135deg,#4a6a8a,#e9edf1)" onclick="void 0"><span class="tag">Jackets</span></div>
+<h3><a href="product/45" id="name-p45">Aurelle Packable Anorak</a></h3>
+<div class="price" id="price-p45">$99.00</div>
+<div class="rate" id="rate-p45"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.4 out of 5 stars from 168 reviews</span> <span class="muted">(168)</span></div>
+<div class="sw" role="group" aria-label="Colors for Aurelle Packable Anorak"><button type="button" class="swatch" id="sw-p45-1" aria-label="Color: Slate blue" style="background:#4a6a8a"></button><button type="button" class="swatch" id="sw-p45-2" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p45-3" aria-label="Color: Moss" style="background:#7a8a43"></button><button type="button" class="swatch" id="sw-p45-4" aria-label="Color: Rust" style="background:#a4492a"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p45">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p45" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p46" aria-labelledby="name-p46">
+<div class="img" id="img-p46" style="background:linear-gradient(135deg,#9fc7d6,#e9edf1)" onclick="void 0"><span class="tag">Boots</span></div>
+<h3><a href="product/46" id="name-p46">Dune Breathable Hiking Boot</a></h3>
+<div class="price" id="price-p46">$96.00</div>
+<div class="rate" id="rate-p46"><span aria-hidden="true">****</span><span class="sr-only">Rated 4 out of 5 stars from 77 reviews</span> <span class="muted">(77)</span></div>
+<div class="sw" role="group" aria-label="Colors for Dune Breathable Hiking Boot"><button type="button" class="swatch" id="sw-p46-1" aria-label="Color: Glacier" style="background:#9fc7d6"></button><button type="button" class="swatch" id="sw-p46-2" aria-label="Color: Brick" style="background:#8f3b34"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p46">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p46" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p47" aria-labelledby="name-p47">
+<div class="img" id="img-p47" style="background:linear-gradient(135deg,#2f5d3a,#e9edf1)" onclick="void 0"><span class="tag">Gloves</span></div>
+<h3><a href="product/47" id="name-p47">Windproof Mitt</a></h3>
+<div class="price" id="price-p47">$49.00</div>
+<div class="rate" id="rate-p47"><span aria-hidden="true">****</span><span class="sr-only">Rated 4.2 out of 5 stars from 41 reviews</span> <span class="muted">(41)</span></div>
+<div class="sw" role="group" aria-label="Colors for Windproof Mitt"><button type="button" class="swatch" id="sw-p47-1" aria-label="Color: Forest green" style="background:#2f5d3a"></button><button type="button" class="swatch" id="sw-p47-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p47">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p47" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+<article class="card" id="card-p48" aria-labelledby="name-p48">
+<div class="img" id="img-p48" style="background:linear-gradient(135deg,#d8c8a0,#e9edf1)" onclick="void 0"><span class="tag">Packs</span></div>
+<h3><a href="product/48" id="name-p48">Summit 40L Daypack</a></h3>
+<div class="price" id="price-p48">$119.00</div>
+<div class="rate" id="rate-p48"><span aria-hidden="true">*****</span><span class="sr-only">Rated 4.5 out of 5 stars from 174 reviews</span> <span class="muted">(174)</span></div>
+<div class="sw" role="group" aria-label="Colors for Summit 40L Daypack"><button type="button" class="swatch" id="sw-p48-1" aria-label="Color: Sand" style="background:#d8c8a0"></button><button type="button" class="swatch" id="sw-p48-2" aria-label="Color: Glacier" style="background:#9fc7d6"></button></div>
+<div class="actions"><button type="button" class="btn" id="quickview-p48">Quick view</button><button type="button" class="icon-btn cartbtn" id="add-p48" aria-label="Add to cart"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 3h3l2 9h8l2-6H6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="14" cy="16" r="1.5" fill="currentColor"/></svg></button></div>
+</article>
+</div>
+<nav class="pager" aria-label="Pagination"><button type="button" id="page-prev" disabled>Previous</button><a href="#" id="page-1" aria-current="page">1</a><a href="#" id="page-2">2</a><a href="#" id="page-3">3</a><a href="#" id="page-4">4</a><a href="#" id="page-5">5</a><a href="#" id="page-next">Next</a></nav>
+</main>
+</div>
+<div class="cookie" id="cookie-banner" role="dialog" aria-modal="false" aria-labelledby="cookie-title">
+<div style="flex:1"><strong id="cookie-title">We use cookies</strong><p>Northpine Outfitters uses cookies to keep your cart, measure traffic and show relevant offers. You can accept everything, reject the optional ones, or choose.</p></div>
+<button type="button" class="btn" id="cookie-accept">Accept all</button>
+<button type="button" class="btn ghost" id="cookie-reject">Reject</button>
+<button type="button" class="btn ghost" id="cookie-settings">Settings</button>
+</div>
+<script>
+
+document.getElementById('price-max').addEventListener('input', function (e) { document.getElementById('price-max-out').textContent = '$' + e.target.value; });
+['cookie-accept', 'cookie-reject'].forEach(function (id) { document.getElementById(id).addEventListener('click', function () { document.getElementById('cookie-banner').style.display = 'none'; }); });
+</script>
+</body>
+</html>

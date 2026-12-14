@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings | Mossbridge Cloud</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #eef1f5; font-size: 14px; }
+.top { height: 54px; background: #fff; border-bottom: 1px solid #d7dce4; display: flex; align-items: center; gap: 14px; padding: 0 24px; }
+.top .brand { font-weight: 800; display: flex; gap: 8px; align-items: center; }
+.mobile-nav { display: none; }
+.shell { display: grid; grid-template-columns: 220px 1fr; max-width: 1100px; margin: 0 auto; gap: 24px; padding: 20px; }
+.side a { display: block; padding: 7px 12px; border-radius: 6px; color: #2a3140; }
+.side a.on { background: #dfe6f5; font-weight: 700; }
+.card { background: #fff; border: 1px solid #d7dce4; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 17px; }
+.trow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #eef0f4; }
+.trow .tx { display: flex; flex-direction: column; }
+.tl { font-weight: 600; } .td { color: #667085; font-size: 12.5px; }
+.sw { width: 40px; height: 22px; border-radius: 11px; border: 0; background: #b8c0cc; position: relative; padding: 0; flex: none; }
+.sw[aria-checked=true] { background: #2f6fed; }
+.sw .knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .12s; }
+.sw[aria-checked=true] .knob { left: 20px; }
+.fld { display: flex; flex-direction: column; margin-bottom: 10px; }
+.fld label { font-weight: 600; font-size: 13px; margin-bottom: 3px; }
+.fld input, .fld select, .fld textarea { padding: 7px 9px; border: 1px solid #b9c1cc; border-radius: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.photo { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; color: #2f6fed; font-weight: 600; margin-bottom: 10px; }
+.photo .av { width: 44px; height: 44px; border-radius: 50%; background: #9db4f0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+.danger-zone { border-color: #f1b5b5; }
+.danger-zone h2 { color: #b42318; }
+.backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(12, 18, 32, 0.62); display: flex; align-items: center; justify-content: center; }
+.modal { width: 560px; max-height: 720px; overflow: auto; background: #fff; border-radius: 12px; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.4); position: relative; }
+.modal h2 { margin: 0 0 6px; font-size: 19px; padding-right: 32px; }
+.modal .close { position: absolute; right: 12px; top: 12px; }
+.dev { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 1px solid #eef0f4; }
+.modal fieldset { border: 0; padding: 0; margin: 10px 0; }
+.modal fieldset label { display: block; margin: 4px 0; }
+.modal .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#sec-profile" id="skip-link">Skip to settings</a>
+<header class="top"><span class="brand"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="#2f6fed"/><path d="M7 15l3-6 3 4 2-3 2 5" stroke="#fff" stroke-width="1.8" fill="none"/></svg> Mossbridge Cloud</span><a href="#" id="top-workspaces">Workspaces</a><a href="#" id="top-help">Help center</a><span style="flex:1"></span><button type="button" class="icon-btn" id="top-notifications" aria-label="Notifications"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3a5 5 0 0 0-5 5v3l-1.5 3h13L15 11V8a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
+<nav class="mobile-nav" aria-label="Settings (mobile)" id="mobile-nav"><button type="button" id="mobile-menu" aria-label="Open settings menu">Menu</button><a href="#" id="m-nav-profile">Profile</a><a href="#" id="m-nav-account">Account</a><a href="#" id="m-nav-notifications">Notifications</a><a href="#" id="m-nav-privacy">Privacy</a><a href="#" id="m-nav-security">Security</a><a href="#" id="m-nav-integrations">Integrations</a><a href="#" id="m-nav-billing">Billing</a><a href="#" id="m-nav-danger-zone">Danger zone</a></nav></header>
+<div class="shell">
+<nav class="side" aria-label="Settings sections" id="settings-nav"><a href="#sec-profile" id="nav-profile" class="on" aria-current="page">Profile</a><a href="#sec-account" id="nav-account">Account</a><a href="#sec-notifications" id="nav-notifications">Notifications</a><a href="#sec-privacy" id="nav-privacy">Privacy</a><a href="#sec-security" id="nav-security">Security</a><a href="#sec-integrations" id="nav-integrations">Integrations</a><a href="#sec-billing" id="nav-billing">Billing</a><a href="#sec-danger-zone" id="nav-danger-zone">Danger zone</a></nav>
+<main id="settings-main">
+<h1 style="margin:0 0 14px;font-size:24px">Account settings</h1>
+<section class="card" id="sec-profile" aria-labelledby="h-profile"><h2 id="h-profile">Profile</h2>
+<div class="photo" id="change-photo" onclick="void 0"><span class="av">JM</span><span>Change profile photo</span></div>
+<div class="two"><div class="fld"><label for="full-name">Full name</label><input id="full-name" name="full-name" type="text" value="Jordan Mercer"></div><div class="fld"><label for="display-name">Display name</label><input id="display-name" name="display-name" type="text" value="jordan"></div><div class="fld"><label for="email">Email address</label><input id="email" name="email" type="email" value="jordan@fernhollow.example"></div><div class="fld"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" value=""></div><div class="fld"><label for="language">Language</label><select id="language" name="language"><option>English</option><option>Deutsch</option><option>Espanol</option><option>Francais</option><option>Portugues</option></select></div><div class="fld"><label for="timezone">Time zone</label><select id="timezone" name="timezone"><option>UTC</option><option>Europe/Lisbon</option><option>Europe/Berlin</option><option>America/New_York</option><option>America/Los_Angeles</option><option>Asia/Kolkata</option></select></div></div>
+<div class="fld"><label for="bio">Short bio</label><textarea id="bio" name="bio" rows="3"></textarea></div>
+<button type="button" class="btn primary" id="save-profile" disabled>Save changes</button>
+</section>
+<section class="card" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">Account</h2>
+<div class="two"><div class="fld"><label for="username">Username</label><input id="username" name="username" type="text" value="jordan-mercer"></div><div class="fld"><label for="workspace-url">Workspace address</label><input id="workspace-url" name="workspace-url" type="text" value="fernhollow"></div></div>
+<button type="button" class="btn" id="change-password">Change password</button>
+</section>
+<section class="card" id="sec-notifications" aria-labelledby="h-notifications"><h2 id="h-notifications">Notifications</h2><div class="trow" id="row-marketing-emails"><div class="tx"><span id="lbl-marketing-emails" class="tl">Marketing emails</span><span class="td" id="desc-marketing-emails">Occasional offers and news about Mossbridge Cloud</span></div>
+<button type="button" role="switch" id="sw-marketing-emails" aria-checked="true" aria-labelledby="lbl-marketing-emails" aria-describedby="desc-marketing-emails" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-product-updates"><div class="tx"><span id="lbl-product-updates" class="tl">Product updates</span><span class="td" id="desc-product-updates">Release notes for new features</span></div>
+<button type="button" role="switch" id="sw-product-updates" aria-checked="true" aria-labelledby="lbl-product-updates" aria-describedby="desc-product-updates" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-weekly-digest"><div class="tx"><span id="lbl-weekly-digest" class="tl">Weekly digest</span><span class="td" id="desc-weekly-digest">A Monday summary of activity in your workspaces</span></div>
+<button type="button" role="switch" id="sw-weekly-digest" aria-checked="false" aria-labelledby="lbl-weekly-digest" aria-describedby="desc-weekly-digest" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-security-alerts"><div class="tx"><span id="lbl-security-alerts" class="tl">Security alerts</span><span class="td" id="desc-security-alerts">Sign-ins from new places and permission changes</span></div>
+<button type="button" role="switch" id="sw-security-alerts" aria-checked="true" aria-labelledby="lbl-security-alerts" aria-describedby="desc-security-alerts" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-comment-mentions"><div class="tx"><span id="lbl-comment-mentions" class="tl">Comment mentions</span><span class="td" id="desc-comment-mentions">When someone mentions you in a comment</span></div>
+<button type="button" role="switch" id="sw-comment-mentions" aria-checked="true" aria-labelledby="lbl-comment-mentions" aria-describedby="desc-comment-mentions" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-direct-messages"><div class="tx"><span id="lbl-direct-messages" class="tl">Direct messages</span><span class="td" id="desc-direct-messages">Messages sent to you privately</span></div>
+<button type="button" role="switch" id="sw-direct-messages" aria-checked="true" aria-labelledby="lbl-direct-messages" aria-describedby="desc-direct-messages" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-task-assignments"><div class="tx"><span id="lbl-task-assignments" class="tl">Task assignments</span><span class="td" id="desc-task-assignments">When a task is assigned to you</span></div>
+<button type="button" role="switch" id="sw-task-assignments" aria-checked="true" aria-labelledby="lbl-task-assignments" aria-describedby="desc-task-assignments" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-due-date-reminders"><div class="tx"><span id="lbl-due-date-reminders" class="tl">Due date reminders</span><span class="td" id="desc-due-date-reminders">A reminder the day before a task is due</span></div>
+<button type="button" role="switch" id="sw-due-date-reminders" aria-checked="false" aria-labelledby="lbl-due-date-reminders" aria-describedby="desc-due-date-reminders" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-billing-receipts"><div class="tx"><span id="lbl-billing-receipts" class="tl">Billing receipts</span><span class="td" id="desc-billing-receipts">Receipts and invoices by email</span></div>
+<button type="button" role="switch" id="sw-billing-receipts" aria-checked="true" aria-labelledby="lbl-billing-receipts" aria-describedby="desc-billing-receipts" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-community-newsletter"><div class="tx"><span id="lbl-community-newsletter" class="tl">Community newsletter</span><span class="td" id="desc-community-newsletter">Tips and stories from other teams</span></div>
+<button type="button" role="switch" id="sw-community-newsletter" aria-checked="false" aria-labelledby="lbl-community-newsletter" aria-describedby="desc-community-newsletter" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-push-notifications"><div class="tx"><span id="lbl-push-notifications" class="tl">Push notifications</span><span class="td" id="desc-push-notifications">Notifications on your phone</span></div>
+<button type="button" role="switch" id="sw-push-notifications" aria-checked="true" aria-labelledby="lbl-push-notifications" aria-describedby="desc-push-notifications" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-desktop-notifications"><div class="tx"><span id="lbl-desktop-notifications" class="tl">Desktop notifications</span><span class="td" id="desc-desktop-notifications">Notifications in your browser</span></div>
+<button type="button" role="switch" id="sw-desktop-notifications" aria-checked="false" aria-labelledby="lbl-desktop-notifications" aria-describedby="desc-desktop-notifications" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-sms-alerts"><div class="tx"><span id="lbl-sms-alerts" class="tl">SMS alerts</span><span class="td" id="desc-sms-alerts">Text messages for urgent events only</span></div>
+<button type="button" role="switch" id="sw-sms-alerts" aria-checked="false" aria-labelledby="lbl-sms-alerts" aria-describedby="desc-sms-alerts" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-pause-everything-while-i-am-away"><div class="tx"><span id="lbl-pause-everything-while-i-am-away" class="tl">Pause everything while I am away</span><span class="td" id="desc-pause-everything-while-i-am-away">Mute all notifications until you return</span></div>
+<button type="button" role="switch" id="sw-pause-everything-while-i-am-away" aria-checked="false" aria-labelledby="lbl-pause-everything-while-i-am-away" aria-describedby="desc-pause-everything-while-i-am-away" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div></section>
+<section class="card" id="sec-privacy" aria-labelledby="h-privacy"><h2 id="h-privacy">Privacy</h2><div class="trow" id="row-show-my-profile-in-search"><div class="tx"><span id="lbl-show-my-profile-in-search" class="tl">Show my profile in search</span><span class="td" id="desc-show-my-profile-in-search">Let teammates find you by name</span></div>
+<button type="button" role="switch" id="sw-show-my-profile-in-search" aria-checked="true" aria-labelledby="lbl-show-my-profile-in-search" aria-describedby="desc-show-my-profile-in-search" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-show-online-status"><div class="tx"><span id="lbl-show-online-status" class="tl">Show online status</span><span class="td" id="desc-show-online-status">Display a green dot when you are active</span></div>
+<button type="button" role="switch" id="sw-show-online-status" aria-checked="true" aria-labelledby="lbl-show-online-status" aria-describedby="desc-show-online-status" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-share-usage-analytics"><div class="tx"><span id="lbl-share-usage-analytics" class="tl">Share usage analytics</span><span class="td" id="desc-share-usage-analytics">Help us improve with anonymous usage data</span></div>
+<button type="button" role="switch" id="sw-share-usage-analytics" aria-checked="false" aria-labelledby="lbl-share-usage-analytics" aria-describedby="desc-share-usage-analytics" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-personalized-recommendations"><div class="tx"><span id="lbl-personalized-recommendations" class="tl">Personalized recommendations</span><span class="td" id="desc-personalized-recommendations">Suggest templates based on your activity</span></div>
+<button type="button" role="switch" id="sw-personalized-recommendations" aria-checked="true" aria-labelledby="lbl-personalized-recommendations" aria-describedby="desc-personalized-recommendations" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-allow-tagging"><div class="tx"><span id="lbl-allow-tagging" class="tl">Allow tagging</span><span class="td" id="desc-allow-tagging">Let others tag you in documents</span></div>
+<button type="button" role="switch" id="sw-allow-tagging" aria-checked="true" aria-labelledby="lbl-allow-tagging" aria-describedby="desc-allow-tagging" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-show-read-receipts"><div class="tx"><span id="lbl-show-read-receipts" class="tl">Show read receipts</span><span class="td" id="desc-show-read-receipts">Tell senders when you have read a message</span></div>
+<button type="button" role="switch" id="sw-show-read-receipts" aria-checked="false" aria-labelledby="lbl-show-read-receipts" aria-describedby="desc-show-read-receipts" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-public-activity-feed"><div class="tx"><span id="lbl-public-activity-feed" class="tl">Public activity feed</span><span class="td" id="desc-public-activity-feed">Show your recent edits on your profile</span></div>
+<button type="button" role="switch" id="sw-public-activity-feed" aria-checked="false" aria-labelledby="lbl-public-activity-feed" aria-describedby="desc-public-activity-feed" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-allow-admins-to-export-my-data"><div class="tx"><span id="lbl-allow-admins-to-export-my-data" class="tl">Allow admins to export my data</span><span class="td" id="desc-allow-admins-to-export-my-data">Workspace admins may request a copy of your data</span></div>
+<button type="button" role="switch" id="sw-allow-admins-to-export-my-data" aria-checked="true" aria-labelledby="lbl-allow-admins-to-export-my-data" aria-describedby="desc-allow-admins-to-export-my-data" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-index-my-documents-for-search"><div class="tx"><span id="lbl-index-my-documents-for-search" class="tl">Index my documents for search</span><span class="td" id="desc-index-my-documents-for-search">Include your private documents in your own search</span></div>
+<button type="button" role="switch" id="sw-index-my-documents-for-search" aria-checked="true" aria-labelledby="lbl-index-my-documents-for-search" aria-describedby="desc-index-my-documents-for-search" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-hide-my-email-address"><div class="tx"><span id="lbl-hide-my-email-address" class="tl">Hide my email address</span><span class="td" id="desc-hide-my-email-address">Show your display name instead of your email</span></div>
+<button type="button" role="switch" id="sw-hide-my-email-address" aria-checked="false" aria-labelledby="lbl-hide-my-email-address" aria-describedby="desc-hide-my-email-address" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div></section>
+<section class="card" id="sec-security" aria-labelledby="h-security"><h2 id="h-security">Security</h2>
+<div class="trow" id="row-two-factor-authentication"><div class="tx"><span id="lbl-two-factor-authentication" class="tl">Two-factor authentication</span><span class="td" id="desc-two-factor-authentication">Require a code in addition to your password</span></div>
+<button type="button" role="switch" id="sw-two-factor-authentication" aria-checked="true" aria-labelledby="lbl-two-factor-authentication" aria-describedby="desc-two-factor-authentication" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-require-sign-in-on-new-devices"><div class="tx"><span id="lbl-require-sign-in-on-new-devices" class="tl">Require sign-in on new devices</span><span class="td" id="desc-require-sign-in-on-new-devices">Ask for your password again on unrecognized devices</span></div>
+<button type="button" role="switch" id="sw-require-sign-in-on-new-devices" aria-checked="true" aria-labelledby="lbl-require-sign-in-on-new-devices" aria-describedby="desc-require-sign-in-on-new-devices" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-login-alerts"><div class="tx"><span id="lbl-login-alerts" class="tl">Login alerts</span><span class="td" id="desc-login-alerts">Email me when a new device signs in</span></div>
+<button type="button" role="switch" id="sw-login-alerts" aria-checked="true" aria-labelledby="lbl-login-alerts" aria-describedby="desc-login-alerts" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-passkeys"><div class="tx"><span id="lbl-passkeys" class="tl">Passkeys</span><span class="td" id="desc-passkeys">Allow sign-in with a passkey</span></div>
+<button type="button" role="switch" id="sw-passkeys" aria-checked="false" aria-labelledby="lbl-passkeys" aria-describedby="desc-passkeys" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-lock-after-10-minutes-of-inactivity"><div class="tx"><span id="lbl-lock-after-10-minutes-of-inactivity" class="tl">Lock after 10 minutes of inactivity</span><span class="td" id="desc-lock-after-10-minutes-of-inactivity">Require your password after you step away</span></div>
+<button type="button" role="switch" id="sw-lock-after-10-minutes-of-inactivity" aria-checked="false" aria-labelledby="lbl-lock-after-10-minutes-of-inactivity" aria-describedby="desc-lock-after-10-minutes-of-inactivity" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-block-downloads-on-public-networks"><div class="tx"><span id="lbl-block-downloads-on-public-networks" class="tl">Block downloads on public networks</span><span class="td" id="desc-block-downloads-on-public-networks">Disable file downloads on untrusted Wi-Fi</span></div>
+<button type="button" role="switch" id="sw-block-downloads-on-public-networks" aria-checked="false" aria-labelledby="lbl-block-downloads-on-public-networks" aria-describedby="desc-block-downloads-on-public-networks" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow"><div class="tx"><span class="tl" id="lbl-2fa-method">Two-factor method</span><span class="td">Currently: text message (SMS)</span></div><button type="button" class="btn" id="change-2fa-method" aria-describedby="lbl-2fa-method">Change method</button></div>
+<div class="fld"><label for="session-length">Stay signed in for</label><select id="session-length" name="session-length"><option>1 day</option><option>7 days</option><option>30 days</option><option>90 days</option></select></div>
+</section>
+<section class="card" id="sec-integrations" aria-labelledby="h-integrations"><h2 id="h-integrations">Integrations</h2><div class="trow" id="row-calendar-sync"><div class="tx"><span id="lbl-calendar-sync" class="tl">Calendar sync</span><span class="td" id="desc-calendar-sync">Show due dates in your calendar</span></div>
+<button type="button" role="switch" id="sw-calendar-sync" aria-checked="true" aria-labelledby="lbl-calendar-sync" aria-describedby="desc-calendar-sync" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-contacts-sync"><div class="tx"><span id="lbl-contacts-sync" class="tl">Contacts sync</span><span class="td" id="desc-contacts-sync">Import teammates from your address book</span></div>
+<button type="button" role="switch" id="sw-contacts-sync" aria-checked="false" aria-labelledby="lbl-contacts-sync" aria-describedby="desc-contacts-sync" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-chat-app-integration"><div class="tx"><span id="lbl-chat-app-integration" class="tl">Chat app integration</span><span class="td" id="desc-chat-app-integration">Post updates to your team chat</span></div>
+<button type="button" role="switch" id="sw-chat-app-integration" aria-checked="true" aria-labelledby="lbl-chat-app-integration" aria-describedby="desc-chat-app-integration" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-auto-save-drafts"><div class="tx"><span id="lbl-auto-save-drafts" class="tl">Auto-save drafts</span><span class="td" id="desc-auto-save-drafts">Save drafts every thirty seconds</span></div>
+<button type="button" role="switch" id="sw-auto-save-drafts" aria-checked="true" aria-labelledby="lbl-auto-save-drafts" aria-describedby="desc-auto-save-drafts" class="sw"><span class="knob"></span><span class="sr-only">On</span></button></div>
+<div class="trow" id="row-beta-features"><div class="tx"><span id="lbl-beta-features" class="tl">Beta features</span><span class="td" id="desc-beta-features">Try new features before everyone else</span></div>
+<button type="button" role="switch" id="sw-beta-features" aria-checked="false" aria-labelledby="lbl-beta-features" aria-describedby="desc-beta-features" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div>
+<div class="trow" id="row-developer-mode"><div class="tx"><span id="lbl-developer-mode" class="tl">Developer mode</span><span class="td" id="desc-developer-mode">Show API ids and debug panels</span></div>
+<button type="button" role="switch" id="sw-developer-mode" aria-checked="false" aria-labelledby="lbl-developer-mode" aria-describedby="desc-developer-mode" class="sw"><span class="knob"></span><span class="sr-only">Off</span></button></div></section>
+<section class="card" id="sec-members" aria-labelledby="h-members"><h2 id="h-members">Workspace members</h2>
+<div class="trow"><div class="tx"><span class="tl">Maya Okafor</span><span class="td">maya.okafor@fernhollow.example</span></div><span><label class="sr-only" for="member-role-1">Role for Maya Okafor</label><select id="member-role-1"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-1">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Jonas Lindqvist</span><span class="td">jonas.lindqvist@fernhollow.example</span></div><span><label class="sr-only" for="member-role-2">Role for Jonas Lindqvist</label><select id="member-role-2"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-2">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Elena Moreau</span><span class="td">elena.moreau@fernhollow.example</span></div><span><label class="sr-only" for="member-role-3">Role for Elena Moreau</label><select id="member-role-3"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-3">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Dmitri Petrov</span><span class="td">dmitri.petrov@fernhollow.example</span></div><span><label class="sr-only" for="member-role-4">Role for Dmitri Petrov</label><select id="member-role-4"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-4">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Chiara Castellanos</span><span class="td">chiara.castellanos@fernhollow.example</span></div><span><label class="sr-only" for="member-role-5">Role for Chiara Castellanos</label><select id="member-role-5"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-5">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Farid Haddad</span><span class="td">farid.haddad@fernhollow.example</span></div><span><label class="sr-only" for="member-role-6">Role for Farid Haddad</label><select id="member-role-6"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-6">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Hiro Nakamura</span><span class="td">hiro.nakamura@fernhollow.example</span></div><span><label class="sr-only" for="member-role-7">Role for Hiro Nakamura</label><select id="member-role-7"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-7">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Ines Fitzgerald</span><span class="td">ines.fitzgerald@fernhollow.example</span></div><span><label class="sr-only" for="member-role-8">Role for Ines Fitzgerald</label><select id="member-role-8"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-8">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Kavya Iyer</span><span class="td">kavya.iyer@fernhollow.example</span></div><span><label class="sr-only" for="member-role-9">Role for Kavya Iyer</label><select id="member-role-9"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-9">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Lukas Brandt</span><span class="td">lukas.brandt@fernhollow.example</span></div><span><label class="sr-only" for="member-role-10">Role for Lukas Brandt</label><select id="member-role-10"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-10">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Mira Santos</span><span class="td">mira.santos@fernhollow.example</span></div><span><label class="sr-only" for="member-role-11">Role for Mira Santos</label><select id="member-role-11"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-11">Remove from workspace</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Soren Eriksen</span><span class="td">soren.eriksen@fernhollow.example</span></div><span><label class="sr-only" for="member-role-12">Role for Soren Eriksen</label><select id="member-role-12"><option>Owner</option><option selected>Member</option><option>Guest</option></select> <button type="button" class="btn" id="member-remove-12">Remove from workspace</button></span></div>
+</section>
+<section class="card" id="sec-connected-apps" aria-labelledby="h-apps"><h2 id="h-apps">Connected apps</h2>
+<div class="trow"><div class="tx"><span class="tl">Calendar bridge</span><span class="td">Reads events and writes due dates. Last used 1 days ago.</span></div><button type="button" class="btn" id="app-disconnect-1">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Chat notifier</span><span class="td">Posts task updates to a channel. Last used 2 days ago.</span></div><button type="button" class="btn" id="app-disconnect-2">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Drive connector</span><span class="td">Attaches files from cloud storage. Last used 3 days ago.</span></div><button type="button" class="btn" id="app-disconnect-3">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Time tracker</span><span class="td">Logs hours against tasks. Last used 4 days ago.</span></div><button type="button" class="btn" id="app-disconnect-4">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Status page</span><span class="td">Publishes incident updates. Last used 5 days ago.</span></div><button type="button" class="btn" id="app-disconnect-5">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Code host</span><span class="td">Links commits to tasks. Last used 6 days ago.</span></div><button type="button" class="btn" id="app-disconnect-6">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Survey tool</span><span class="td">Collects feedback forms. Last used 7 days ago.</span></div><button type="button" class="btn" id="app-disconnect-7">Disconnect</button></div>
+<div class="trow"><div class="tx"><span class="tl">Expense sync</span><span class="td">Imports receipts into reports. Last used 8 days ago.</span></div><button type="button" class="btn" id="app-disconnect-8">Disconnect</button></div>
+</section>
+<section class="card" id="sec-api-keys" aria-labelledby="h-keys"><h2 id="h-keys">API keys</h2>
+<div class="trow"><div class="tx"><span class="tl">Build server</span><span class="td">Key ending 4f2a, created 3 months ago</span></div><span><button type="button" class="icon-btn" id="key-copy-1" aria-label="Copy key"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <button type="button" class="btn danger" id="key-delete-1">Delete key</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Staging scripts</span><span class="td">Key ending 91c0, created 5 months ago</span></div><span><button type="button" class="icon-btn" id="key-copy-2" aria-label="Copy key"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <button type="button" class="btn danger" id="key-delete-2">Delete key</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Reporting export</span><span class="td">Key ending ae77, created 7 months ago</span></div><span><button type="button" class="icon-btn" id="key-copy-3" aria-label="Copy key"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <button type="button" class="btn danger" id="key-delete-3">Delete key</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Mobile beta</span><span class="td">Key ending 0d3b, created 9 months ago</span></div><span><button type="button" class="icon-btn" id="key-copy-4" aria-label="Copy key"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <button type="button" class="btn danger" id="key-delete-4">Delete key</button></span></div>
+<div class="trow"><div class="tx"><span class="tl">Old import tool</span><span class="td">Key ending 7be1, created 11 months ago</span></div><span><button type="button" class="icon-btn" id="key-copy-5" aria-label="Copy key"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button> <button type="button" class="btn danger" id="key-delete-5">Delete key</button></span></div>
+<button type="button" class="btn" id="key-create" style="margin-top:8px">Create new key</button></section>
+<section class="card" id="sec-billing" aria-labelledby="h-billing"><h2 id="h-billing">Billing</h2><p>Plan: Team, billed yearly. Next invoice on 1 July.</p><a href="#" id="billing-invoices">View invoices</a> &middot; <a href="#" id="billing-plan">Change plan</a></section>
+<section class="card danger-zone" id="sec-danger-zone" aria-labelledby="h-danger"><h2 id="h-danger">Danger zone</h2>
+<div class="trow"><div class="tx"><span class="tl">Transfer ownership</span><span class="td">Hand this account to another member.</span></div><button type="button" class="btn danger" id="transfer-ownership">Transfer ownership</button></div>
+<div class="trow"><div class="tx"><span class="tl">Delete account</span><span class="td">Permanently remove your account and data.</span></div><button type="button" class="btn danger" id="delete-account">Delete account</button></div>
+</section>
+</main></div>
+<div class="backdrop" id="modal-backdrop">
+<div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+<button type="button" class="icon-btn close" id="modal-close" aria-label="Close dialog"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+<h2 id="modal-title">Switch to an authenticator app?</h2>
+<p id="modal-desc">You are changing your two-factor method from text message to an authenticator app. Review the devices below before you continue.</p>
+<fieldset><legend><strong>When should this take effect?</strong></legend>
+<label><input type="radio" name="when" id="when-now" checked> Apply right away</label>
+<label><input type="radio" name="when" id="when-next"> Apply at my next sign in</label></fieldset>
+<div><strong>Signed-in devices</strong>
+<div class="dev"><span>Maya's MacBook Pro (Chrome)</span><button type="button" class="btn" id="revoke-macbook">Revoke</button></div>
+<div class="dev"><span>Linux workstation (Firefox, Berlin)</span><button type="button" class="btn" id="revoke-linux">Revoke</button></div>
+<div class="dev"><span>iPad Air (Safari)</span><button type="button" class="btn" id="revoke-ipad">Revoke</button></div></div>
+<label style="display:block;margin-top:10px"><input type="checkbox" id="ack-signout"> I understand I will be signed out on any device I revoke.</label>
+<div class="foot"><button type="button" class="btn" id="modal-cancel">Cancel</button><button type="button" class="btn primary" id="modal-confirm">Confirm</button></div>
+</div></div>
+<script>
+
+document.querySelectorAll('[role=switch]').forEach(function (b) { b.addEventListener('click', function () { var on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.sr-only').textContent = on ? 'On' : 'Off'; }); });
+['modal-cancel', 'modal-close', 'modal-confirm'].forEach(function (id) { document.getElementById(id).addEventListener('click', function () { document.getElementById('modal-backdrop').style.display = 'none'; }); });
+</script>
+</body>
+</html>

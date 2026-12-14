@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users | Orbitdesk Admin</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+body { background: #f4f5f8; font-size: 13px; }
+.top { position: sticky; top: 0; z-index: 10; height: 56px; background: #fff; border-bottom: 1px solid #dde1e8; display: flex; align-items: center; gap: 14px; padding: 0 20px; }
+.top .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; width: 210px; color: #20263a; }
+.top input[type=search] { width: 360px; padding: 7px 10px; border: 1px solid #c8cdd8; border-radius: 6px; }
+.avatar-btn { width: 32px; height: 32px; border-radius: 50%; background: #5b6cff; color: #fff; border: 0; font-weight: 700; }
+.mobile-nav { display: none; }
+.shell { display: grid; grid-template-columns: 230px 1fr; }
+.left { position: sticky; top: 56px; height: calc(100vh - 56px); overflow: auto; background: #20263a; padding: 10px 0; }
+.left a { display: block; color: #c9d0e6; padding: 6px 20px; }
+.left a.on { background: #333c5c; color: #fff; font-weight: 700; }
+.content { padding: 18px 22px 60px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi { background: #fff; border: 1px solid #dde1e8; border-radius: 8px; padding: 12px 14px; }
+.kpi .v { font-size: 24px; font-weight: 800; }
+.kpi .d { color: #1a7f37; font-size: 12px; }
+.tools { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.tools select, .tools input { padding: 6px 8px; border: 1px solid #c8cdd8; border-radius: 6px; background: #fff; }
+.bulk { background: #eef0ff; border: 1px solid #cfd5ff; border-radius: 6px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #dde1e8; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eceef3; }
+thead th { background: #f8f9fb; position: sticky; top: 56px; z-index: 2; }
+.sortbtn { border: 0; background: none; font-weight: 700; padding: 0; }
+tr.clk { cursor: pointer; }
+tr.clk:hover, tbody tr:hover { background: #f7f8ff; }
+.nm { font-weight: 600; }
+.badge { padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.badge.active { background: #dcf5e4; color: #14632b; } .badge.invited { background: #fff3cd; color: #7a5a00; } .badge.suspended { background: #fde0e0; color: #8e1b1b; }
+.muted { color: #6b7385; }
+.c-chk { width: 36px; } .c-act { width: 44px; }
+.pager { display: flex; gap: 6px; align-items: center; margin-top: 12px; }
+.pager a, .pager button { border: 1px solid #c8cdd8; background: #fff; border-radius: 6px; padding: 4px 10px; color: #20263a; }
+
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#users-table" id="skip-link">Skip to user table</a>
+<header class="top">
+<a class="brand" href="#" id="brand-link"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="#5b6cff"/><path d="M7 15l3-6 3 4 2-3 2 5" stroke="#fff" stroke-width="1.8" fill="none"/></svg> Orbitdesk Admin</a>
+<label for="global-search" class="sr-only">Search everything</label><input type="search" id="global-search" placeholder="Search users, invoices, keys...">
+<span style="flex:1"></span>
+<button type="button" class="icon-btn" id="notifications-btn" aria-label="Notifications"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3a5 5 0 0 0-5 5v3l-1.5 3h13L15 11V8a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span class="sr-only">3 unread</span></button>
+<button type="button" class="avatar-btn" id="avatar-menu" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">JD</button>
+<nav class="mobile-nav" aria-label="Primary (mobile)" id="mobile-nav"><button type="button" id="mobile-nav-toggle" aria-label="Toggle navigation">Menu</button><a href="#" id="m-nav-overview">Overview</a><a href="#" id="m-nav-analytics">Analytics</a><a href="#" id="m-nav-users">Users</a><a href="#" id="m-nav-teams">Teams</a><a href="#" id="m-nav-roles-and-permissions">Roles and permissions</a><a href="#" id="m-nav-billing">Billing</a><a href="#" id="m-nav-invoices">Invoices</a><a href="#" id="m-nav-plans">Plans</a></nav>
+</header>
+<div class="shell">
+<nav class="left" aria-label="Primary" id="left-nav"><a href="#" id="nav-overview">Overview</a><a href="#" id="nav-analytics">Analytics</a><a href="#" id="nav-users" class="on" aria-current="page">Users</a><a href="#" id="nav-teams">Teams</a><a href="#" id="nav-roles-and-permissions">Roles and permissions</a><a href="#" id="nav-billing">Billing</a><a href="#" id="nav-invoices">Invoices</a><a href="#" id="nav-plans">Plans</a><a href="#" id="nav-usage">Usage</a><a href="#" id="nav-audit-log">Audit log</a><a href="#" id="nav-api-keys">API keys</a><a href="#" id="nav-webhooks">Webhooks</a><a href="#" id="nav-integrations">Integrations</a><a href="#" id="nav-domains">Domains</a><a href="#" id="nav-security">Security</a><a href="#" id="nav-single-sign-on">Single sign-on</a><a href="#" id="nav-support-inbox">Support inbox</a><a href="#" id="nav-release-notes">Release notes</a><a href="#" id="nav-status-page">Status page</a><a href="#" id="nav-documentation">Documentation</a><a href="#" id="nav-feedback">Feedback</a><a href="#" id="nav-branding">Branding</a><a href="#" id="nav-notification-rules">Notification rules</a><a href="#" id="nav-data-export">Data export</a><a href="#" id="nav-settings">Settings</a></nav>
+<main class="content">
+<h1 style="margin:0 0 12px;font-size:22px">Users</h1>
+<section class="kpis" aria-label="Key metrics">
+<div class="kpi"><div class="muted">Active users</div><div class="v">1,284</div><div class="d">+3.1% this month</div><a href="#" id="kpi-1-link">View report</a></div>
+<div class="kpi"><div class="muted">Monthly recurring revenue</div><div class="v">$48,210</div><div class="d">+1.8% this month</div><a href="#" id="kpi-2-link">View report</a></div>
+<div class="kpi"><div class="muted">Churn rate</div><div class="v">2.4%</div><div class="d">-0.3 points</div><a href="#" id="kpi-3-link">View report</a></div>
+<div class="kpi"><div class="muted">Open support tickets</div><div class="v">17</div><div class="d">4 awaiting reply</div><a href="#" id="kpi-4-link">View report</a></div>
+</section>
+<div class="tools" role="search" aria-label="Filter users">
+<label for="user-search" class="sr-only">Search users</label><input type="search" id="user-search" placeholder="Search users" style="width:220px">
+<label for="filter-status" class="sr-only">Status</label><select id="filter-status"><option>All statuses</option><option>Active</option><option>Invited</option><option>Suspended</option></select>
+<label for="filter-role" class="sr-only">Role</label><select id="filter-role"><option>All roles</option><option>Admin</option><option>Editor</option><option>Viewer</option><option>Billing</option></select>
+<label for="filter-plan" class="sr-only">Plan</label><select id="filter-plan"><option>All plans</option><option>Free</option><option>Team</option><option>Business</option><option>Enterprise</option></select>
+<button type="button" class="btn" id="clear-filters">Clear filters</button>
+<span style="flex:1"></span>
+<button type="button" class="btn" id="export-btn">Export</button>
+<button type="button" class="btn primary" id="add-user-btn">Add user</button>
+</div>
+<div class="bulk" id="bulk-bar" role="toolbar" aria-label="Bulk actions"><span id="selected-count">0 selected</span>
+<button type="button" class="btn" id="bulk-role" disabled>Change role</button><button type="button" class="btn" id="bulk-suspend" disabled>Suspend</button><button type="button" class="btn danger" id="bulk-delete" disabled>Delete selected</button></div>
+<table id="users-table" aria-label="Users">
+<thead><tr><th scope="col" class="c-chk"><input type="checkbox" id="select-all" aria-label="Select all users"></th><th scope="col" aria-sort="ascending"><button type="button" class="sortbtn" id="sort-name">Name</button></th><th scope="col" aria-sort="none"><button type="button" class="sortbtn" id="sort-email">Email</button></th><th scope="col" aria-sort="none"><button type="button" class="sortbtn" id="sort-role">Role</button></th><th scope="col" aria-sort="none"><button type="button" class="sortbtn" id="sort-status">Status</button></th><th scope="col" aria-sort="none"><button type="button" class="sortbtn" id="sort-plan">Plan</button></th><th scope="col" aria-sort="none"><button type="button" class="sortbtn" id="sort-last-active">Last active</button></th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr id="row-u1">
+<td class="c-chk"><input type="checkbox" id="sel-u1" name="sel" aria-label="Select Bastian Sandoval"></td>
+<td class="c-name"><a href="#user-1" id="name-u1">Bastian Sandoval</a></td>
+<td>bastian.sandoval@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u1" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u2" class="clk" data-user="2" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u2" name="sel" aria-label="Select Pavel Santos"></td>
+<td class="c-name"><span class="nm">Pavel Santos</span></td>
+<td>pavel.santos@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u2" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u3">
+<td class="c-chk"><input type="checkbox" id="sel-u3" name="sel" aria-label="Select Hiro Haddad"></td>
+<td class="c-name"><a href="#user-3" id="name-u3">Hiro Haddad</a></td>
+<td>hiro.haddad@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Free</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u3" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u4">
+<td class="c-chk"><input type="checkbox" id="sel-u4" name="sel" aria-label="Select Dalia Brandt"></td>
+<td class="c-name"><a href="#user-4" id="name-u4">Dalia Brandt</a></td>
+<td>dalia.brandt@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u4" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u5" class="clk" data-user="5" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u5" name="sel" aria-label="Select Vera Rahimi"></td>
+<td class="c-name"><span class="nm">Vera Rahimi</span></td>
+<td>vera.rahimi@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u5" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u6">
+<td class="c-chk"><input type="checkbox" id="sel-u6" name="sel" aria-label="Select Chiara Zhou"></td>
+<td class="c-name"><a href="#user-6" id="name-u6">Chiara Zhou</a></td>
+<td>chiara.zhou@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">1 hour ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u6" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u7">
+<td class="c-chk"><input type="checkbox" id="sel-u7" name="sel" aria-label="Select Jonas Iyer"></td>
+<td class="c-name"><a href="#user-7" id="name-u7">Jonas Iyer</a></td>
+<td>jonas.iyer@tallgrass.dev</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u7" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u8" class="clk" data-user="8" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u8" name="sel" aria-label="Select Jonas Okafor"></td>
+<td class="c-name"><span class="nm">Jonas Okafor</span></td>
+<td>jonas.okafor@tallgrass.dev</td>
+<td>Editor</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Business</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u8" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u9">
+<td class="c-chk"><input type="checkbox" id="sel-u9" name="sel" aria-label="Select Hiro Santos"></td>
+<td class="c-name"><a href="#user-9" id="name-u9">Hiro Santos</a></td>
+<td>hiro.santos@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Team</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u9" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u10">
+<td class="c-chk"><input type="checkbox" id="sel-u10" name="sel" aria-label="Select Juno Okafor"></td>
+<td class="c-name"><a href="#user-10" id="name-u10">Juno Okafor</a></td>
+<td>juno.okafor@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u10" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u11" class="clk" data-user="11" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u11" name="sel" aria-label="Select Mateo Nakamura"></td>
+<td class="c-name"><span class="nm">Mateo Nakamura</span></td>
+<td>mateo.nakamura@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u11" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u12">
+<td class="c-chk"><input type="checkbox" id="sel-u12" name="sel" aria-label="Select Kofi Ibarra"></td>
+<td class="c-name"><a href="#user-12" id="name-u12">Kofi Ibarra</a></td>
+<td>kofi.ibarra@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u12" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u13">
+<td class="c-chk"><input type="checkbox" id="sel-u13" name="sel" aria-label="Select Freya Kessler"></td>
+<td class="c-name"><a href="#user-13" id="name-u13">Freya Kessler</a></td>
+<td>freya.kessler@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Team</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u13" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u14" class="clk" data-user="14" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u14" name="sel" aria-label="Select Marcus Webb"></td>
+<td class="c-name"><span class="nm">Marcus Webb</span></td>
+<td>marcus.webb@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u14" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u15">
+<td class="c-chk"><input type="checkbox" id="sel-u15" name="sel" aria-label="Select Juno Bergstrom"></td>
+<td class="c-name"><a href="#user-15" id="name-u15">Juno Bergstrom</a></td>
+<td>juno.bergstrom@quillmail.net</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u15" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u16">
+<td class="c-chk"><input type="checkbox" id="sel-u16" name="sel" aria-label="Select Hana Quigley"></td>
+<td class="c-name"><a href="#user-16" id="name-u16">Hana Quigley</a></td>
+<td>hana.quigley@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u16" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u17" class="clk" data-user="17" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u17" name="sel" aria-label="Select Wen Whitlock"></td>
+<td class="c-name"><span class="nm">Wen Whitlock</span></td>
+<td>wen.whitlock@quillmail.net</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Business</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u17" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u18">
+<td class="c-chk"><input type="checkbox" id="sel-u18" name="sel" aria-label="Select Talia Marchetti"></td>
+<td class="c-name"><a href="#user-18" id="name-u18">Talia Marchetti</a></td>
+<td>talia.marchetti@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Enterprise</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u18" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u19">
+<td class="c-chk"><input type="checkbox" id="sel-u19" name="sel" aria-label="Select Umar Quigley"></td>
+<td class="c-name"><a href="#user-19" id="name-u19">Umar Quigley</a></td>
+<td>umar.quigley@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u19" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u20" class="clk" data-user="20" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u20" name="sel" aria-label="Select Bastian Ibarra"></td>
+<td class="c-name"><span class="nm">Bastian Ibarra</span></td>
+<td>bastian.ibarra@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u20" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u21">
+<td class="c-chk"><input type="checkbox" id="sel-u21" name="sel" aria-label="Select Bea Brandt"></td>
+<td class="c-name"><a href="#user-21" id="name-u21">Bea Brandt</a></td>
+<td>bea.brandt@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u21" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u22">
+<td class="c-chk"><input type="checkbox" id="sel-u22" name="sel" aria-label="Select Umar Mbeki"></td>
+<td class="c-name"><a href="#user-22" id="name-u22">Umar Mbeki</a></td>
+<td>umar.mbeki@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u22" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u23" class="clk" data-user="23" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u23" name="sel" aria-label="Select Rosa Marchetti"></td>
+<td class="c-name"><span class="nm">Rosa Marchetti</span></td>
+<td>rosa.marchetti@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u23" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u24">
+<td class="c-chk"><input type="checkbox" id="sel-u24" name="sel" aria-label="Select Zainab Rahimi"></td>
+<td class="c-name"><a href="#user-24" id="name-u24">Zainab Rahimi</a></td>
+<td>zainab.rahimi@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u24" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u25">
+<td class="c-chk"><input type="checkbox" id="sel-u25" name="sel" aria-label="Select Soren Ibarra"></td>
+<td class="c-name"><a href="#user-25" id="name-u25">Soren Ibarra</a></td>
+<td>soren.ibarra@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u25" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u26" class="clk" data-user="26" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u26" name="sel" aria-label="Select Wen Quigley"></td>
+<td class="c-name"><span class="nm">Wen Quigley</span></td>
+<td>wen.quigley@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u26" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u27">
+<td class="c-chk"><input type="checkbox" id="sel-u27" name="sel" aria-label="Select Odile Hartmann"></td>
+<td class="c-name"><a href="#user-27" id="name-u27">Odile Hartmann</a></td>
+<td>odile.hartmann@quillmail.net</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u27" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u28">
+<td class="c-chk"><input type="checkbox" id="sel-u28" name="sel" aria-label="Select Cormac Moreau"></td>
+<td class="c-name"><a href="#user-28" id="name-u28">Cormac Moreau</a></td>
+<td>cormac.moreau@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u28" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u29" class="clk" data-user="29" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u29" name="sel" aria-label="Select Nikolai Iyer"></td>
+<td class="c-name"><span class="nm">Nikolai Iyer</span></td>
+<td>nikolai.iyer@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u29" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u30">
+<td class="c-chk"><input type="checkbox" id="sel-u30" name="sel" aria-label="Select Dmitri Eriksen"></td>
+<td class="c-name"><a href="#user-30" id="name-u30">Dmitri Eriksen</a></td>
+<td>dmitri.eriksen@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u30" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u31">
+<td class="c-chk"><input type="checkbox" id="sel-u31" name="sel" aria-label="Select Amara Nakamura"></td>
+<td class="c-name"><a href="#user-31" id="name-u31">Amara Nakamura</a></td>
+<td>amara.nakamura@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u31" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u32" class="clk" data-user="32" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u32" name="sel" aria-label="Select Hana Castellanos"></td>
+<td class="c-name"><span class="nm">Hana Castellanos</span></td>
+<td>hana.castellanos@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u32" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u33">
+<td class="c-chk"><input type="checkbox" id="sel-u33" name="sel" aria-label="Select Bea Petrov"></td>
+<td class="c-name"><a href="#user-33" id="name-u33">Bea Petrov</a></td>
+<td>bea.petrov@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u33" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u34">
+<td class="c-chk"><input type="checkbox" id="sel-u34" name="sel" aria-label="Select Cormac Marchetti"></td>
+<td class="c-name"><a href="#user-34" id="name-u34">Cormac Marchetti</a></td>
+<td>cormac.marchetti@harborlane.io</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u34" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u35" class="clk" data-user="35" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u35" name="sel" aria-label="Select Quinn Mbeki"></td>
+<td class="c-name"><span class="nm">Quinn Mbeki</span></td>
+<td>quinn.mbeki@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u35" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u36">
+<td class="c-chk"><input type="checkbox" id="sel-u36" name="sel" aria-label="Select Elena Hartmann"></td>
+<td class="c-name"><a href="#user-36" id="name-u36">Elena Hartmann</a></td>
+<td>elena.hartmann@fernwood.co</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u36" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u37">
+<td class="c-chk"><input type="checkbox" id="sel-u37" name="sel" aria-label="Select Odile Petrov"></td>
+<td class="c-name"><a href="#user-37" id="name-u37">Odile Petrov</a></td>
+<td>odile.petrov@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u37" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u38" class="clk" data-user="38" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u38" name="sel" aria-label="Select Jonas Kessler"></td>
+<td class="c-name"><span class="nm">Jonas Kessler</span></td>
+<td>jonas.kessler@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u38" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u39">
+<td class="c-chk"><input type="checkbox" id="sel-u39" name="sel" aria-label="Select Wen Brandt"></td>
+<td class="c-name"><a href="#user-39" id="name-u39">Wen Brandt</a></td>
+<td>wen.brandt@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u39" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u40">
+<td class="c-chk"><input type="checkbox" id="sel-u40" name="sel" aria-label="Select Nikolai Petrov"></td>
+<td class="c-name"><a href="#user-40" id="name-u40">Nikolai Petrov</a></td>
+<td>nikolai.petrov@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u40" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u41" class="clk" data-user="41" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u41" name="sel" aria-label="Select Ines Kowalski"></td>
+<td class="c-name"><span class="nm">Ines Kowalski</span></td>
+<td>ines.kowalski@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u41" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u42">
+<td class="c-chk"><input type="checkbox" id="sel-u42" name="sel" aria-label="Select Leila Santos"></td>
+<td class="c-name"><a href="#user-42" id="name-u42">Leila Santos</a></td>
+<td>leila.santos@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u42" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u43">
+<td class="c-chk"><input type="checkbox" id="sel-u43" name="sel" aria-label="Select Freya Haddad"></td>
+<td class="c-name"><a href="#user-43" id="name-u43">Freya Haddad</a></td>
+<td>freya.haddad@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u43" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u44" class="clk" data-user="44" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u44" name="sel" aria-label="Select Isaac Castellanos"></td>
+<td class="c-name"><span class="nm">Isaac Castellanos</span></td>
+<td>isaac.castellanos@tallgrass.dev</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u44" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u45">
+<td class="c-chk"><input type="checkbox" id="sel-u45" name="sel" aria-label="Select Zainab Castellanos"></td>
+<td class="c-name"><a href="#user-45" id="name-u45">Zainab Castellanos</a></td>
+<td>zainab.castellanos@tallgrass.dev</td>
+<td>Admin</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Business</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u45" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u46">
+<td class="c-chk"><input type="checkbox" id="sel-u46" name="sel" aria-label="Select Kofi Haddad"></td>
+<td class="c-name"><a href="#user-46" id="name-u46">Kofi Haddad</a></td>
+<td>kofi.haddad@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u46" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u47" class="clk" data-user="47" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u47" name="sel" aria-label="Select Freya Varga"></td>
+<td class="c-name"><span class="nm">Freya Varga</span></td>
+<td>freya.varga@fernwood.co</td>
+<td>Viewer</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Business</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u47" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u48">
+<td class="c-chk"><input type="checkbox" id="sel-u48" name="sel" aria-label="Select Soren Okafor"></td>
+<td class="c-name"><a href="#user-48" id="name-u48">Soren Okafor</a></td>
+<td>soren.okafor@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u48" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u49">
+<td class="c-chk"><input type="checkbox" id="sel-u49" name="sel" aria-label="Select Bastian Castellanos"></td>
+<td class="c-name"><a href="#user-49" id="name-u49">Bastian Castellanos</a></td>
+<td>bastian.castellanos@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Business</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u49" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u50" class="clk" data-user="50" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u50" name="sel" aria-label="Select Dalia Sandoval"></td>
+<td class="c-name"><span class="nm">Dalia Sandoval</span></td>
+<td>dalia.sandoval@harborlane.io</td>
+<td>Editor</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u50" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u51">
+<td class="c-chk"><input type="checkbox" id="sel-u51" name="sel" aria-label="Select Mira Nakamura"></td>
+<td class="c-name"><a href="#user-51" id="name-u51">Mira Nakamura</a></td>
+<td>mira.nakamura@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Business</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u51" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u52">
+<td class="c-chk"><input type="checkbox" id="sel-u52" name="sel" aria-label="Select Wen Kessler"></td>
+<td class="c-name"><a href="#user-52" id="name-u52">Wen Kessler</a></td>
+<td>wen.kessler@tallgrass.dev</td>
+<td>Editor</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u52" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u53" class="clk" data-user="53" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u53" name="sel" aria-label="Select Jonas Lindqvist"></td>
+<td class="c-name"><span class="nm">Jonas Lindqvist</span></td>
+<td>jonas.lindqvist@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Business</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u53" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u54">
+<td class="c-chk"><input type="checkbox" id="sel-u54" name="sel" aria-label="Select Dmitri Haddad"></td>
+<td class="c-name"><a href="#user-54" id="name-u54">Dmitri Haddad</a></td>
+<td>dmitri.haddad@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u54" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u55">
+<td class="c-chk"><input type="checkbox" id="sel-u55" name="sel" aria-label="Select Ximena Ibarra"></td>
+<td class="c-name"><a href="#user-55" id="name-u55">Ximena Ibarra</a></td>
+<td>ximena.ibarra@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u55" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u56" class="clk" data-user="56" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u56" name="sel" aria-label="Select Soren Bergstrom"></td>
+<td class="c-name"><span class="nm">Soren Bergstrom</span></td>
+<td>soren.bergstrom@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u56" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u57">
+<td class="c-chk"><input type="checkbox" id="sel-u57" name="sel" aria-label="Select Soren Nakamura"></td>
+<td class="c-name"><a href="#user-57" id="name-u57">Soren Nakamura</a></td>
+<td>soren.nakamura@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Team</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u57" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u58">
+<td class="c-chk"><input type="checkbox" id="sel-u58" name="sel" aria-label="Select Bea Abara"></td>
+<td class="c-name"><a href="#user-58" id="name-u58">Bea Abara</a></td>
+<td>bea.abara@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u58" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u59" class="clk" data-user="59" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u59" name="sel" aria-label="Select Juno Nakamura"></td>
+<td class="c-name"><span class="nm">Juno Nakamura</span></td>
+<td>juno.nakamura@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u59" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u60">
+<td class="c-chk"><input type="checkbox" id="sel-u60" name="sel" aria-label="Select Dalia Delacroix"></td>
+<td class="c-name"><a href="#user-60" id="name-u60">Dalia Delacroix</a></td>
+<td>dalia.delacroix@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u60" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u61">
+<td class="c-chk"><input type="checkbox" id="sel-u61" name="sel" aria-label="Select Vera Nakamura"></td>
+<td class="c-name"><a href="#user-61" id="name-u61">Vera Nakamura</a></td>
+<td>vera.nakamura@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u61" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u62" class="clk" data-user="62" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u62" name="sel" aria-label="Select Priya Raman"></td>
+<td class="c-name"><span class="nm">Priya Raman</span></td>
+<td>priya.raman@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Business</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u62" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u63">
+<td class="c-chk"><input type="checkbox" id="sel-u63" name="sel" aria-label="Select Quinn Eriksen"></td>
+<td class="c-name"><a href="#user-63" id="name-u63">Quinn Eriksen</a></td>
+<td>quinn.eriksen@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u63" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u64">
+<td class="c-chk"><input type="checkbox" id="sel-u64" name="sel" aria-label="Select Dalia Nakamura"></td>
+<td class="c-name"><a href="#user-64" id="name-u64">Dalia Nakamura</a></td>
+<td>dalia.nakamura@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">1 hour ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u64" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u65" class="clk" data-user="65" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u65" name="sel" aria-label="Select Greta Quigley"></td>
+<td class="c-name"><span class="nm">Greta Quigley</span></td>
+<td>greta.quigley@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Team</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u65" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u66">
+<td class="c-chk"><input type="checkbox" id="sel-u66" name="sel" aria-label="Select Kofi Rahimi"></td>
+<td class="c-name"><a href="#user-66" id="name-u66">Kofi Rahimi</a></td>
+<td>kofi.rahimi@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u66" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u67">
+<td class="c-chk"><input type="checkbox" id="sel-u67" name="sel" aria-label="Select Leila Marchetti"></td>
+<td class="c-name"><a href="#user-67" id="name-u67">Leila Marchetti</a></td>
+<td>leila.marchetti@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Team</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u67" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u68" class="clk" data-user="68" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u68" name="sel" aria-label="Select Jonas Delacroix"></td>
+<td class="c-name"><span class="nm">Jonas Delacroix</span></td>
+<td>jonas.delacroix@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u68" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u69">
+<td class="c-chk"><input type="checkbox" id="sel-u69" name="sel" aria-label="Select Gideon Petrov"></td>
+<td class="c-name"><a href="#user-69" id="name-u69">Gideon Petrov</a></td>
+<td>gideon.petrov@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u69" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u70">
+<td class="c-chk"><input type="checkbox" id="sel-u70" name="sel" aria-label="Select Amara Mbeki"></td>
+<td class="c-name"><a href="#user-70" id="name-u70">Amara Mbeki</a></td>
+<td>amara.mbeki@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u70" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u71" class="clk" data-user="71" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u71" name="sel" aria-label="Select Talia Nakamura"></td>
+<td class="c-name"><span class="nm">Talia Nakamura</span></td>
+<td>talia.nakamura@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u71" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u72">
+<td class="c-chk"><input type="checkbox" id="sel-u72" name="sel" aria-label="Select Rosa Novak"></td>
+<td class="c-name"><a href="#user-72" id="name-u72">Rosa Novak</a></td>
+<td>rosa.novak@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Free</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u72" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u73">
+<td class="c-chk"><input type="checkbox" id="sel-u73" name="sel" aria-label="Select Dalia Zhou"></td>
+<td class="c-name"><a href="#user-73" id="name-u73">Dalia Zhou</a></td>
+<td>dalia.zhou@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u73" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u74" class="clk" data-user="74" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u74" name="sel" aria-label="Select Kofi Kowalski"></td>
+<td class="c-name"><span class="nm">Kofi Kowalski</span></td>
+<td>kofi.kowalski@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Free</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u74" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u75">
+<td class="c-chk"><input type="checkbox" id="sel-u75" name="sel" aria-label="Select Hiro Fitzgerald"></td>
+<td class="c-name"><a href="#user-75" id="name-u75">Hiro Fitzgerald</a></td>
+<td>hiro.fitzgerald@tallgrass.dev</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u75" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u76">
+<td class="c-chk"><input type="checkbox" id="sel-u76" name="sel" aria-label="Select Hana Osei"></td>
+<td class="c-name"><a href="#user-76" id="name-u76">Hana Osei</a></td>
+<td>hana.osei@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u76" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u77" class="clk" data-user="77" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u77" name="sel" aria-label="Select Arlo Novak"></td>
+<td class="c-name"><span class="nm">Arlo Novak</span></td>
+<td>arlo.novak@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">1 hour ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u77" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u78">
+<td class="c-chk"><input type="checkbox" id="sel-u78" name="sel" aria-label="Select Tobias Lindqvist"></td>
+<td class="c-name"><a href="#user-78" id="name-u78">Tobias Lindqvist</a></td>
+<td>tobias.lindqvist@harborlane.io</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u78" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u79">
+<td class="c-chk"><input type="checkbox" id="sel-u79" name="sel" aria-label="Select Cormac Novak"></td>
+<td class="c-name"><a href="#user-79" id="name-u79">Cormac Novak</a></td>
+<td>cormac.novak@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u79" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u80" class="clk" data-user="80" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u80" name="sel" aria-label="Select Yusuf Moreau"></td>
+<td class="c-name"><span class="nm">Yusuf Moreau</span></td>
+<td>yusuf.moreau@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u80" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u81">
+<td class="c-chk"><input type="checkbox" id="sel-u81" name="sel" aria-label="Select Vera Eriksen"></td>
+<td class="c-name"><a href="#user-81" id="name-u81">Vera Eriksen</a></td>
+<td>vera.eriksen@harborlane.io</td>
+<td>Admin</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Enterprise</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u81" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u82">
+<td class="c-chk"><input type="checkbox" id="sel-u82" name="sel" aria-label="Select Cormac Okafor"></td>
+<td class="c-name"><a href="#user-82" id="name-u82">Cormac Okafor</a></td>
+<td>cormac.okafor@tallgrass.dev</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Free</td>
+<td class="muted">Last week</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u82" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u83" class="clk" data-user="83" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u83" name="sel" aria-label="Select Hana Novak"></td>
+<td class="c-name"><span class="nm">Hana Novak</span></td>
+<td>hana.novak@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u83" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u84">
+<td class="c-chk"><input type="checkbox" id="sel-u84" name="sel" aria-label="Select Yusuf Okafor"></td>
+<td class="c-name"><a href="#user-84" id="name-u84">Yusuf Okafor</a></td>
+<td>yusuf.okafor@harborlane.io</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u84" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u85">
+<td class="c-chk"><input type="checkbox" id="sel-u85" name="sel" aria-label="Select Freya Marchetti"></td>
+<td class="c-name"><a href="#user-85" id="name-u85">Freya Marchetti</a></td>
+<td>freya.marchetti@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Just now</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u85" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u86" class="clk" data-user="86" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u86" name="sel" aria-label="Select Isaac Moreau"></td>
+<td class="c-name"><span class="nm">Isaac Moreau</span></td>
+<td>isaac.moreau@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">2 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u86" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u87">
+<td class="c-chk"><input type="checkbox" id="sel-u87" name="sel" aria-label="Select Vera Lindqvist"></td>
+<td class="c-name"><a href="#user-87" id="name-u87">Vera Lindqvist</a></td>
+<td>vera.lindqvist@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Team</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u87" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u88">
+<td class="c-chk"><input type="checkbox" id="sel-u88" name="sel" aria-label="Select Hiro Kowalski"></td>
+<td class="c-name"><a href="#user-88" id="name-u88">Hiro Kowalski</a></td>
+<td>hiro.kowalski@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Team</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u88" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u89" class="clk" data-user="89" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u89" name="sel" aria-label="Select Freya Hartmann"></td>
+<td class="c-name"><span class="nm">Freya Hartmann</span></td>
+<td>freya.hartmann@tallgrass.dev</td>
+<td>Admin</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Enterprise</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u89" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u90">
+<td class="c-chk"><input type="checkbox" id="sel-u90" name="sel" aria-label="Select Greta Santos"></td>
+<td class="c-name"><a href="#user-90" id="name-u90">Greta Santos</a></td>
+<td>greta.santos@fernwood.co</td>
+<td>Billing</td>
+<td><span class="badge suspended">Suspended</span></td>
+<td>Enterprise</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u90" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u91">
+<td class="c-chk"><input type="checkbox" id="sel-u91" name="sel" aria-label="Select Pavel Sandoval"></td>
+<td class="c-name"><a href="#user-91" id="name-u91">Pavel Sandoval</a></td>
+<td>pavel.sandoval@fernwood.co</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u91" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u92" class="clk" data-user="92" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u92" name="sel" aria-label="Select Farid Bergstrom"></td>
+<td class="c-name"><span class="nm">Farid Bergstrom</span></td>
+<td>farid.bergstrom@quillmail.net</td>
+<td>Billing</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u92" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u93">
+<td class="c-chk"><input type="checkbox" id="sel-u93" name="sel" aria-label="Select Kavya Fitzgerald"></td>
+<td class="c-name"><a href="#user-93" id="name-u93">Kavya Fitzgerald</a></td>
+<td>kavya.fitzgerald@tallgrass.dev</td>
+<td>Billing</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Team</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u93" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u94">
+<td class="c-chk"><input type="checkbox" id="sel-u94" name="sel" aria-label="Select Emre Petrov"></td>
+<td class="c-name"><a href="#user-94" id="name-u94">Emre Petrov</a></td>
+<td>emre.petrov@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge invited">Invited</span></td>
+<td>Free</td>
+<td class="muted">Over a month ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u94" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u95" class="clk" data-user="95" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u95" name="sel" aria-label="Select Greta Novak"></td>
+<td class="c-name"><span class="nm">Greta Novak</span></td>
+<td>greta.novak@tallgrass.dev</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">5 days ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u95" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u96">
+<td class="c-chk"><input type="checkbox" id="sel-u96" name="sel" aria-label="Select Soren Quigley"></td>
+<td class="c-name"><a href="#user-96" id="name-u96">Soren Quigley</a></td>
+<td>soren.quigley@quillmail.net</td>
+<td>Editor</td>
+<td><span class="badge active">Active</span></td>
+<td>Enterprise</td>
+<td class="muted">3 weeks ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u96" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u97">
+<td class="c-chk"><input type="checkbox" id="sel-u97" name="sel" aria-label="Select Talia Whitlock"></td>
+<td class="c-name"><a href="#user-97" id="name-u97">Talia Whitlock</a></td>
+<td>talia.whitlock@fernwood.co</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">12 minutes ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u97" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u98" class="clk" data-user="98" onclick="void(this.dataset.opened=1)">
+<td class="c-chk"><input type="checkbox" id="sel-u98" name="sel" aria-label="Select Hiro Brandt"></td>
+<td class="c-name"><span class="nm">Hiro Brandt</span></td>
+<td>hiro.brandt@harborlane.io</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u98" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u99">
+<td class="c-chk"><input type="checkbox" id="sel-u99" name="sel" aria-label="Select Ines Hartmann"></td>
+<td class="c-name"><a href="#user-99" id="name-u99">Ines Hartmann</a></td>
+<td>ines.hartmann@quillmail.net</td>
+<td>Viewer</td>
+<td><span class="badge active">Active</span></td>
+<td>Business</td>
+<td class="muted">Yesterday</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u99" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+<tr id="row-u100">
+<td class="c-chk"><input type="checkbox" id="sel-u100" name="sel" aria-label="Select Juno Fitzgerald"></td>
+<td class="c-name"><a href="#user-100" id="name-u100">Juno Fitzgerald</a></td>
+<td>juno.fitzgerald@harborlane.io</td>
+<td>Admin</td>
+<td><span class="badge active">Active</span></td>
+<td>Team</td>
+<td class="muted">3 hours ago</td>
+<td class="c-act"><button type="button" class="icon-btn" id="kebab-u100" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button></td>
+</tr>
+</tbody></table>
+<nav class="pager" aria-label="Pagination"><span class="muted">Showing 1 to 100 of 1,284 users</span><span style="flex:1"></span>
+<label for="rows-per-page">Rows per page</label><select id="rows-per-page"><option>25</option><option>50</option><option selected>100</option></select>
+<button type="button" id="page-prev" disabled>Previous</button><a href="#" id="page-1" aria-current="page">1</a><a href="#" id="page-2">2</a><a href="#" id="page-3">3</a><a href="#" id="page-13">13</a><a href="#" id="page-next">Next</a></nav>
+</main></div>
+<script>
+
+var boxes = document.querySelectorAll('input[name=sel]');
+function upd() { var n = document.querySelectorAll('input[name=sel]:checked').length; document.getElementById('selected-count').textContent = n + ' selected'; ['bulk-role', 'bulk-suspend', 'bulk-delete'].forEach(function (id) { document.getElementById(id).disabled = n === 0; }); }
+boxes.forEach(function (b) { b.addEventListener('change', upd); });
+document.getElementById('select-all').addEventListener('change', function (e) { boxes.forEach(function (b) { b.checked = e.target.checked; }); upd(); });
+</script>
+</body>
+</html>

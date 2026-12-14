@@ -58,6 +58,8 @@ const browser = await chromium.launch({ headless: true, executablePath: CFT });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 let blocked = 0;
 await ctx.route('**/*', (r) => (r.request().url().startsWith(BASE + '/') ? r.continue() : (blocked++, r.abort())));
+// Gold selectors may point into an open shadow root (flight-3): look there too.
+await ctx.addInitScript(() => { window.__dq = (sel) => { const walk = (root) => { const f = root.querySelector(sel); if (f) return f; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) { const r = walk(el.shadowRoot); if (r) return r; } return null; }; return walk(document); }; });
 const page = await ctx.newPage();
 
 const pages = [...new Set(goals.map((g) => g.page))];
@@ -81,7 +83,7 @@ for (const file of pages) {
   for (const ref of refs) {
     const h = await page.locator(`aria-ref=${ref}`).elementHandle({ timeout: 1000 }).catch(() => null);
     if (!h) continue;
-    const hits = await h.evaluate((el, gs) => Object.entries(gs).filter(([, sels]) => sels.some((s) => document.querySelector(s) === el)).map(([id]) => id), goldHandles);
+    const hits = await h.evaluate((el, gs) => Object.entries(gs).filter(([, sels]) => sels.some((s) => window.__dq(s) === el)).map(([id]) => id), goldHandles);
     for (const id of hits) (pwRefOf[id] ??= []).push(ref);
     await h.dispose();
   }
@@ -91,7 +93,7 @@ for (const file of pages) {
     const t = performance.now(); const s = window.X.takeSnapshot(); const ms = performance.now() - t;
     const ids = Object.keys(s.index);
     const pos = {};
-    for (const [gid, sels] of Object.entries(gs)) { const els = sels.map((q) => document.querySelector(q)); const i = ids.findIndex((id) => { const e = window.X.elementFor(id); return els.some((g) => g && (g === e || e.contains(g) || g.contains(e))); }); pos[gid] = i; }
+    for (const [gid, sels] of Object.entries(gs)) { const els = sels.map((q) => window.__dq(q)); const i = ids.findIndex((id) => { const e = window.X.elementFor(id); return els.some((g) => g && (g === e || e.contains(g) || g.contains(e))); }); pos[gid] = i; }
     return { text: s.text, elements: s.elements, omitted: s.omitted, ms, pos };
   }, goldHandles);
   // Tier 0, 5 runs for latency.
@@ -102,7 +104,7 @@ for (const file of pages) {
     for (let k = 0; k < 5; k++) { r = window.XT0.extract(); ms.push(r.ms); }
     const gold = {};
     for (const [gid, sels] of Object.entries(gs)) {
-      const els = sels.map((q) => document.querySelector(q));
+      const els = sels.map((q) => window.__dq(q));
       // A gold element maps to the candidate that is it, else the closest candidate that contains it or that it contains.
       gold[gid] = r.cand.filter((c) => c.kind === 'act' && els.some((g) => g && (g === c.el || c.el.contains(g) || g.contains(c.el)))).map((c) => c.i);
     }
@@ -133,7 +135,7 @@ for (const file of pages) {
     const firstRank = Math.min(...gold.map((i) => order.indexOf(i)).filter((r) => r >= 0), Infinity);
     const pwFirst = Math.min(...(pwRefOf[g.id] ?? []).map((r) => actRefs.indexOf(r)).filter((r) => r >= 0), Infinity);
     const gr = {
-      id: g.id, page: file, type: g.type, goal: g.goal, goldCandidates: gold,
+      id: g.id, page: file, type: g.type, belowFold: !!g.below_fold, occluded: !!g.occluded, goal: g.goal, goldCandidates: gold,
       pw: { listed: !!pwRefOf[g.id], firstActionableIndex: Number.isFinite(pwFirst) ? pwFirst : null, recallAtK: Object.fromEntries(KS.map((k) => [k, pwFirst < k])) },
       xarvis: { listed: xs.pos[g.id] >= 0, index: xs.pos[g.id], recallAtK: Object.fromEntries(KS.map((k) => [k, xs.pos[g.id] >= 0 && xs.pos[g.id] < k])) },
       t0: { listed: gold.length > 0 },
