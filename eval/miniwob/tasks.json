@@ -1,0 +1,563 @@
+{
+ "source": "miniwob/registration.py at the pinned MiniWoB++ commit (see scripts/fetch-miniwob.mjs)",
+ "rule": "Every task in the official registry is included unless finishing it needs content drawn as canvas/SVG graphics or a pointer gesture other than a click (drag, draw, slider, resize, mouse movement, text selection). Tasks that need a keyboard key Xarvis does not send, a hover, or a color Xarvis does not read stay included and count as failures. Excluded tasks are listed with the reason; nothing else is filtered.",
+ "registryTasks": 125,
+ "included": 94,
+ "excluded": 31,
+ "notInRegistry": "button-delay, chase-circle, hover-shape, moving-items and simon-says have pages in miniwob/html but no registry entry, so they are not official tasks and are not run",
+ "tasks": [
+  {
+   "task": "bisect-angle",
+   "included": false,
+   "excludedBecause": "needs clicking a point on an SVG angle; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "book-flight",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "book-flight-nodelay",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "choose-date",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "choose-date-easy",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "choose-date-medium",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "choose-date-nodelay",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "choose-list",
+   "included": true
+  },
+  {
+   "task": "circle-center",
+   "included": false,
+   "excludedBecause": "needs clicking the center of an SVG circle; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "click-button",
+   "included": true
+  },
+  {
+   "task": "click-button-sequence",
+   "included": true
+  },
+  {
+   "task": "click-checkboxes",
+   "included": true
+  },
+  {
+   "task": "click-checkboxes-large",
+   "included": true
+  },
+  {
+   "task": "click-checkboxes-soft",
+   "included": true
+  },
+  {
+   "task": "click-checkboxes-transfer",
+   "included": true
+  },
+  {
+   "task": "click-collapsible",
+   "included": true
+  },
+  {
+   "task": "click-collapsible-2",
+   "included": true
+  },
+  {
+   "task": "click-collapsible-2-nodelay",
+   "included": true
+  },
+  {
+   "task": "click-collapsible-nodelay",
+   "included": true
+  },
+  {
+   "task": "click-color",
+   "included": true
+  },
+  {
+   "task": "click-dialog",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "click-dialog-2",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "click-link",
+   "included": true
+  },
+  {
+   "task": "click-menu",
+   "included": true
+  },
+  {
+   "task": "click-menu-2",
+   "included": true
+  },
+  {
+   "task": "click-option",
+   "included": true
+  },
+  {
+   "task": "click-pie",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "click-pie-nodelay",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "click-scroll-list",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "click-shades",
+   "included": true
+  },
+  {
+   "task": "click-shape",
+   "included": false,
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "click-tab",
+   "included": true
+  },
+  {
+   "task": "click-tab-2",
+   "included": true
+  },
+  {
+   "task": "click-tab-2-easy",
+   "included": true
+  },
+  {
+   "task": "click-tab-2-hard",
+   "included": true
+  },
+  {
+   "task": "click-tab-2-medium",
+   "included": true
+  },
+  {
+   "task": "click-test",
+   "included": true
+  },
+  {
+   "task": "click-test-2",
+   "included": true
+  },
+  {
+   "task": "click-test-transfer",
+   "included": true
+  },
+  {
+   "task": "click-widget",
+   "included": true
+  },
+  {
+   "task": "copy-paste",
+   "included": true
+  },
+  {
+   "task": "copy-paste-2",
+   "included": true
+  },
+  {
+   "task": "count-shape",
+   "included": false,
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "count-sides",
+   "included": false,
+   "excludedBecause": "the shape is drawn on a <canvas>; a DOM-only agent cannot see it"
+  },
+  {
+   "task": "drag-box",
+   "included": false,
+   "excludedBecause": "mouse drag"
+  },
+  {
+   "task": "drag-circle",
+   "included": false,
+   "excludedBecause": "mouse drag of an SVG circle"
+  },
+  {
+   "task": "drag-cube",
+   "included": false,
+   "excludedBecause": "mouse drag to rotate a CSS cube",
+   "registryNondeterministic": true
+  },
+  {
+   "task": "drag-items",
+   "included": false,
+   "excludedBecause": "mouse drag to reorder (jQuery sortable)"
+  },
+  {
+   "task": "drag-items-grid",
+   "included": false,
+   "excludedBecause": "mouse drag to reorder (jQuery sortable)"
+  },
+  {
+   "task": "drag-shapes",
+   "included": false,
+   "excludedBecause": "mouse drag of SVG shapes"
+  },
+  {
+   "task": "drag-sort-numbers",
+   "included": false,
+   "excludedBecause": "mouse drag to reorder (jQuery sortable)"
+  },
+  {
+   "task": "email-inbox",
+   "included": true
+  },
+  {
+   "task": "email-inbox-delete",
+   "included": true
+  },
+  {
+   "task": "email-inbox-forward",
+   "included": true
+  },
+  {
+   "task": "email-inbox-forward-nl",
+   "included": true
+  },
+  {
+   "task": "email-inbox-forward-nl-turk",
+   "included": true
+  },
+  {
+   "task": "email-inbox-important",
+   "included": true
+  },
+  {
+   "task": "email-inbox-nl-turk",
+   "included": true
+  },
+  {
+   "task": "email-inbox-noscroll",
+   "included": true
+  },
+  {
+   "task": "email-inbox-reply",
+   "included": true
+  },
+  {
+   "task": "email-inbox-star-reply",
+   "included": true
+  },
+  {
+   "task": "enter-date",
+   "included": true
+  },
+  {
+   "task": "enter-password",
+   "included": true
+  },
+  {
+   "task": "enter-text",
+   "included": true
+  },
+  {
+   "task": "enter-text-2",
+   "included": true
+  },
+  {
+   "task": "enter-text-dynamic",
+   "included": true
+  },
+  {
+   "task": "enter-time",
+   "included": true
+  },
+  {
+   "task": "find-midpoint",
+   "included": false,
+   "excludedBecause": "needs clicking a pixel midpoint between SVG points; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "find-word",
+   "included": true
+  },
+  {
+   "task": "focus-text",
+   "included": true
+  },
+  {
+   "task": "focus-text-2",
+   "included": true
+  },
+  {
+   "task": "grid-coordinate",
+   "included": false,
+   "excludedBecause": "needs clicking a coordinate on an SVG grid; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "guess-number",
+   "included": true
+  },
+  {
+   "task": "highlight-text",
+   "included": false,
+   "excludedBecause": "needs a mouse text selection (highlight) gesture"
+  },
+  {
+   "task": "highlight-text-2",
+   "included": false,
+   "excludedBecause": "needs a mouse text selection (highlight) gesture"
+  },
+  {
+   "task": "identify-shape",
+   "included": false,
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "login-user",
+   "included": true
+  },
+  {
+   "task": "login-user-popup",
+   "included": true
+  },
+  {
+   "task": "multi-layouts",
+   "included": true
+  },
+  {
+   "task": "multi-orderings",
+   "included": true
+  },
+  {
+   "task": "navigate-tree",
+   "included": true
+  },
+  {
+   "task": "number-checkboxes",
+   "included": true
+  },
+  {
+   "task": "read-table",
+   "included": true
+  },
+  {
+   "task": "read-table-2",
+   "included": true
+  },
+  {
+   "task": "resize-textarea",
+   "included": false,
+   "excludedBecause": "mouse drag of the resize handle"
+  },
+  {
+   "task": "right-angle",
+   "included": false,
+   "excludedBecause": "needs clicking a pixel point on SVG geometry; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "scroll-text",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "scroll-text-2",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "search-engine",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "simple-algebra",
+   "included": true
+  },
+  {
+   "task": "simple-arithmetic",
+   "included": true
+  },
+  {
+   "task": "social-media",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "social-media-all",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "social-media-some",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "terminal",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "text-editor",
+   "included": false,
+   "excludedBecause": "needs a mouse text selection inside a rich text editor before styling it"
+  },
+  {
+   "task": "text-transform",
+   "included": true
+  },
+  {
+   "task": "tic-tac-toe",
+   "included": true
+  },
+  {
+   "task": "unicode-test",
+   "included": true
+  },
+  {
+   "task": "use-autocomplete",
+   "included": true
+  },
+  {
+   "task": "use-autocomplete-nodelay",
+   "included": true
+  },
+  {
+   "task": "use-colorwheel",
+   "included": true
+  },
+  {
+   "task": "use-colorwheel-2",
+   "included": true
+  },
+  {
+   "task": "use-slider",
+   "included": false,
+   "excludedBecause": "mouse drag of a jQuery UI slider"
+  },
+  {
+   "task": "use-slider-2",
+   "included": false,
+   "excludedBecause": "mouse drag of jQuery UI sliders"
+  },
+  {
+   "task": "use-spinner",
+   "included": true
+  },
+  {
+   "task": "visual-addition",
+   "included": true
+  },
+  {
+   "task": "ascending-numbers",
+   "included": false,
+   "excludedBecause": "the numbers are placed inside an SVG drawing area; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+  },
+  {
+   "task": "buy-ticket",
+   "included": true
+  },
+  {
+   "task": "daily-calendar",
+   "included": false,
+   "excludedBecause": "mouse drag to create a calendar block"
+  },
+  {
+   "task": "drag-shapes-2",
+   "included": false,
+   "excludedBecause": "mouse drag of SVG shapes"
+  },
+  {
+   "task": "drag-single-shape",
+   "included": false,
+   "excludedBecause": "mouse drag of an SVG shape"
+  },
+  {
+   "task": "draw-circle",
+   "included": false,
+   "excludedBecause": "freehand drawing with the mouse"
+  },
+  {
+   "task": "draw-line",
+   "included": false,
+   "excludedBecause": "freehand drawing with the mouse"
+  },
+  {
+   "task": "find-greatest",
+   "included": true
+  },
+  {
+   "task": "form-sequence",
+   "included": false,
+   "excludedBecause": "one step is a mouse drag of a jQuery UI slider"
+  },
+  {
+   "task": "form-sequence-2",
+   "included": true
+  },
+  {
+   "task": "form-sequence-3",
+   "included": true
+  },
+  {
+   "task": "generate-number",
+   "included": true
+  },
+  {
+   "task": "hot-cold",
+   "included": false,
+   "excludedBecause": "needs mouse movement feedback (mousemove) to find a spot"
+  },
+  {
+   "task": "odd-or-even",
+   "included": true
+  },
+  {
+   "task": "order-food",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "phone-book",
+   "included": true,
+   "registryNondeterministic": true
+  },
+  {
+   "task": "sign-agreement",
+   "included": true
+  },
+  {
+   "task": "stock-market",
+   "included": false,
+   "excludedBecause": "the price is drawn into an SVG chart; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry",
+   "registryNondeterministic": true
+  }
+ ]
+}

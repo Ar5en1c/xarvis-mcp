@@ -131,6 +131,8 @@ try {
     `${pwDisable},${quiet.join(',')}`, `--gcm-checkin-url=${DEAD}/checkin`, `--gcm-registration-url=${DEAD}/register`, `--gcm-mcs-endpoint=${DEAD}`,
     `--gaia-url=${DEAD}`, `--google-base-url=${DEAD}`, '--no-pings', '--disable-domain-reliability', '--dns-prefetch-disable'];
   receipt.machine.launchArgs = launchArgs;
+  // Secure DNS off in the throwaway profile, so a resolver that advertises DNS over HTTPS is not probed by the browser.
+  fs.writeFileSync(path.join(profile, 'Local State'), JSON.stringify({ dns_over_https: { mode: 'off' } }));
   ctx = await chromium.launchPersistentContext(profile, {
     executablePath: CFT, headless: false, viewport: { width: 1100, height: 820 },
     ignoreDefaultArgs: ['--disable-extensions', pwDisable],

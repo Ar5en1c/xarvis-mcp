@@ -3,3 +3,4 @@ dist/
 eval/out/
 *.netlog.json
 .DS_Store
+eval/miniwob/vendor/
