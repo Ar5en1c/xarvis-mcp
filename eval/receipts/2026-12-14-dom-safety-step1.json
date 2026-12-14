@@ -1,6 +1,6 @@
 {
- "at": "2026-12-14T07:06:15.048Z",
- "gitHead": "d1239ec63b22e4dce626eb9d591fa5d3d63f22fa",
+ "at": "2026-12-14T07:49:10.627Z",
+ "gitHead": "db580541c5565254ce85dbf33309efae5a6bdc28",
  "gitDirty": 0,
  "gitDirtyFiles": [],
  "results": [
@@ -428,7 +428,7 @@
    "name": "the listener recorder indexes a clickable span and changes nothing in the page (no mutation, no click)",
    "ok": true,
    "got": {
-    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5494518169814202\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Archive\"",
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.32579520210486723\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Archive\"",
     "mutations": 0,
     "same": true,
     "log": null
@@ -451,7 +451,7 @@
   {
    "name": "an answer under a nonce the snapshot did not ask for adds no entry",
    "ok": true,
-   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.8310651120480108\ntitle: \nscroll: 0/720\n---\n# Plain words"
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5762001642089838\ntitle: \nscroll: 0/720\n---\n# Plain words"
   },
   {
    "name": "a forged recorder answer only adds an entry; its destructive click still needs approval",
@@ -495,22 +495,27 @@
   {
    "name": "shadow text inside a listed button is not repeated as a page text line",
    "ok": true,
-   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5969984516567038\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Delete account\" risk=\"destructive\""
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.6105761140664093\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Delete account\" risk=\"destructive\""
   },
   {
    "name": "page text joins inline pieces as shown (\"$42.\", \"Total due now\")",
    "ok": true,
-   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.40425476951036377\ntitle: \nscroll: 0/720\n---\n# $42.\n# Total due now"
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.3236525678226281\ntitle: \nscroll: 0/720\n---\n# $42.\n# Total due now"
   },
   {
    "name": "page text keeps the space around hidden text, a control and a nested block",
    "ok": true,
-   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.8750038294417778\ntitle: \nscroll: 0/720\n---\n# Hello world\n# Status: Active\n[e1] button label=\"Edit\"\n# Left right\n# Inner"
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.4391485149830916\ntitle: \nscroll: 0/720\n---\n# Hello world\n# Status: Active\n[e1] button label=\"Edit\"\n# Left right\n# Inner"
+  },
+  {
+   "name": "a clickable list item with no text does not break the snapshot",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5806165589414459\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"5ft 9in\""
   },
   {
    "name": "a clickable card whose heading is also clickable is still listed",
    "ok": true,
-   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.9900185438107545\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Pro planFor teams\"\n# Pro plan"
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.12801787445452706\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Pro planFor teams\"\n# Pro plan"
   }
  ]
 }

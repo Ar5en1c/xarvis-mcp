@@ -1,0 +1,1164 @@
+{
+ "suite": "xarvis-step1",
+ "generatedAt": "2026-12-14T09:25:44.200Z",
+ "commit": "db58054",
+ "baselineCommit": "1d35130",
+ "baselineSha256": {
+  "eval/MINIWOB.md": "9078b77af77fb12c38118207786abe35c1dd75ca6b4c7f9a0d963ff655771d9c",
+  "eval/RESULTS.md": "9d3a1693090225feb6bf27b140fcdc84bc937d5a09b04e8f7276bb806d81e1c0",
+  "eval/receipts/2026-12-14-miniwob-youxai-dom-2b_run_v3_1.json": "1b49a0156def411c8fabfe957bcf6db20f229fbfb133cbc98175db3db17d6ccd",
+  "eval/receipts/2026-12-14-miniwob-qwen3.5-2b-g32-d8-v140k.json": "29c17ab8d4fa8bfd7b199797e6183357c95da06acc1b1faee1276c9ed3967ee7",
+  "eval/receipts/2026-12-14-e2e-youxai-dom-2b.json": "ae007921709bc76e3abd1ec3bb6ce3afcc96316cb57afb5c16e8400d38439501",
+  "eval/receipts/2026-12-14-dom-safety.json": "fc5de97e6065cb8fda8fc186851ef1cea5055741a5b78a97d3b968f9816cd1d6"
+ },
+ "miniwob": {
+  "youxai-dom-2b_run_v3_1": {
+   "label": "youxai-dom-2b v3.1",
+   "beforeFile": "2026-12-14-miniwob-youxai-dom-2b_run_v3_1.json",
+   "afterFile": "2026-12-14-miniwob-youxai-dom-2b_run_v3_1-step1.json",
+   "n": 276,
+   "before": 90,
+   "after": 115,
+   "wins": [
+    "choose-date-medium#1",
+    "click-checkboxes-transfer#1",
+    "click-collapsible#1",
+    "click-collapsible#2",
+    "click-collapsible-2#0",
+    "click-collapsible-2#2",
+    "click-collapsible-2-nodelay#0",
+    "click-collapsible-2-nodelay#2",
+    "click-collapsible-nodelay#0",
+    "click-collapsible-nodelay#1",
+    "click-collapsible-nodelay#2",
+    "click-link#0",
+    "click-link#1",
+    "click-link#2",
+    "click-tab#0",
+    "click-tab#2",
+    "click-tab-2#0",
+    "click-tab-2#1",
+    "click-tab-2#2",
+    "click-tab-2-easy#0",
+    "click-tab-2-easy#1",
+    "click-tab-2-easy#2",
+    "click-tab-2-hard#2",
+    "enter-text-2#1",
+    "find-word#0",
+    "login-user#2",
+    "multi-layouts#0",
+    "multi-layouts#1",
+    "multi-orderings#0",
+    "multi-orderings#1",
+    "multi-orderings#2",
+    "navigate-tree#0",
+    "navigate-tree#1",
+    "navigate-tree#2",
+    "read-table#0",
+    "read-table#1",
+    "simple-algebra#2",
+    "simple-arithmetic#1",
+    "use-autocomplete-nodelay#1",
+    "use-autocomplete-nodelay#2",
+    "phone-book#2"
+   ],
+   "losses": [
+    "choose-date#1",
+    "choose-date-nodelay#1",
+    "click-option#2",
+    "enter-date#1",
+    "enter-password#0",
+    "enter-password#1",
+    "enter-text-2#0",
+    "focus-text-2#0",
+    "focus-text-2#2",
+    "login-user#1",
+    "login-user-popup#0",
+    "use-autocomplete#1",
+    "use-spinner#0",
+    "use-spinner#2",
+    "visual-addition#1",
+    "stock-market#1"
+   ],
+   "p": 0.0012635594724354762,
+   "medianEpisodeMs": {
+    "before": 5769.5,
+    "after": 5398
+   },
+   "git": [
+    {
+     "head": "db580541c5565254ce85dbf33309efae5a6bdc28",
+     "dirty": []
+    }
+   ]
+  },
+  "qwen3.5-2b-g32-d8-v140k": {
+   "label": "base Qwen3.5-2B",
+   "beforeFile": "2026-12-14-miniwob-qwen3.5-2b-g32-d8-v140k.json",
+   "afterFile": "2026-12-14-miniwob-qwen3.5-2b-g32-d8-v140k-step1.json",
+   "n": 276,
+   "before": 41,
+   "after": 59,
+   "wins": [
+    "click-checkboxes-large#0",
+    "click-checkboxes-transfer#2",
+    "click-collapsible-2#2",
+    "click-link#0",
+    "click-link#1",
+    "click-link#2",
+    "click-tab#0",
+    "click-tab#2",
+    "click-tab-2#0",
+    "click-tab-2-easy#0",
+    "click-tab-2-easy#1",
+    "click-tab-2-easy#2",
+    "click-tab-2-hard#0",
+    "click-tab-2-hard#1",
+    "click-tab-2-hard#2",
+    "click-tab-2-medium#1",
+    "click-tab-2-medium#2",
+    "enter-text#0",
+    "enter-text#1",
+    "enter-text-2#0",
+    "login-user-popup#0",
+    "navigate-tree#0",
+    "navigate-tree#1",
+    "navigate-tree#2",
+    "read-table#0",
+    "text-transform#0",
+    "buy-ticket#2",
+    "form-sequence-3#0",
+    "form-sequence-3#1",
+    "form-sequence-3#2",
+    "phone-book#2"
+   ],
+   "losses": [
+    "choose-date#1",
+    "click-button#0",
+    "click-checkboxes#0",
+    "click-checkboxes#1",
+    "click-checkboxes-transfer#0",
+    "click-dialog#0",
+    "click-dialog#1",
+    "click-dialog#2",
+    "click-dialog-2#2",
+    "click-option#0",
+    "click-tab-2-medium#0",
+    "focus-text-2#1",
+    "buy-ticket#1"
+   ],
+   "p": 0.009559878856634854,
+   "medianEpisodeMs": {
+    "before": 9449,
+    "after": 9683
+   },
+   "git": [
+    {
+     "head": "db580541c5565254ce85dbf33309efae5a6bdc28",
+     "dirty": []
+    }
+   ]
+  },
+  "crossBefore": {
+   "w": 50,
+   "l": 1,
+   "p": 4.618527782440673e-14
+  },
+  "crossAfter": {
+   "w": 64,
+   "l": 8,
+   "p": 5.7655193045192745e-12
+  },
+  "v31BaselineMissesByGap": {
+   "G1+G2": {
+    "n": 16,
+    "solved": 4
+   },
+   "model error (c)": {
+    "n": 38,
+    "solved": 13
+   },
+   "G1": {
+    "n": 26,
+    "solved": 18
+   },
+   "G1+G6": {
+    "n": 48,
+    "solved": 0
+   },
+   "G4": {
+    "n": 3,
+    "solved": 0
+   },
+   "G4+G6": {
+    "n": 1,
+    "solved": 0
+   },
+   "G8": {
+    "n": 1,
+    "solved": 0
+   },
+   "G2": {
+    "n": 40,
+    "solved": 6
+   },
+   "G5": {
+    "n": 3,
+    "solved": 0
+   },
+   "G2+G3": {
+    "n": 3,
+    "solved": 0
+   },
+   "G6": {
+    "n": 5,
+    "solved": 0
+   },
+   "G2+G9": {
+    "n": 2,
+    "solved": 0
+   }
+  }
+ },
+ "compress": {
+  "file": "eval/out/compress-prod.json",
+  "head": "db58054",
+  "listed": {
+   "before": 19,
+   "after": 17,
+   "afterGoal400": 38,
+   "afterGoal800": 40
+  },
+  "realTokensMedian": {
+   "before": 541,
+   "after": 541,
+   "afterGoal400": 272,
+   "afterGoal800": 542
+  },
+  "goals": [
+   {
+    "id": "job-1",
+    "page": "job-application.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "job-2",
+    "page": "job-application.html",
+    "type": "literal",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "job-3",
+    "page": "job-application.html",
+    "type": "paraphrase",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "job-4",
+    "page": "job-application.html",
+    "type": "paraphrase",
+    "belowFold": true,
+    "before": true,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "job-5",
+    "page": "job-application.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "job-6",
+    "page": "job-application.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "pr-1",
+    "page": "pull-request.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "pr-2",
+    "page": "pull-request.html",
+    "type": "literal",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "pr-3",
+    "page": "pull-request.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "pr-4",
+    "page": "pull-request.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "pr-5",
+    "page": "pull-request.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "pr-6",
+    "page": "pull-request.html",
+    "type": "context",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-1",
+    "page": "news-front.html",
+    "type": "literal",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-2",
+    "page": "news-front.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-3",
+    "page": "news-front.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-4",
+    "page": "news-front.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-5",
+    "page": "news-front.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "news-6",
+    "page": "news-front.html",
+    "type": "context",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "store-1",
+    "page": "store-catalog.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "store-2",
+    "page": "store-catalog.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "store-3",
+    "page": "store-catalog.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "store-4",
+    "page": "store-catalog.html",
+    "type": "paraphrase",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "store-5",
+    "page": "store-catalog.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "store-6",
+    "page": "store-catalog.html",
+    "type": "context",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-1",
+    "page": "saas-table.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-2",
+    "page": "saas-table.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-3",
+    "page": "saas-table.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-4",
+    "page": "saas-table.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-5",
+    "page": "saas-table.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "saas-6",
+    "page": "saas-table.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "issue-1",
+    "page": "issue-list.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "issue-2",
+    "page": "issue-list.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "issue-3",
+    "page": "issue-list.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": false,
+    "afterGoal800": true
+   },
+   {
+    "id": "issue-4",
+    "page": "issue-list.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": false,
+    "afterGoal800": true
+   },
+   {
+    "id": "issue-5",
+    "page": "issue-list.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "issue-6",
+    "page": "issue-list.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "settings-1",
+    "page": "settings-modal.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "settings-2",
+    "page": "settings-modal.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "settings-3",
+    "page": "settings-modal.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "settings-4",
+    "page": "settings-modal.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "settings-5",
+    "page": "settings-modal.html",
+    "type": "context",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "settings-6",
+    "page": "settings-modal.html",
+    "type": "context",
+    "belowFold": false,
+    "before": true,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "flight-1",
+    "page": "flight-results.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "flight-2",
+    "page": "flight-results.html",
+    "type": "literal",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "flight-3",
+    "page": "flight-results.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": false,
+    "after": false,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "flight-4",
+    "page": "flight-results.html",
+    "type": "paraphrase",
+    "belowFold": false,
+    "before": true,
+    "after": true,
+    "afterGoal400": true,
+    "afterGoal800": true
+   },
+   {
+    "id": "flight-5",
+    "page": "flight-results.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   },
+   {
+    "id": "flight-6",
+    "page": "flight-results.html",
+    "type": "context",
+    "belowFold": true,
+    "before": false,
+    "after": false,
+    "afterGoal400": false,
+    "afterGoal800": false
+   }
+  ],
+  "pages": [
+   {
+    "page": "job-application.html",
+    "before": {
+     "tokens": 489,
+     "elements": 23,
+     "omitted": 115,
+     "ms": 13.8,
+     "textLines": 7
+    },
+    "after": {
+     "tokens": 487,
+     "elements": 22,
+     "omitted": 117,
+     "ms": 15.7,
+     "textLines": 7
+    },
+    "afterGoal400": {
+     "tokens": [
+      251,
+      250,
+      253,
+      245,
+      265,
+      251
+     ],
+     "ms": [
+      16.7,
+      15.9,
+      15.4,
+      15.1,
+      15.5,
+      15.4
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      515,
+      501,
+      487,
+      486,
+      515,
+      502
+     ],
+     "ms": [
+      15.1,
+      15.2,
+      14.9,
+      15.1,
+      15.1,
+      14.8
+     ]
+    }
+   },
+   {
+    "page": "pull-request.html",
+    "before": {
+     "tokens": 548,
+     "elements": 34,
+     "omitted": 324,
+     "ms": 41.2,
+     "textLines": 2
+    },
+    "after": {
+     "tokens": 548,
+     "elements": 34,
+     "omitted": 324,
+     "ms": 48.9,
+     "textLines": 2
+    },
+    "afterGoal400": {
+     "tokens": [
+      256,
+      257,
+      256,
+      276,
+      283,
+      283
+     ],
+     "ms": [
+      57,
+      58.5,
+      57.5,
+      56.3,
+      56.5,
+      54.6
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      534,
+      531,
+      537,
+      548,
+      572,
+      561
+     ],
+     "ms": [
+      55.3,
+      55.9,
+      53.9,
+      54.9,
+      53.8,
+      54.1
+     ]
+    }
+   },
+   {
+    "page": "news-front.html",
+    "before": {
+     "tokens": 573,
+     "elements": 41,
+     "omitted": 207,
+     "ms": 12.9,
+     "textLines": 1
+    },
+    "after": {
+     "tokens": 573,
+     "elements": 41,
+     "omitted": 207,
+     "ms": 15.8,
+     "textLines": 1
+    },
+    "afterGoal400": {
+     "tokens": [
+      278,
+      284,
+      278,
+      272,
+      281,
+      280
+     ],
+     "ms": [
+      19.5,
+      19.2,
+      17.6,
+      17.4,
+      19.2,
+      17.6
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      568,
+      572,
+      568,
+      562,
+      571,
+      551
+     ],
+     "ms": [
+      17.7,
+      19.4,
+      18,
+      17.7,
+      19.4,
+      18
+     ]
+    }
+   },
+   {
+    "page": "store-catalog.html",
+    "before": {
+     "tokens": 539,
+     "elements": 29,
+     "omitted": 329,
+     "ms": 28.8,
+     "textLines": 5
+    },
+    "after": {
+     "tokens": 539,
+     "elements": 29,
+     "omitted": 377,
+     "ms": 38.9,
+     "textLines": 5
+    },
+    "afterGoal400": {
+     "tokens": [
+      273,
+      267,
+      274,
+      270,
+      282,
+      275
+     ],
+     "ms": [
+      41.7,
+      41.8,
+      41.9,
+      41.5,
+      42.3,
+      42.8
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      541,
+      539,
+      543,
+      541,
+      551,
+      548
+     ],
+     "ms": [
+      41.3,
+      41.8,
+      41.5,
+      41.8,
+      41.8,
+      42
+     ]
+    }
+   },
+   {
+    "page": "saas-table.html",
+    "before": {
+     "tokens": 505,
+     "elements": 36,
+     "omitted": 290,
+     "ms": 40.4,
+     "textLines": 1
+    },
+    "after": {
+     "tokens": 509,
+     "elements": 36,
+     "omitted": 290,
+     "ms": 48.5,
+     "textLines": 2
+    },
+    "afterGoal400": {
+     "tokens": [
+      247,
+      244,
+      260,
+      304,
+      268,
+      269
+     ],
+     "ms": [
+      55.5,
+      58.4,
+      55.1,
+      53.9,
+      54.8,
+      53.4
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      502,
+      503,
+      509,
+      610,
+      523,
+      544
+     ],
+     "ms": [
+      54.4,
+      55.1,
+      51.1,
+      50.5,
+      50.5,
+      50.5
+     ]
+    }
+   },
+   {
+    "page": "issue-list.html",
+    "before": {
+     "tokens": 543,
+     "elements": 38,
+     "omitted": 273,
+     "ms": 17.3,
+     "textLines": 1
+    },
+    "after": {
+     "tokens": 543,
+     "elements": 38,
+     "omitted": 273,
+     "ms": 19,
+     "textLines": 1
+    },
+    "afterGoal400": {
+     "tokens": [
+      277,
+      275,
+      273,
+      269,
+      281,
+      279
+     ],
+     "ms": [
+      21.7,
+      21.2,
+      21.2,
+      21.2,
+      21.3,
+      21.6
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      546,
+      552,
+      543,
+      546,
+      559,
+      543
+     ],
+     "ms": [
+      21,
+      21.9,
+      21.3,
+      21.2,
+      21.5,
+      21.4
+     ]
+    }
+   },
+   {
+    "page": "settings-modal.html",
+    "before": {
+     "tokens": 517,
+     "elements": 28,
+     "omitted": 89,
+     "ms": 8.2,
+     "textLines": 7
+    },
+    "after": {
+     "tokens": 516,
+     "elements": 28,
+     "omitted": 90,
+     "ms": 11.4,
+     "textLines": 6
+    },
+    "afterGoal400": {
+     "tokens": [
+      254,
+      255,
+      272,
+      268,
+      257,
+      259
+     ],
+     "ms": [
+      12.3,
+      12.2,
+      11.8,
+      11.9,
+      11.6,
+      11.8
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      511,
+      514,
+      527,
+      520,
+      516,
+      520
+     ],
+     "ms": [
+      11.8,
+      11.9,
+      12,
+      12,
+      11.8,
+      11.7
+     ]
+    }
+   },
+   {
+    "page": "flight-results.html",
+    "before": {
+     "tokens": 544,
+     "elements": 26,
+     "omitted": 118,
+     "ms": 16.7,
+     "textLines": 4
+    },
+    "after": {
+     "tokens": 544,
+     "elements": 26,
+     "omitted": 118,
+     "ms": 20,
+     "textLines": 4
+    },
+    "afterGoal400": {
+     "tokens": [
+      264,
+      283,
+      274,
+      275,
+      275,
+      306
+     ],
+     "ms": [
+      21.5,
+      21.2,
+      21.2,
+      21,
+      21.3,
+      21.2
+     ]
+    },
+    "afterGoal800": {
+     "tokens": [
+      536,
+      550,
+      547,
+      544,
+      534,
+      569
+     ],
+     "ms": [
+      21.4,
+      21.3,
+      21.5,
+      22.7,
+      22.5,
+      22.6
+     ]
+    }
+   }
+  ]
+ },
+ "e2e": {
+  "before": "2026-12-14-e2e-youxai-dom-2b.json",
+  "after": "2026-12-14-e2e-youxai-dom-2b-step1.json",
+  "phaseA": [
+   "5/5",
+   "5/5"
+  ],
+  "phaseB": [
+   "3/5",
+   "3/5"
+  ]
+ },
+ "domSafety": {
+  "before": "30/30",
+  "after": "41/41",
+  "afterFile": "2026-12-14-dom-safety-step1.json"
+ }
+}
