@@ -167,7 +167,9 @@ L.push(`| task | ${name(A)} | ${name(B)} |`, '|---|---:|---:|');
 for (const x of perTask) L.push(`| ${x.t} | ${x.a} | ${x.b} |`);
 L.push('');
 L.push('## Limits of this setup', '');
-L.push('- Xarvis snapshots list controls (links with href, buttons, inputs, ARIA roles) and headings, not every clickable element or paragraph. MiniWoB pages often use a plain `<span>` with a click handler (click-link), color only boxes, or text that is not near a control; those are missing from what either model sees, which caps both scores the same way.');
+L.push(A.protocol.harness === 'step1'
+  ? '- Step 1 snapshots list controls, headings, visible page text and named elements with a click listener (from the main world recorder). Color only boxes, unnamed icons, shapes drawn on a canvas or in SVG, and anything that needs hover are still missing from what either model sees, which caps both scores the same way.'
+  : '- Xarvis snapshots list controls (links with href, buttons, inputs, ARIA roles) and headings, not every clickable element or paragraph. MiniWoB pages often use a plain `<span>` with a click handler (click-link), color only boxes, or text that is not near a control; those are missing from what either model sees, which caps both scores the same way.');
 L.push('- Xarvis never sends an Enter key and has no hover, key press or scroll wheel action, so tasks that need those fail for both models.');
 L.push('- One run of each model, on one machine, with other work running on it. The speed rows are single runs.', '');
 L.push(`## Excluded tasks (${tasks.excluded})`, '');

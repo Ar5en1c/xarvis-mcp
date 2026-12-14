@@ -151,7 +151,7 @@ The step 1 prompt of the first tasks in the list (seed 0), JSON mode, 96 token c
 
 ## Limits of this setup
 
-- Xarvis snapshots list controls (links with href, buttons, inputs, ARIA roles) and headings, not every clickable element or paragraph. MiniWoB pages often use a plain `<span>` with a click handler (click-link), color only boxes, or text that is not near a control; those are missing from what either model sees, which caps both scores the same way.
+- Step 1 snapshots list controls, headings, visible page text and named elements with a click listener (from the main world recorder). Color only boxes, unnamed icons, shapes drawn on a canvas or in SVG, and anything that needs hover are still missing from what either model sees, which caps both scores the same way.
 - Xarvis never sends an Enter key and has no hover, key press or scroll wheel action, so tasks that need those fail for both models.
 - One run of each model, on one machine, with other work running on it. The speed rows are single runs.
 
