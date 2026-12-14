@@ -1,0 +1,4290 @@
+{
+ "source": "MiniWoB++ pages in eval/miniwob/vendor at the pinned commit",
+ "tasks": [
+  {
+   "task": "book-flight",
+   "stages": [
+    {
+     "stage": "start (search form)",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#flight-from",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "part of the origin from the utterance ('from: X'; X is a city such as 'Aberdeen, SD' or an airport code such as 'ABR'); the input must end up EXACTLY equal to one DOMESTIC_FLIGHTS entry of the form 'City, ST (CODE)', otherwise Search only outlines it in red, so type enough of X to make the suggestion list show it",
+       "alternative": "Type the full entry text exactly, e.g. 'Aberdeen, SD (ABR)'; the entries are the page global DOMESTIC_FLIGHTS."
+      }
+     ],
+     "read": [
+      {
+       "what": "task: cheapest or shortest, origin, destination, date",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      },
+      {
+       "what": "airport entries containing the origin text (page global DOMESTIC_FLIGHTS)",
+       "source": "text",
+       "selector": "window.DOMESTIC_FLIGHTS",
+       "expr": "DOMESTIC_FLIGHTS.filter(f=>f.indexOf(document.querySelectorAll('#query .bold')[1].textContent)!==-1)"
+      }
+     ]
+    },
+    {
+     "stage": "origin suggestions open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that contains the origin text from the utterance (jQuery UI autocomplete, substring match, list max-height 80px and scrolls)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggestions",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "origin set",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#flight-to",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "part of the destination from the utterance ('to: Y'), same rules as the origin",
+       "alternative": "Type the full DOMESTIC_FLIGHTS entry text exactly."
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "destination suggestions open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that contains the destination text from the utterance (the visible list belongs to #flight-to; the origin list is closed)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggestions",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "both places set",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#datepicker",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the readonly date input; focusing it opens the jQuery UI datepicker (popup moved up by 107px in beforeShow). Allowed range 2016-10-01 to 2016-12-31; the target date is MM/DD/YYYY in the utterance",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "datepicker open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div a.ui-datepicker-prev, #ui-datepicker-div a.ui-datepicker-next",
+       "tag": "a",
+       "hasHref": false,
+       "role": null,
+       "which": "Prev/Next month arrows until the header shows the target month (popup opens on the month nearest the range, December 2016, because today is outside min/max); these anchors have no href. Skip if already on the right month",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div td[data-handler=selectDay] a",
+       "tag": "a",
+       "hasHref": true,
+       "role": null,
+       "which": "the day link with the target day number in the displayed month (td data-month 9=Oct, 10=Nov, 11=Dec; data-year 2016)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "displayed month and year",
+       "source": "text",
+       "selector": "#ui-datepicker-div .ui-datepicker-title",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#ui-datepicker-div .ui-datepicker-title').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "form complete",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#search",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Search button (blank or invalid fields just get a red border and nothing happens)",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "results (3 or 4 flights)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#results .flight button.flight-price",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the 'Book flight for $P' button of the flight with the lowest data-price (cheapest) or the lowest data-duration in ms (shortest); #area has overflow-y scroll, so flights below the fold need a scroll",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "price and duration of every flight (exact values are in data attributes, text shows 'Xh Ym')",
+       "source": "attribute",
+       "selector": "#results .flight",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#results .flight')).map(f=>[f.querySelector('.flight-price').getAttribute('data-price'), f.querySelector('.time-duration').getAttribute('data-duration'), f.querySelector('.time-duration').textContent])"
+      }
+     ]
+    }
+   ],
+   "timing": "jQuery UI autocomplete delay 300 ms (default) and datepicker fadeIn animation (default showAnim) in this variant. Episode timer core.EPISODE_MAX_TIME=30000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes origin/destination (each given as city or airport code), date, cheapest vs shortest, and the 3 to 4 flights. Origin and destination can be the same airport.",
+   "reward": "Book button click: +1 (time-proportional) if the results came from correct inputs (origin entry contains the utterance origin text, destination entry contains the destination text, date string equals the utterance date) and the clicked flight has the minimum price (cheapest) or minimum duration (shortest); with wrong inputs fake flights are shown and any click gives -1.",
+   "evidence": "book-flight.html:61-68 (timeout, constants), 107-174 (flight generation), 176-286 (genProblem: query line 203, autocomplete 205-207, datepicker 209-221, Search validation 225-239, correctness 259-276, Book handler 278-284), 297-310 (markup); common/special/book-flight/domestic.js"
+  },
+  {
+   "task": "book-flight-nodelay",
+   "stages": [
+    {
+     "stage": "start (search form)",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#flight-from",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "part of the origin from the utterance ('from: X'; X is a city such as 'Aberdeen, SD' or an airport code such as 'ABR'); the input must end up EXACTLY equal to one DOMESTIC_FLIGHTS entry of the form 'City, ST (CODE)', otherwise Search only outlines it in red, so type enough of X to make the suggestion list show it",
+       "alternative": "Type the full entry text exactly, e.g. 'Aberdeen, SD (ABR)'; the entries are the page global DOMESTIC_FLIGHTS."
+      }
+     ],
+     "read": [
+      {
+       "what": "task: cheapest or shortest, origin, destination, date",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      },
+      {
+       "what": "airport entries containing the origin text (page global DOMESTIC_FLIGHTS)",
+       "source": "text",
+       "selector": "window.DOMESTIC_FLIGHTS",
+       "expr": "DOMESTIC_FLIGHTS.filter(f=>f.indexOf(document.querySelectorAll('#query .bold')[1].textContent)!==-1)"
+      }
+     ]
+    },
+    {
+     "stage": "origin suggestions open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that contains the origin text from the utterance (jQuery UI autocomplete, substring match, list max-height 80px and scrolls)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggestions",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "origin set",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#flight-to",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "part of the destination from the utterance ('to: Y'), same rules as the origin",
+       "alternative": "Type the full DOMESTIC_FLIGHTS entry text exactly."
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "destination suggestions open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that contains the destination text from the utterance (the visible list belongs to #flight-to; the origin list is closed)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggestions",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "both places set",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#datepicker",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the readonly date input; focusing it opens the jQuery UI datepicker (popup moved up by 107px in beforeShow). Allowed range 2016-10-01 to 2016-12-31; the target date is MM/DD/YYYY in the utterance",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "datepicker open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div a.ui-datepicker-prev, #ui-datepicker-div a.ui-datepicker-next",
+       "tag": "a",
+       "hasHref": false,
+       "role": null,
+       "which": "Prev/Next month arrows until the header shows the target month (popup opens on the month nearest the range, December 2016, because today is outside min/max); these anchors have no href. Skip if already on the right month",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div td[data-handler=selectDay] a",
+       "tag": "a",
+       "hasHref": true,
+       "role": null,
+       "which": "the day link with the target day number in the displayed month (td data-month 9=Oct, 10=Nov, 11=Dec; data-year 2016)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "displayed month and year",
+       "source": "text",
+       "selector": "#ui-datepicker-div .ui-datepicker-title",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#ui-datepicker-div .ui-datepicker-title').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "form complete",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#search",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Search button (blank or invalid fields just get a red border and nothing happens)",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "results (3 or 4 flights)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#results .flight button.flight-price",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the 'Book flight for $P' button of the flight with the lowest data-price (cheapest) or the lowest data-duration in ms (shortest); #area has overflow-y scroll, so flights below the fold need a scroll",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "price and duration of every flight (exact values are in data attributes, text shows 'Xh Ym')",
+       "source": "attribute",
+       "selector": "#results .flight",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#results .flight')).map(f=>[f.querySelector('.flight-price').getAttribute('data-price'), f.querySelector('.time-duration').getAttribute('data-duration'), f.querySelector('.time-duration').textContent])"
+      }
+     ]
+    }
+   ],
+   "timing": "Autocomplete delay 0 and datepicker showAnim '' (no fade-in) in this variant. Episode timer core.EPISODE_MAX_TIME=30000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes origin/destination (each given as city or airport code), date, cheapest vs shortest, and the 3 to 4 flights. Origin and destination can be the same airport.",
+   "reward": "Book button click: +1 (time-proportional) if the results came from correct inputs (origin entry contains the utterance origin text, destination entry contains the destination text, date string equals the utterance date) and the clicked flight has the minimum price (cheapest) or minimum duration (shortest); with wrong inputs fake flights are shown and any click gives -1.",
+   "evidence": "book-flight-nodelay.html:205-208 (autocomplete delay:0), 219-223 (datepicker showAnim ''), rest identical to book-flight.html"
+  },
+  {
+   "task": "choose-date-medium",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#datepicker",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the readonly date input (cannot be typed into); focusing it opens the jQuery UI datepicker popup #ui-datepicker-div",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "date to choose, MM/DD/YYYY, from the utterance (core.getUtterance text)",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "datepicker open",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div a.ui-datepicker-prev, #ui-datepicker-div a.ui-datepicker-next",
+       "tag": "a",
+       "hasHref": false,
+       "role": null,
+       "which": "Prev or Next link (span text 'Prev'/'Next') until the header month/year equals the target month; range is 2016-11-01 to 2016-12-31 so at most one click; these anchors have no href (data-handler=prev/next, jQuery UI renders them as a without href); the popup opens on the month nearest the range because today is outside min/max",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#ui-datepicker-div td[data-handler=selectDay] a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "link",
+       "which": "the day link whose text equals the target day in the displayed month (td data-month is 0 based: 10=November, 11=December; data-year=2016)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "displayed month and year in the popup",
+       "source": "text",
+       "selector": "#ui-datepicker-div .ui-datepicker-title",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#ui-datepicker-div .ui-datepicker-title').textContent"
+      },
+      {
+       "what": "selectable day cells with their month",
+       "source": "attribute",
+       "selector": "#ui-datepicker-div td[data-handler=selectDay]",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#ui-datepicker-div td[data-handler=selectDay]')).map(td=>td.getAttribute('data-year')+'-'+td.getAttribute('data-month')+'-'+td.textContent.trim())"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the target date (random between Nov 1 and Dec 31 2016). Day cells are td[data-handler=selectDay] containing a.ui-state-default with href='#'.",
+   "reward": "Submit: +1 if #datepicker.value (jQuery UI default mm/dd/yy) equals the utterance date string (toLocaleDateString en-US 2-digit) else -1.",
+   "evidence": "choose-date-medium.html:23-25, 27-40 (genProblem, Submit handler), 43-46 (datepicker with minDate/maxDate), 56-58 (markup); common/ui_utils.js:73-84 (toDateString, randomDate)"
+  },
+  {
+   "task": "click-checkboxes-large",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "check",
+       "selector": "#boxes-left input[type=checkbox], #boxes-right input[type=checkbox]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "each checkbox whose label text is one of the names listed in the utterance ('Select a, b, c and click Submit.'); if the utterance says 'nothing' check none",
+       "alternative": "Clicking the label text also toggles the checkbox (checkbox is inside the label)."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (button#subbtn.secondary-action) after the checkboxes are set",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "label text of every checkbox (the label wraps the input, text node after it)",
+       "source": "text",
+       "selector": "#boxes-left label, #boxes-right label",
+       "expr": "Array.from(document.querySelectorAll('#boxes-left label, #boxes-right label')).map(l=>l.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "7 to 12 checkboxes (random 2 to 8 char alphanumeric names, case sensitive) split over two floated columns; 5 to 12 must be checked (never 'nothing').",
+   "reward": "Submit: r = sum over boxes of (+1 if checked state equals required state else -1); endEpisode(r/numBoxes, r>0). Reward is graded (can be partial/negative), full +1 only when every box is correct.",
+   "evidence": "click-checkboxes-large.html:22, 24-50 (createCheckboxes), 52-70 (query and Submit handler), 79-86 (markup)"
+  },
+  {
+   "task": "click-checkboxes-soft",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "check",
+       "selector": "#boxes input[type=checkbox]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "each checkbox whose label word belongs to the same synonym group as one of the words listed in the utterance ('Select words similar to w1, w2 and click Submit.'). The label word is a separately sampled member of the same group as the listed word, so it is usually a different word; the group table is the page global SYNONYMS",
+       "alternative": "Clicking the label text also toggles the checkbox (checkbox is inside the label)."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (button#subbtn.secondary-action) after the checkboxes are set",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "label text of every checkbox (the label wraps the input, text node after it)",
+       "source": "text",
+       "selector": "#boxes label",
+       "expr": "Array.from(document.querySelectorAll('#boxes label')).map(l=>l.textContent)"
+      },
+      {
+       "what": "synonym groups used to build the task (page global, lines 20-55)",
+       "source": "text",
+       "selector": "window.SYNONYMS",
+       "expr": "SYNONYMS.map(g=>g.join(','))"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 to 6 checkboxes, 1 to 5 to check; each label is a synonym of the listed word, not necessarily the same word.",
+   "reward": "Submit: r = sum over boxes of (+1 if checked state equals required state else -1); endEpisode(r/numBoxes, r>0). Reward is graded (can be partial/negative), full +1 only when every box is correct.",
+   "evidence": "click-checkboxes-soft.html:20-55 (SYNONYMS), 57-85 (createCheckboxes: label word sampled separately from listed word, lines 67 and 70), 87-105"
+  },
+  {
+   "task": "click-checkboxes-transfer",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "check",
+       "selector": "#boxes input[type=checkbox]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "each checkbox whose label text is one of the names listed in the utterance ('Select a, b, c and click Submit.'); if the utterance says 'nothing' check none",
+       "alternative": "Clicking the label text also toggles the checkbox (checkbox is inside the label)."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (button#subbtn.secondary-action) after the checkboxes are set",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "label text of every checkbox (the label wraps the input, text node after it)",
+       "source": "text",
+       "selector": "#boxes label",
+       "expr": "Array.from(document.querySelectorAll('#boxes label')).map(l=>l.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Harness sets data mode 'train', so 0 to 3 boxes must be checked; 0 gives the utterance 'Select nothing and click Submit.' (just click Submit with nothing checked). 3 to 6 boxes, random 2 to 8 char alphanumeric names.",
+   "reward": "Submit: r = sum over boxes of (+1 if checked state equals required state else -1); endEpisode(r/numBoxes, r>0). Reward is graded (can be partial/negative), full +1 only when every box is correct.",
+   "evidence": "click-checkboxes-transfer.html:23-27 (WOB_DATA_MODE: test mode 4-6 to click, other modes 0-3), 20-48, 50-68"
+  },
+  {
+   "task": "click-collapsible",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area h3",
+       "tag": "h3",
+       "hasHref": false,
+       "role": "tab",
+       "which": "the single accordion header 'Section #N' (jQuery UI accordion header, role=tab set by jQuery UI); one click expands it",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "section expanded",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (button#subbtn.secondary-action), clicked after the section is expanded",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "jQuery UI accordion slide animation (default 300 ms). The panel is already counted visible once the animation starts. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the section number and the lorem text and the margin of the Submit paragraph.",
+   "reward": "Submit click: +1 if exactly one .ui-accordion-content is visible (section expanded) else -1 (Submit before expanding gives -1).",
+   "evidence": "click-collapsible.html:23-30, 32-50 (accordion({active:false, collapsible:true}), #subbtn handler)"
+  },
+  {
+   "task": "click-collapsible-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area h3",
+       "tag": "h3",
+       "hasHref": false,
+       "role": "tab",
+       "which": "each accordion header 'Section #1..3' in turn until the quoted word is visible; only one section is open at a time. Clicking headers never ends the episode",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "every link word and the section it sits in (hidden sections are still in the DOM, textContent works while hidden)",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('.ui-accordion-content').previousElementSibling.textContent.trim()])"
+      }
+     ]
+    },
+    {
+     "stage": "section with the link expanded",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area .ui-accordion-content span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the visible span.alink whose text equals the quoted word in the utterance; any span with that same text is accepted, others give -1",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "jQuery UI accordion slide animation (default 300 ms) when a section opens. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the 3 sections' random words and which words are links (20%); the target word is a random link.",
+   "reward": "Click on a span.alink: +1 (time-proportional) if its innerHTML equals the target text, else -1.",
+   "evidence": "click-collapsible-2.html:23-34 (createLinks), 37-52 (bindClickEvents), 54-68 (genProblem, accordion init)"
+  },
+  {
+   "task": "click-collapsible-2-nodelay",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area h3",
+       "tag": "h3",
+       "hasHref": false,
+       "role": "tab",
+       "which": "each accordion header 'Section #1..3' in turn until the quoted word is visible; only one section is open at a time. Clicking headers never ends the episode",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "every link word and the section it sits in (hidden sections are still in the DOM, textContent works while hidden)",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('.ui-accordion-content').previousElementSibling.textContent.trim()])"
+      }
+     ]
+    },
+    {
+     "stage": "section with the link expanded",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area .ui-accordion-content span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the visible span.alink whose text equals the quoted word in the utterance; any span with that same text is accepted, others give -1",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "Accordion animate:false, expansion is instant. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the 3 sections' random words and which words are links (20%); the target word is a random link.",
+   "reward": "Click on a span.alink: +1 (time-proportional) if its innerHTML equals the target text, else -1.",
+   "evidence": "click-collapsible-2-nodelay.html:23-34, 37-52, 67 (animate:false)"
+  },
+  {
+   "task": "click-collapsible-nodelay",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area h3",
+       "tag": "h3",
+       "hasHref": false,
+       "role": "tab",
+       "which": "the single accordion header 'Section #N' (jQuery UI accordion header, role=tab set by jQuery UI); one click expands it",
+       "alternative": null
+      }
+     ],
+     "read": []
+    },
+    {
+     "stage": "section expanded",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (button#subbtn.secondary-action), clicked after the section is expanded",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "Accordion animate:false, expansion is instant. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the section number and the lorem text and the margin of the Submit paragraph.",
+   "reward": "Submit click: +1 if exactly one .ui-accordion-content is visible (section expanded) else -1 (Submit before expanding gives -1).",
+   "evidence": "click-collapsible-nodelay.html:23-30, 43 (animate:false), 45-49"
+  },
+  {
+   "task": "click-color",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area div.color",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the div.color whose data-color attribute (also its inline background-color) is the color named in the utterance",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "color of each of the 4 boxes",
+       "source": "attribute",
+       "selector": "#area div.color",
+       "expr": "Array.from(document.querySelectorAll('#area div.color')).map(e=>e.getAttribute('data-color'))"
+      },
+      {
+       "what": "same color as inline CSS (background-color)",
+       "source": "css-color",
+       "selector": "#area div.color",
+       "expr": "Array.from(document.querySelectorAll('#area div.color')).map(e=>e.style.backgroundColor)"
+      },
+      {
+       "what": "target color when the query is a swatch instead of a word (core.getUtterance is overridden and already converts the swatch to the color name)",
+       "source": "css-color",
+       "selector": "#query #query-color",
+       "expr": "(function(){var q=document.querySelector('#query #query-color');return q?q.style.backgroundColor:document.querySelector('#query .bold').textContent})()"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "40% of seeds show the color as a bold word in #query, 60% show a 10x10 swatch div#query-color with inline background-color; the overridden core.getUtterance returns 'Click on the <color> colored box.' in both cases. 4 of 13 colors are shown, shuffled.",
+   "reward": "Click on a div.color: r=1 if expectedColor.indexOf(box data-color) !== -1 else -1, endEpisode(r, r>0).",
+   "evidence": "click-color.html:6-8 (COLORS), 14-37, 40-47 (displayProblem), 57-70, 74-80 (getUtterance override)"
+  },
+  {
+   "task": "click-link",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the span.alink whose innerHTML equals the quoted word in the utterance (the word keeps its trailing punctuation, e.g. \"Neque,\" or \"ut.\", and case); every span with that same text is accepted, any other alink span gives -1",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "text of every link span, to find the one equal to the quoted word",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>e.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the 20 random words, which words are links (20% each) and the target word.",
+   "reward": "Click on a span.alink whose innerHTML equals the target text: endEpisode(1.0,true); any other alink span: endEpisode(-1.0). Spans have no href, they are plain span elements with a d3 click handler.",
+   "evidence": "click-link.html:22-47 (createLinks, createClickEvents), 53-62 (genProblem/query text)"
+  },
+  {
+   "task": "click-menu",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "hover",
+       "selector": "#menu li > div",
+       "tag": "div",
+       "hasHref": false,
+       "role": "menuitem",
+       "which": "for each path segment before the last in the utterance 'Select A>B>C', hover (real pointer movement, mouseenter) the li > div whose text is that segment so jQuery UI opens its submenu after the 300 ms delay (verified: a click event dispatched on the item without pointer movement does not open it). A click on a parent item fires select with the parent text and ends the episode with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#menu li > div",
+       "tag": "div",
+       "hasHref": false,
+       "role": "menuitem",
+       "which": "the li > div whose text equals the last segment of the path (a leaf item with no nested ul)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "menu item texts (nested ones are display:none until opened, textContent still works)",
+       "source": "text",
+       "selector": "#menu li > div",
+       "expr": "Array.from(document.querySelectorAll('#menu li > div')).map(d=>d.textContent)"
+      },
+      {
+       "what": "parent/child structure to locate the path",
+       "source": "text",
+       "selector": "#menu li",
+       "expr": "Array.from(document.querySelectorAll('#menu li')).map(li=>li.querySelector(':scope > div').textContent+' > '+Array.from(li.querySelectorAll(':scope > ul > li > div')).map(d=>d.textContent).join('|'))"
+      }
+     ]
+    }
+   ],
+   "timing": "jQuery UI menu submenu opens 300 ms after mouseenter on the parent item. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the random nested menu (2 to 4 items per level, depth up to 3, names from PEOPLE_NAMES) and the target path (a leaf at depth 1, 2 or 3).",
+   "reward": "jQuery UI menu select callback: +1 if the clicked item's own div text equals the leaf name, else -1. Select also fires for parent items, so clicking a parent ends the episode with -1.",
+   "evidence": "click-menu.html:26-47 (enterUL), 49-72 (genProblem, menu select handler); core/jquery-ui/jquery-ui.min.js menu widget (mouseenter->focus->_startOpening, click->select)"
+  },
+  {
+   "task": "click-menu-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#open-menu",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Menu button (toggles display of #menu)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "when the query shows an icon, its class is the only clue (core.getUtterance returns textContent, which drops the icon span)",
+       "source": "class-name",
+       "selector": "#query span.ui-icon",
+       "expr": "(function(){var s=document.querySelector('#query span.ui-icon');return s?s.className:null})()"
+      }
+     ]
+    },
+    {
+     "stage": "menu open",
+     "do": [
+      {
+       "op": "hover",
+       "selector": "#menu > li",
+       "tag": "li",
+       "hasHref": false,
+       "role": null,
+       "which": "only when the target is Prev, Stop, Play or Next: hover (pointer movement, mouseenter) the 'Playback' item (second li, has the nested ul) so its submenu opens after about 300 ms (verified: a click event on its wrapper div without pointer movement leaves the submenu display:none); clicking Playback itself is ignored by the task handler (no reward, no penalty)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#menu li.ui-menu-item",
+       "tag": "li",
+       "hasHref": false,
+       "role": null,
+       "which": "the li.ui-menu-item with no nested .ui-menu whose text equals the quoted label (Save, Prev, Stop, Play, Next, Zoom In, Zoom Out), or whose span.ui-icon class equals the icon class shown in the query (ui-icon-disk, seek-start, stop, play, seek-end, zoomin, zoomout). Print... is disabled and never the target",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "icon class of each leaf item",
+       "source": "class-name",
+       "selector": "#menu li.ui-menu-item span.ui-icon",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#menu li.ui-menu-item span.ui-icon')).map(s=>s.className+' | '+s.parentElement.textContent.trim())"
+      }
+     ]
+    }
+   ],
+   "timing": "Submenu opens 300 ms after mouseenter (jQuery UI menu delay). Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Two query templates: 50% the label in quotes, 50% an icon span (invisible in getUtterance text). Target is one of 7 items, 4 of them inside the Playback submenu.",
+   "reward": "Click on a leaf li.ui-menu-item (handler ignores li that contain a .ui-menu): +1 if the li text equals the expected label else -1.",
+   "evidence": "click-menu-2.html:23-31 (PROBLEM_SET), 33-40 (displayProblem), 42-52 (click handler), 54-59 (open-menu toggle), 61-68, 80-95 (static markup, Playback submenu at 83-91)"
+  },
+  {
+   "task": "click-scroll-list",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "select",
+       "selector": "#options",
+       "tag": "select",
+       "hasHref": false,
+       "role": null,
+       "which": "choose the option(s) named in the utterance in the multiple select; with two names selecting both needs a multi-select call (selectOption with an array) or ctrl/cmd-click; a single name can be a plain click on the option. The list is 90px tall and scrolls (8 to 11 options)",
+       "alternative": "One name: plain click on option. Two names: ctrl/cmd+click the second option (modifier click, not plain click)."
+      },
+      {
+       "op": "click",
+       "selector": "#area button.secondary-action",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "option texts of the list (values equal texts)",
+       "source": "text",
+       "selector": "#options option",
+       "expr": "Array.from(document.querySelectorAll('#options option')).map(o=>o.value)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Items are PEOPLE_NAMES or COUNTRIES (50/50, no commas in names); 1 or 2 options requested (utterance 'Select A, B from the scroll list and click Submit.').",
+   "reward": "Submit: +1 if the number of selected options equals the number requested AND every selected value is in the requested set, else -1.",
+   "evidence": "click-scroll-list.html:18-20, 30-53 (createScrollList), 55-66 (Submit handler), 68-76"
+  },
+  {
+   "task": "click-shades",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span[data-color]",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "toggle (click once) every span whose data-color attribute equals the color named in the utterance (red, green or blue); do not click any other span. Clicking a selected span again un-selects it",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submit",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button, after all matching spans are selected",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "which shade belongs to which base color (data-color attribute)",
+       "source": "attribute",
+       "selector": "#area span[data-color]",
+       "expr": "Array.from(document.querySelectorAll('#area span[data-color]')).map(e=>e.getAttribute('data-color'))"
+      },
+      {
+       "what": "shade as the browser-normalised rgb() of the inline hsl background (hue 0=red,120=green,240=blue); data-color already names the base color",
+       "source": "css-color",
+       "selector": "#area span[data-color]",
+       "expr": "Array.from(document.querySelectorAll('#area span[data-color]')).map(e=>e.style.backgroundColor)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes which of red/green/blue is requested and how many of each of the 12 shades (3 to 5 each, last gets the remainder).",
+   "reward": "Submit click: +1 only if every span.selected has data-color == expected color AND the number selected equals the number of spans with that color; else -1. Time-proportional.",
+   "evidence": "click-shades.html:19-20 (timeout, hues), 22-28 (createSpan), 46-71 (generateShades), 73-88 (bindClickEvents), 90-99"
+  },
+  {
+   "task": "click-tab",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area ul li a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "presentation",
+       "which": "the anchor whose text is 'Tab #N' (href '#tabs-N') for N in the utterance. The handler is on every tab anchor, so any click on a tab anchor ends the episode; clicking the already active tab also counts",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "tab labels and hrefs",
+       "source": "text",
+       "selector": "#area ul li a",
+       "expr": "Array.from(document.querySelectorAll('#area ul li a')).map(a=>a.textContent+' '+a.getAttribute('href'))"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "The requested N is 1, 2 or 3; the initially active tab is chosen so it differs from N.",
+   "reward": "Click on a tab anchor: +1 if its href equals '#tabs-N' for the requested N, else -1 (any anchor click ends the episode).",
+   "evidence": "click-tab.html:28-34 (TABS), 36-59 (createTabs/chooseTab), 61-73 (genProblem and click handler)"
+  },
+  {
+   "task": "click-tab-2",
+   "stages": [
+    {
+     "stage": "start (tab 1 active)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area ul li a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "presentation",
+       "which": "each tab anchor 'Tab #1','Tab #2','Tab #3' to switch panels until the quoted word is visible (jQuery UI tabs, no task handler on the tab itself)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "every link word and the tab panel that holds it (hidden panels are in the DOM)",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('[id^=tabs-]').id])"
+      }
+     ]
+    },
+    {
+     "stage": "tab with the link active",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the visible span.alink whose text equals the quoted word in the utterance; any span with that same text is accepted, others give -1",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Always 3 tabs (Tab #1..#3). Seed changes words, which words are links and the target.",
+   "reward": "Click on a span.alink: +1 (time-proportional) if its innerHTML equals the target text else -1. Clicking tab anchors has no handler and does not end the episode.",
+   "evidence": "click-tab-2.html:25-30 (TABS), 32-55 (generateLinks), 57-71 (bindClickEvents), 73-86"
+  },
+  {
+   "task": "click-tab-2-easy",
+   "stages": [
+    {
+     "stage": "start (tab 1 active)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area ul li a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "presentation",
+       "which": "the single anchor 'Tab #1' (not needed: its panel is already active)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "every link word and the tab panel that holds it (hidden panels are in the DOM)",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('[id^=tabs-]').id])"
+      }
+     ]
+    },
+    {
+     "stage": "tab with the link active",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the visible span.alink whose text equals the quoted word in the utterance; any span with that same text is accepted, others give -1",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Only 'Tab #1' and one panel exist, so the link is visible at start and no tab switching is needed.",
+   "reward": "Click on a span.alink: +1 (time-proportional) if its innerHTML equals the target text else -1. Clicking tab anchors has no handler and does not end the episode.",
+   "evidence": "click-tab-2-easy.html:25-28 (one tab), 38 (loop i<1), 55-70"
+  },
+  {
+   "task": "click-tab-2-hard",
+   "stages": [
+    {
+     "stage": "start (tab 1 active)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area ul li a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "presentation",
+       "which": "each tab anchor (text '1'..'N', href '#tabs-i') to switch panels until the quoted word is visible",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "every link word and the tab panel that holds it (hidden panels are in the DOM)",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('[id^=tabs-]').id])"
+      }
+     ]
+    },
+    {
+     "stage": "tab with the link active",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the visible span.alink whose text equals the quoted word in the utterance; any span with that same text is accepted, others give -1",
+       "alternative": null
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed gives 2 to 6 tabs; tab anchors are labelled only '1','2',... (no 'Tab #'). Words, links and target vary.",
+   "reward": "Click on a span.alink: +1 (time-proportional) if its innerHTML equals the target text else -1. Clicking tab anchors has no handler and does not end the episode.",
+   "evidence": "click-tab-2-hard.html:24 (timeout), 26-51 (generateLinks, numTabs 2..6, anchor text is just the number), 54-71"
+  },
+  {
+   "task": "click-tab-2-medium",
+   "stages": [
+    {
+     "stage": "start (tab 1 active)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area span.alink",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "if a span.alink with the quoted text exists in the DOM (only tab 1 can still hold links), click it",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area ul li.ui-tab:nth-child(2) a",
+       "tag": "a",
+       "hasHref": true,
+       "role": "presentation",
+       "which": "ONLY if no span.alink with the quoted text exists: click Tab #2 (the li.ui-tab at index 1; its handler gives +1 only when the link is absent and -1 when it is present)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "link words still present after tab 2 was emptied",
+       "source": "text",
+       "selector": "#area span.alink",
+       "expr": "Array.from(document.querySelectorAll('#area span.alink')).map(e=>[e.textContent, e.closest('[id^=tabs-]').id])"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Two tabs. Tab 2 is emptied after the target is chosen, so with probability about half the target word no longer exists and the correct answer is to click Tab #2 instead of a link.",
+   "reward": "Click on a span.alink: +1 if its text equals the target, else -1. In this variant clicking the second tab li (class ui-tab) also ends the episode: +1 if no alink holds the target text (tab 2 content was removed after choosing the target), else -1.",
+   "evidence": "click-tab-2-medium.html:25-29 (two tabs), 56-83 (bindClickEvents: $('#tabs-2').empty(), ui-tab li handler), 85-98"
+  },
+  {
+   "task": "click-widget",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area .widget",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the div.widget whose inner control has data-type equal to the widget type in the utterance: radio (input[type=radio]), checkbox (input[type=checkbox]), text (input[type=input], rendered as a text box), textarea (textarea), button (button). Clicking the control itself bubbles to the div handler; any widget of that type is accepted",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "type of each widget",
+       "source": "attribute",
+       "selector": "#area .widget",
+       "expr": "Array.from(document.querySelectorAll('#area .widget')).map(w=>w.querySelector('input,textarea,button').getAttribute('data-type'))"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Five widgets are drawn at random from radio, checkbox, text, textarea, button; the requested type is one that is present.",
+   "reward": "Click on a div.widget: +1 if the inner input/textarea/button data-type equals the requested type, else -1 (time-proportional on success).",
+   "evidence": "click-widget.html:11-26 (ELEMENT_HTML), 28-40 (createWidgets), 46-55 (bindClickEvents), 57-62 (genProblem)"
+  },
+  {
+   "task": "copy-paste",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#answer-input",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "type the exact value of the textarea (copy+paste not required); trailing space and any '. ' sequences must be preserved exactly, the value always ends with a space",
+       "alternative": "Typing replaces copy/paste. Copy/paste would need select-all, Ctrl/Cmd+C and Ctrl/Cmd+V keys but is not required."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "exact text to copy (note trailing space)",
+       "source": "textarea-value",
+       "selector": "#to-copy",
+       "expr": "document.querySelector('#to-copy').value"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Textarea and input are in random order (50/50) and the textarea has random height 30-70px and width 55-145px (text may overflow, read the value, not the pixels). 6 to 9 lorem words.",
+   "reward": "Submit: +1 if #answer-input.value === the textarea text (exact string equality including trailing space) else -1.",
+   "evidence": "copy-paste.html:18-19, 22-29 (random order and size of textarea/input), 32-50 (text generation, trailing space), 52-64"
+  },
+  {
+   "task": "copy-paste-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#answer-input",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "type the exact value of textarea #text-N where N comes from the utterance (1st, 2nd, 3rd); preserve the trailing space",
+       "alternative": "Typing replaces copy/paste."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "text of the three textareas (target is the one named in the utterance, bold ordinal)",
+       "source": "textarea-value",
+       "selector": "#text-1, #text-2, #text-3",
+       "expr": "['#text-1','#text-2','#text-3'].map(s=>document.querySelector(s).value)"
+      },
+      {
+       "what": "ordinal in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "document.querySelector('#query .bold').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes which of the 3 areas is requested and the texts; textarea widths vary.",
+   "reward": "Submit: +1 if #answer-input.value === the chosen textarea's text exactly else -1.",
+   "evidence": "copy-paste-2.html:18-19, 21-36 (genWords), 52-63 (chooseText), 65-71, 73-81, 92-96 (markup)"
+  },
+  {
+   "task": "email-inbox",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.trash",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says delete] the trash icon span inside the email row whose .email-sender text equals the sender (works directly from the list, or after opening the email via #email .email-actions span.trash). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.star",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says important/star] the star icon span inside the email row whose .email-sender text equals the sender (list level, or after opening via #email .email-actions span.star). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply] the Reply control (span.email-reply with icon and the text 'Reply') in the opened email",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "reply form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#reply-text",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "the exact reply text from the utterance (quoted bold text); it comes from ui_utils.generateWords(1,5) so it starts with a capital letter and ends with a period, which must be typed too",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (paper plane image, id send-reply)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "recipient shown in the reply form",
+       "source": "text",
+       "selector": ".reply-sender",
+       "expr": null,
+       "exprAtStage": "document.querySelector('.reply-sender').textContent"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-reply)",
+       "source": "attribute",
+       "selector": "#send-reply",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-reply').id"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "4 to 11 emails (randi(4,12)); the action is drawn at random from reply, forward, delete, important. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. delete: click on a trash icon (list or opened email) +1 (time-proportional) if that email's sender equals the target sender else -1; important: click on a star icon +1 if the sender matches else -1 (a star click ends the episode only in tasks whose action is important); reply: Send click +1 if sender matches and #reply-text equals the requested text exactly, else -1; forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1. When the task action is not important, clicking a star only toggles it (no reward effect).",
+   "evidence": "email-inbox.html:203-204 (MAX_EMAILS, EMAIL_ACTIONS), 207-220 (emails), 262-313 (showEmail star/trash), 315-337 (reply/forward forms), 339-380 (clickEmail reply/forward send reward), 392-404 (displayQuery), 406-460 (list star/trash handlers, search keyup 450), 479-491"
+  },
+  {
+   "task": "email-inbox-delete",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.trash",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says delete] the trash icon span inside the email row whose .email-sender text equals the sender (works directly from the list, or after opening the email via #email .email-actions span.trash). Wrong sender ends with -1",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to delete. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. delete: click on a trash icon (list or opened email) +1 (time-proportional) if that email's sender equals the target sender else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-delete.html:203-204 (MAX_EMAILS=3, EMAIL_ACTIONS=['delete']), 300-311, 425-436, 392-404"
+  },
+  {
+   "task": "email-inbox-forward",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to forward. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-forward.html:203-204, 363-379 (forward Send reward), 327-337, 392-404"
+  },
+  {
+   "task": "email-inbox-forward-nl",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "sender (by) and forward target (to); the sentence has no bold spans. core.getUtterance returns {utterance, fields} in train mode",
+       "source": "text",
+       "selector": "window.core.currentFields",
+       "expr": "JSON.stringify(core.currentFields)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to forward. Utterance is one of 30 paraphrases (NL_TEMPLATES) with NAME and DEST substituted. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-forward-nl.html:203 (MAX_EMAILS=3), 391-441 (NL_TEMPLATES, concrete utterance, currentFields), 444-457 (getUtterance override), 531-545 (shuffled emails, forward target shuffled[1])"
+  },
+  {
+   "task": "email-inbox-forward-nl-turk",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "sender (by), forward target (to) or reply text (message), task; natural language sentence only in #query (no bold spans). core.getUtterance returns {utterance, fields} in train mode; some templates put DEST/NAME in swapped places, the reward always follows fields.by (sender) and fields.to / fields.message",
+       "source": "text",
+       "selector": "window.core.currentFields",
+       "expr": "JSON.stringify(core.currentFields)"
+      },
+      {
+       "what": "natural language utterance",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "4 to 11 emails; action fixed to forward. Utterance is a crowd paraphrase from common/special/email-inbox-nl/templates.js (hundreds of train templates per action); forward target is the sender of a different random email (shuffled[1]). Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-forward-nl-turk.html:13 (templates.js), 204-205 (MAX_EMAILS=12, forward only), 393-406 (template pick), 421-433 (getUtterance override), 494-508 (shuffled, forward=shuffled[1].name); common/special/email-inbox-nl/templates.js"
+  },
+  {
+   "task": "email-inbox-important",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.star",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says important/star] the star icon span inside the email row whose .email-sender text equals the sender (list level, or after opening via #email .email-actions span.star). Wrong sender ends with -1",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to important. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. important: click on a star icon +1 if the sender matches else -1 (a star click ends the episode only in tasks whose action is important). Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-important.html:203-204, 282-297, 407-422"
+  },
+  {
+   "task": "email-inbox-nl-turk",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.trash",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says delete] the trash icon span inside the email row whose .email-sender text equals the sender (works directly from the list, or after opening the email via #email .email-actions span.trash). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.star",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says important/star] the star icon span inside the email row whose .email-sender text equals the sender (list level, or after opening via #email .email-actions span.star). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "sender (by), forward target (to) or reply text (message), task; natural language sentence only in #query (no bold spans). core.getUtterance returns {utterance, fields} in train mode; some templates put DEST/NAME in swapped places, the reward always follows fields.by (sender) and fields.to / fields.message",
+       "source": "text",
+       "selector": "window.core.currentFields",
+       "expr": "JSON.stringify(core.currentFields)"
+      },
+      {
+       "what": "natural language utterance",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply] the Reply control (span.email-reply with icon and the text 'Reply') in the opened email",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "reply form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#reply-text",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "the exact reply text from the utterance (quoted bold text or fields.message); it comes from ui_utils.generateWords(1,5) so it starts with a capital letter and ends with a period, which must be typed too",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (paper plane image, id send-reply)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "recipient shown in the reply form",
+       "source": "text",
+       "selector": ".reply-sender",
+       "expr": null,
+       "exprAtStage": "document.querySelector('.reply-sender').textContent"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-reply)",
+       "source": "attribute",
+       "selector": "#send-reply",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-reply').id"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "4 to 11 emails; action fixed to reply/forward/delete/important. Utterance is a crowd paraphrase from common/special/email-inbox-nl/templates.js (hundreds of train templates per action); forward target is the sender of a different random email (shuffled[1]). Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. delete: click on a trash icon (list or opened email) +1 (time-proportional) if that email's sender equals the target sender else -1; important: click on a star icon +1 if the sender matches else -1 (a star click ends the episode only in tasks whose action is important); reply: Send click +1 if sender matches and #reply-text equals the requested text exactly, else -1; forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1. When the task action is not important, clicking a star only toggles it (no reward effect).",
+   "evidence": "email-inbox-nl-turk.html:13, 204-205 (all four actions, MAX_EMAILS=12), 393-433 (per-action templates and currentFields with task/by/to/message), 447-460 (getUtterance override), 520-534; common/special/email-inbox-nl/templates.js"
+  },
+  {
+   "task": "email-inbox-noscroll",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.trash",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says delete] the trash icon span inside the email row whose .email-sender text equals the sender (works directly from the list, or after opening the email via #email .email-actions span.trash). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.star",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says important/star] the star icon span inside the email row whose .email-sender text equals the sender (list level, or after opening via #email .email-actions span.star). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply] the Reply control (span.email-reply with icon and the text 'Reply') in the opened email",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#email .email-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[forward] the Forward control (span.email-forward with icon and the text 'Forward') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "reply form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#reply-text",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "the exact reply text from the utterance (quoted bold text); it comes from ui_utils.generateWords(1,5) so it starts with a capital letter and ends with a period, which must be typed too",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (paper plane image, id send-reply)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "recipient shown in the reply form",
+       "source": "text",
+       "selector": ".reply-sender",
+       "expr": null,
+       "exprAtStage": "document.querySelector('.reply-sender').textContent"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-reply)",
+       "source": "attribute",
+       "selector": "#send-reply",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-reply').id"
+      }
+     ]
+    },
+    {
+     "stage": "forward form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#forward .forward-sender",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the destination name from the utterance (bold text, or fields.to), exact case; leave the pre-filled textarea (the email body) untouched",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-forward",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (id send-forward)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "pre-filled forwarded body (must stay unchanged)",
+       "source": "textarea-value",
+       "selector": "#forward-text",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#forward-text').value"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-forward)",
+       "source": "attribute",
+       "selector": "#send-forward",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-forward').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to reply/forward/delete/important. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. delete: click on a trash icon (list or opened email) +1 (time-proportional) if that email's sender equals the target sender else -1; important: click on a star icon +1 if the sender matches else -1 (a star click ends the episode only in tasks whose action is important); reply: Send click +1 if sender matches and #reply-text equals the requested text exactly, else -1; forward: Send click +1 if .forward-sender value equals the destination and the textarea still equals the target email's body, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1. When the task action is not important, clicking a star only toggles it (no reward effect).",
+   "evidence": "email-inbox-noscroll.html:203 (MAX_EMAILS=3), 204 (all four actions), rest identical to email-inbox.html"
+  },
+  {
+   "task": "email-inbox-reply",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply] the Reply control (span.email-reply with icon and the text 'Reply') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "reply form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#reply-text",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "the exact reply text from the utterance (quoted bold text); it comes from ui_utils.generateWords(1,5) so it starts with a capital letter and ends with a period, which must be typed too",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (paper plane image, id send-reply)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "recipient shown in the reply form",
+       "source": "text",
+       "selector": ".reply-sender",
+       "expr": null,
+       "exprAtStage": "document.querySelector('.reply-sender').textContent"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-reply)",
+       "source": "attribute",
+       "selector": "#send-reply",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-reply').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to reply. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. reply: Send click +1 if sender matches and #reply-text equals the requested text exactly, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1.",
+   "evidence": "email-inbox-reply.html:203-204, 346-361 (reply Send reward), 315-325, 392-404"
+  },
+  {
+   "task": "email-inbox-star-reply",
+   "stages": [
+    {
+     "stage": "start (inbox list)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#main",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the 150px inbox list (#main, overflow-y scroll) until the email row from the quoted sender is visible (only 3 emails exist, normally no scrolling needed)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread .email-actions span.star",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[when the task says important/star] the star icon span inside the email row whose .email-sender text equals the sender (list level, or after opening via #email .email-actions span.star). Wrong sender ends with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#main .email-thread",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply or forward tasks] the email row (div.email-thread) whose .email-sender text equals the sender; this opens the email view. Do not click its star or trash icons",
+       "alternative": "Search path: click #open-search, type the sender in #search-input (the handler is on keyup so it needs real key events, 'fill' alone does not update results), then click the row in #search-results. Not required."
+      }
+     ],
+     "read": [
+      {
+       "what": "sender of every email row",
+       "source": "text",
+       "selector": "#main .email-thread .email-sender",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread .email-sender')).map(e=>e.textContent)"
+      },
+      {
+       "what": "icon spans in each row (empty spans drawn by CSS images, identified only by class: trash, star)",
+       "source": "class-name",
+       "selector": "#main .email-thread .email-actions span",
+       "expr": "Array.from(document.querySelectorAll('#main .email-thread:first-child .email-actions span')).map(s=>s.className)"
+      },
+      {
+       "what": "target sender (and reply text / forward target), bold in the query",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "email opened",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#email .email-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "[reply] the Reply control (span.email-reply with icon and the text 'Reply') in the opened email",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "sender and body of the opened email",
+       "source": "text",
+       "selector": "#email",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#email .email-sender').textContent + ' | ' + document.querySelector('#email .email-body').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "reply form",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#reply-text",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "the exact reply text from the utterance (quoted bold text); it comes from ui_utils.generateWords(1,5) so it starts with a capital letter and ends with a period, which must be typed too",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#send-reply",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the send icon span (paper plane image, id send-reply)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "recipient shown in the reply form",
+       "source": "text",
+       "selector": ".reply-sender",
+       "expr": null,
+       "exprAtStage": "document.querySelector('.reply-sender').textContent"
+      },
+      {
+       "what": "send icon (empty span, identified only by id send-reply)",
+       "source": "attribute",
+       "selector": "#send-reply",
+       "expr": null,
+       "exprAtStage": "document.querySelector('#send-reply').id"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=30000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "3 emails; action fixed to reply/important. Sender names are sampled with replacement from PEOPLE_NAMES so two emails can share a sender; delete, star and reply only check the sender name, but forward also requires the forwarded body to equal the target email's body, so with duplicate senders only one of them is accepted and the utterance does not say which. star, trash, send, back arrow and search icons are empty spans drawn only by CSS content:url(png) (no text, no alt): identify them by class or id (span.star, span.trash, #send-reply, #send-forward, #open-search, #close-email...), not by text.",
+   "reward": "Per action. important: click on a star icon +1 if the sender matches else -1 (a star click ends the episode only in tasks whose action is important); reply: Send click +1 if sender matches and #reply-text equals the requested text exactly, else -1. Trash or star clicks that do not match the task action are ignored (star only toggles); Send in a reply or forward form that does not match the task action gives -1. When the task action is not important, clicking a star only toggles it (no reward effect).",
+   "evidence": "email-inbox-star-reply.html:203-204 (EMAIL_ACTIONS reply, important), 282-297, 346-361, 407-422"
+  },
+  {
+   "task": "enter-text-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted name from the utterance with its case converted as the utterance says: if it says 'all upper case letters' type it in upper case, 'all lower case letters' type lower case (the quoted name is shown in the opposite case)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (no form element, Enter does nothing)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "quoted name and requested case",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed picks one of FIFTY_NAMES and 50/50 upper/lower request; the text field and button are shifted by random margins.",
+   "reward": "Submit: +1 if #tt.value === the name converted to the requested case else -1.",
+   "evidence": "enter-text-2.html:18-27, 29-42 (chooseText), 44-50, 52-60, 70-76 (markup)"
+  },
+  {
+   "task": "enter-time",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the time from the utterance, entered into the input type=time (value is 24 hour HH:MM, so '3:45 PM' becomes 15:45; with a segmented time input type digits and AM/PM, or set value 15:45)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "time in the utterance (browser-locale 12h text such as '3:45 PM', seconds removed)",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the time. The utterance format depends on the browser locale (toLocaleTimeString), en-US gives 12h with AM/PM.",
+   "reward": "Submit: +1 if #tt.value === 'HH:MM' (24 hour, zero padded) of the generated time else -1.",
+   "evidence": "enter-time.html:18-21, 23-38 (readableTime from toLocaleTimeString, expectedOutput), 48-52 (markup type=time)"
+  },
+  {
+   "task": "find-word",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#answer-input",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the Nth word of the paragraph, where N is the ordinal in the utterance (1st, 2nd, 3rd, then 4th...), counted 1-based over whitespace separated tokens of #area p; punctuation is ignored by the checker (non letters/digits are stripped from the answer) but case must match the displayed word",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "paragraph words",
+       "source": "text",
+       "selector": "#area p",
+       "expr": "document.querySelector('#area p').textContent.trim().split(/\\s+/)"
+      },
+      {
+       "what": "ordinal",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "document.querySelector('#query .bold').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "6 to 14 words; the index varies; some words end sentences and carry a trailing '.' and the next word is capitalized.",
+   "reward": "Submit: +1 if answer with all non [a-zA-Z0-9] removed equals the expected word (letters only, case as displayed) else -1.",
+   "evidence": "find-word.html:19-25, 27-44 (randomText), 46-49, 51-60, 78-83 (markup)"
+  },
+  {
+   "task": "guess-number",
+   "stages": [
+    {
+     "stage": "guess (repeat until Correct)",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "a digit 0-9 (input type=number); replace the previous guess each round. Next guess comes from the feedback: higher or lower than the number just guessed (binary search)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button inside a form; handler does return false so the page never reloads. Wrong guesses do NOT end the episode, they show feedback and the loop repeats",
+       "alternative": "Pressing Enter in #tt performs implicit form submission, which fires a click on the Submit button (key is optional, click works)."
+      }
+     ],
+     "read": [
+      {
+       "what": "feedback after each guess: visible one of #waiting, #correct, #lower, #higher (the rest have class hide)",
+       "source": "text",
+       "selector": "#feedback div:not(.hide)",
+       "expr": "document.querySelector('#feedback div:not(.hide)').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the hidden digit 0-9. The utterance is a fixed sentence.",
+   "reward": "Each Submit click compares parseInt(#tt.value) with the hidden number (0-9): equal shows #correct and endEpisode(1,true); lower/higher only update the feedback text. So reward comes only after a correct guess.",
+   "evidence": "guess-number.html:20-54 (resetUI, bindClickEvent with feedback branches, correctNumber=randi(0,10)), 62-74 (markup, form)"
+  },
+  {
+   "task": "login-user",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#username",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted username from the utterance (lowercase name)",
+       "alternative": null
+      },
+      {
+       "op": "type",
+       "selector": "#password",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted password from the utterance (2 to 5 alphanumeric chars, case sensitive); input type=password",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the 'Login' button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "username and password to type (quoted in the utterance)",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed picks the name from FIFTY_NAMES (lowercased) and a random 2-5 char alphanumeric password.",
+   "reward": "Login click: +1 if #username.value === user and #password.value === password exactly, else -1.",
+   "evidence": "login-user.html:18-33 (genProblem), 41-48 (markup)"
+  },
+  {
+   "task": "login-user-popup",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#username",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted username from the utterance. With probability 1/4 focusing this field opens a popup (see next stage)",
+       "alternative": null
+      },
+      {
+       "op": "type",
+       "selector": "#password",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted password from the utterance. With probability 1/4 focusing this field opens the popup instead. In the remaining half of seeds no popup appears",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the submit button (its label is 'OK'; use #subbtn, NOT the popup's #popup-ok which has the same label)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "username and password to type (quoted in the utterance)",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "popup shown (only if the triggering field was focused)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#popup-cancel",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Cancel button of the 'session about to expire / Exit to home page?' popup; it removes the popup and re-enables #username, #password, #subbtn. Never click #popup-ok (endEpisode -1). The popup disables the inputs while shown, so refocus and (re)type the field after cancelling",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "popup text, to confirm it is the popup",
+       "source": "text",
+       "selector": "#popup",
+       "expr": null,
+       "exprAtStage": "(function(){var p=document.querySelector('#popup');return p?p.textContent.trim():null})()"
+      }
+     ]
+    }
+   ],
+   "timing": "The popup appears synchronously on focus of the chosen field (popupMode picked per episode: 'username' 25%, 'password' 25%, none 50%); it shows only once per episode (popupShown). Episode timer core.EPISODE_MAX_TIME=15000 ms, then endEpisode(-1,'timed out').",
+   "variants": "popupMode in {username, password, null, null}; 85% of popups say the session is about to expire, 15% are random distraction texts; all have the same OK/Cancel buttons.",
+   "reward": "Submit click: +1 if username and password equal the quoted values else -1; clicking the popup OK button gives -1.",
+   "evidence": "login-user-popup.html:32-46 (genProblem, reward), 48-98 (popup creation, focus trigger popupMode), 110-112 (markup)"
+  },
+  {
+   "task": "multi-layouts",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#area input[type=text]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "three inputs: genre box gets the genre (any case, trimmed, lowercase compare), director box the last name (case insensitive), year box the 4 digit year; identify each box by its adjacent label text",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area button, #area div.final, #area div.ui-submit",
+       "tag": "button|div",
+       "hasHref": false,
+       "role": null,
+       "which": "the submit control of the layout: button (layout1 'Submit', layout2 'Search', layout4 'Go!') or a plain div (layout3 div.final 'Submit', layout5 div.ui-submit 'Search')",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "label text of each input's row container (p, div.row, tr, div.field or div.ui-entry), in DOM order of the inputs; the inputs themselves carry no id, name or placeholder",
+       "source": "text",
+       "selector": "#area input[type=text]",
+       "expr": "Array.from(document.querySelectorAll('#area input[type=text]')).map(i=>i.closest('p, tr, .row, .field, .ui-entry').textContent.trim())"
+      },
+      {
+       "what": "genre, director last name and year",
+       "source": "text",
+       "selector": "#query b",
+       "expr": "Array.from(document.querySelectorAll('#query b')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Five layouts (layout1..layout5) chosen at random; in each the three text inputs (no id/name) are in a random order and each is labelled by adjacent text: genre = 'Genre'/'Movie Genre', director = 'Director'/'Director Name', year = 'Year'/'Released Date'. In layout5 the label div follows the input inside div.ui-entry; in the others it precedes the input. The submit control is: layout1 button 'Submit', layout2 button 'Search', layout3 div.final 'Submit' (a div, not a button), layout4 button 'Go!', layout5 div.ui-submit 'Search' (a div).",
+   "reward": "Submit control: +1 (time-proportional) if genre.toLowerCase().trim()==expected genre, director.toLowerCase().trim()==expected last name lowercased (not trimmed on the expected side) and year string equals expected year; else -1.",
+   "evidence": "multi-layouts.html:13, 16-147 (layout1..layout5), 149-168 (genProblem, checker; layout picked by core.sample)"
+  },
+  {
+   "task": "multi-orderings",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#area input[type=text]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "three inputs: genre box gets the genre (any case, trimmed, lowercase compare), director box the last name (case insensitive), year box the 4 digit year; identify each box by its adjacent label text",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area div.final",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the div.final element with text 'Submit' (a plain div with a jQuery click handler, no button)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "row labels in DOM order; each th is followed by its input (rows shuffled)",
+       "source": "text",
+       "selector": "#area tr",
+       "expr": "Array.from(document.querySelectorAll('#area tr')).map(tr=>tr.querySelector('th').textContent)"
+      },
+      {
+       "what": "genre, director last name and year",
+       "source": "text",
+       "selector": "#query b",
+       "expr": "Array.from(document.querySelectorAll('#query b')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Only layout3: table with rows Genre, Director, Year in shuffled order (th label, td input) and a div.final 'Submit' under the table.",
+   "reward": "Submit control: +1 (time-proportional) if genre.toLowerCase().trim()==expected genre, director.toLowerCase().trim()==expected last name lowercased (not trimmed on the expected side) and year string equals expected year; else -1.",
+   "evidence": "multi-orderings.html:13, 16-34 (layout3 only), 36-43, 45-62 (genProblem, checker)"
+  },
+  {
+   "task": "navigate-tree",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#tree span.folder",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "each folder span on the path to the named item (clicking the folder span, or its div.hitarea +/- icon, expands/collapses it via the treeview plugin; all folders start collapsed). Do not click any file span unless it is the target: clicking a non-matching file ends the episode with -1",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#tree li > span",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the span (folder or file) whose text equals the name quoted in the utterance; handler is on the parent li and compares the li's own span text with the target",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "all item names and kinds (hidden items are in the DOM; span class 'folder' or 'file')",
+       "source": "text",
+       "selector": "#tree span",
+       "expr": "Array.from(document.querySelectorAll('#tree span')).map(s=>s.className+':'+s.textContent)"
+      },
+      {
+       "what": "nesting: ul level of every span",
+       "source": "text",
+       "selector": "#tree li",
+       "expr": "Array.from(document.querySelectorAll('#tree li')).map(li=>li.parentElement.id==='tree'?0:1)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the random tree (up to 8 items, folders nested up to 2 levels, names from FIFTY_NAMES, duplicates possible) and the target (a folder or a file, never the last span).",
+   "reward": "Click on an li (any depth): +1 if its own span text equals the target name (folder or file), -1 if it is a file with another name, no effect if it is a different folder.",
+   "evidence": "navigate-tree.html:20-61 (tree generation), 63-78 (click handler on '#tree li'), 80-88 (genProblem, query); common/special/navigate-tree/jquery.treeview.min.js (span click and hitarea click toggler)"
+  },
+  {
+   "task": "read-table",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the value cell (second td) of the row whose first td equals the key in the utterance, copied exactly as shown",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "table rows as [key, value]",
+       "source": "text",
+       "selector": "#tab table tr",
+       "expr": "Array.from(document.querySelectorAll('#tab table tr')).map(tr=>Array.from(tr.querySelectorAll('td')).map(td=>td.textContent))"
+      },
+      {
+       "what": "requested key",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "document.querySelector('#query .bold').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "5 of 8 attribute types are shown in random order (Color, First name, Last name, Country, Gender, Language, Year of Birth, Religion); the requested one is random. Values are copied verbatim, so case and spacing matter.",
+   "reward": "Submit: +1 if #tt.value === the value in the requested row (exact string equality) else -1.",
+   "evidence": "read-table.html:22-40 (lists), 42-62 (createTable, 5 rows), 64-82 (genProblem, query, reward), 91-100 (markup)"
+  },
+  {
+   "task": "read-table-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt1",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the table value for the key shown in label #ll1 (label text is 'Key:', data-key holds the key); the order of the two labels can be swapped relative to the table",
+       "alternative": null
+      },
+      {
+       "op": "type",
+       "selector": "#tt2",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the table value for the key shown in label #ll2",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "the two requested keys",
+       "source": "attribute",
+       "selector": "#ll1, #ll2",
+       "expr": "['#ll1','#ll2'].map(s=>document.querySelector(s).getAttribute('data-key'))"
+      },
+      {
+       "what": "table rows as [key, value]",
+       "source": "text",
+       "selector": "#tab table tr",
+       "expr": "Array.from(document.querySelectorAll('#tab table tr')).map(tr=>Array.from(tr.querySelectorAll('td')).map(td=>td.textContent))"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "5 attribute rows shown; two random rows requested; 50% of seeds swap which label (#ll1/#ll2) gets which key.",
+   "reward": "Submit: +1 if #tt1 equals the value of data-key of #ll1 and #tt2 equals the value for #ll2 (exact strings) else -1. The utterance never names the keys: they appear only in the labels.",
+   "evidence": "read-table-2.html:24, 53-82 (createTable with 2 expected keys), 86-96 (randomizeTable swaps label order), 98-107 (reward), 110-122, 135-145 (markup)"
+  },
+  {
+   "task": "scroll-text",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#text-area",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the textarea to its bottom so the last word is visible (only needed if reading visually; the full text is available as the textarea value without scrolling)",
+       "alternative": "Read #text-area.value directly (no scroll op needed)."
+      },
+      {
+       "op": "type",
+       "selector": "#answer-input",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the last word of the text, without the final period (punctuation is stripped by the checker; case must match)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "last word of the long text (20 to 149 words, textarea 95px tall so it scrolls)",
+       "source": "textarea-value",
+       "selector": "#text-area",
+       "expr": "document.querySelector('#text-area').value.trim().split(/\\s+/).pop().replace(/[^a-zA-Z0-9]/g,'')"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the text length (20 to 149 words) and the words.",
+   "reward": "Submit: +1 if answer with non [a-zA-Z0-9] stripped equals the last word (letters only, as written) else -1.",
+   "evidence": "scroll-text.html:19-40 (genProblem, expectedWord), 48-55 (markup, textarea 150x95)"
+  },
+  {
+   "task": "scroll-text-2",
+   "stages": [
+    {
+     "stage": "start (textarea scrolled to the middle)",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#text-area",
+       "tag": "textarea",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll the textarea to the bottom if the utterance says 'bottom', to the top if it says 'top' (final position must be within 10px of the end: scrollTop+offsetHeight vs scrollHeight for bottom, scrollTop<10 for top). Mouse wheel over the textarea works (verified); keyboard Home/End shortcuts are platform dependent (Ctrl+End inside the textarea did not move it in headless Chrome on macOS)",
+       "alternative": "Mouse wheel (deltaY about 5000 or -5000 over #text-area) instead of a drag on the scrollbar; no click or typing alternative exists."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "requested direction (top or bottom) and current scroll state",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent + ' | scrollTop=' + document.querySelector('#text-area').scrollTop + ' of ' + document.querySelector('#text-area').scrollHeight"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Direction bottom or top 50/50; text length 50 to 149 words.",
+   "reward": "Submit: +1 if |textarea.offsetHeight + scrollTop - target| < 10 where target is scrollHeight for bottom and offsetHeight for top, else -1.",
+   "evidence": "scroll-text-2.html:18-25, 27-53 (direction, initial scrollTop mid-way, check), 61-67 (markup)"
+  },
+  {
+   "task": "search-engine",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#search-text",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted search term from the utterance (compared case-insensitively)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#search",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Search button (builds the pagination widget and shows page 1)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "search term and result ordinal",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "results page 1 (3 results per page, 3 pages)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#pagination li.page-item a.page-link",
+       "tag": "a",
+       "hasHref": true,
+       "role": null,
+       "which": "only if the ordinal is above 3: the page number link '2' (results 4-6) or '3' (results 7-9); the plugin also renders '<' and '>' links, ignore them",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#page-content a.search-title",
+       "tag": "a",
+       "hasHref": true,
+       "role": null,
+       "which": "the result link whose data-result attribute equals ordinal-1 (the 1st result of the whole list is data-result 0 on page 1; the 4th is data-result 3 on page 2, and so on). Titles may repeat, the position decides",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "result titles with their global index on the visible page",
+       "source": "attribute",
+       "selector": "#page-content a.search-title",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#page-content a.search-title')).map(a=>a.getAttribute('data-result')+':'+a.textContent)"
+      },
+      {
+       "what": "page links",
+       "source": "text",
+       "selector": "#pagination li a",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#pagination li a')).map(a=>a.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Ordinal 1st..9th picks the page (1st-3rd page 1, 4th-6th page 2, 7th-9th page 3). Titles are names from FIFTY_NAMES; the target title equals the searched term but other results may share a title.",
+   "reward": "Result link click: +1 (time-proportional) if the search text matched (case-insensitive) and data-result === expectedIndex, else -1 (a mismatched search term shows 3 fake results with data-result -1 and any click gives -1).",
+   "evidence": "search-engine.html:32-39, 51-82 (results, expectedIndex randi(0,9), ordinal text), 84-123 (Search click, twbsPagination 3 pages, link click reward), 125-132, 143-148 (markup); common/special/search-engine/jquery.twbsPagination.min.js (classes page-item, page-link)"
+  },
+  {
+   "task": "simple-algebra",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#math-answer",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the integer value of x solving the equation shown in #math-problem (forms: 'x + d = n', 'x - d = n', 'd + x = n', 'd - x = n'); may be negative, typed with a plain hyphen-minus, no spaces",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "equation (the utterance is a fixed sentence, the equation is only in the page)",
+       "source": "text",
+       "selector": "#math-problem",
+       "expr": "document.querySelector('#math-problem').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Four forms: x+d, x-d, d+x, d-x with d in 0-9 and the right side in 0-99.",
+   "reward": "Submit: +1 if #math-answer.value === String(expected integer) exactly else -1.",
+   "evidence": "simple-algebra.html:23-54 (expectedAnswer by form), 62-72 (markup)"
+  },
+  {
+   "task": "simple-arithmetic",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#math-answer",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the result of the expression in #math-problem (two single digits with +, - or the letter x for multiplication); may be negative (hyphen-minus)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "expression (the utterance is a fixed sentence, the expression is only in the page)",
+       "source": "text",
+       "selector": "#math-problem",
+       "expr": "document.querySelector('#math-problem').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Operator in +, -, x (letter x), operands 0-9.",
+   "reward": "Submit: +1 if #math-answer.value === String(result) exactly else -1.",
+   "evidence": "simple-arithmetic.html:21-50 (MATH_ACTION includes 'x', expectedAnswer), 58-67 (markup)"
+  },
+  {
+   "task": "social-media",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#area",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll #area until a post whose span.username text equals the quoted user is visible (posts below 150px are clipped)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .media span.reply, #area .media span.retweet, #area .media span.like",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "for the actions Reply, Retweet or Like: the span with that class inside the div.media whose span.username text equals the quoted @user (any of that user's posts is accepted if there are several). Mapping label to class: Share via DM=share, Copy link to Tweet=copy, Embed Tweet=embed, Mute=menu-user, Block=block-user, Report=report, Reply=reply, Retweet=retweet, Like=like",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .media span.more",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "for the menu actions (Share via DM, Copy link to Tweet, Embed Tweet, Mute, Block, Report): the span.more (three dots icon) of a post by the quoted user; this toggles that post's hidden ul menu",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "usernames of all posts",
+       "source": "text",
+       "selector": "#area .media .username",
+       "expr": "Array.from(document.querySelectorAll('#area .media .username')).map(u=>u.textContent)"
+      },
+      {
+       "what": "icon spans of the first post (empty spans drawn by CSS images, identified only by class: reply, retweet, like, more)",
+       "source": "class-name",
+       "selector": "#area .media .controls span",
+       "expr": "Array.from(document.querySelectorAll('#area .media:first-child .controls span')).map(s=>s.className)"
+      },
+      {
+       "what": "quoted user and action label",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "more menu open (menu actions only)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#area .media ul li",
+       "tag": "li",
+       "hasHref": false,
+       "role": null,
+       "which": "the li whose class equals the action class (share, copy, embed, menu-user, block-user, report) in the menu of the SAME post by the quoted user; li texts for Mute/Block are 'Mute @user' / 'Block @user'",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "menu entries of a post",
+       "source": "class-name",
+       "selector": "#area .media ul li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#area .media ul li')).map(li=>li.className+': '+li.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "The first pointer contact with each icon (reply, retweet, like, more) swaps in a hover PNG (content:url(...-hover.png)) that this page does not preload, so the span is briefly zero-size and a click issued in that same instant can be lost with no reward and no error (verified: hover, wait about 350 ms, then click works). The more-menu opens synchronously on click. Episode timer core.EPISODE_MAX_TIME=15000 ms, then endEpisode(-1,'timed out').",
+   "variants": "5 to 9 posts with random usernames; 9 possible actions; the target user is the author of one random post. The icon spans have zero size until their PNG has loaded (content:url), so a click in the first moments can miss. Each post is div.media (data-result index) with span.username ('@name' lowercase), span.name, div.body and an icon row. The Reply, Retweet, Like icons are empty spans (class reply/retweet/like) drawn only by CSS content:url(png), no text or alt, so they are identified by class name only. #area is 150px tall with overflow-y scroll and holds 5 to 9 posts of 60px, so posts below the fold need a scroll op.",
+   "reward": "Click on span.reply/.retweet/.like or on a menu li: +1 (time-proportional) if the owning post's username equals the expected user AND the clicked element's class attribute equals the expected action class, else -1 (wrong post or wrong action ends the episode).",
+   "evidence": "social-media.html:55, 57-93 (templates, ACTIONS map), 97-126, 132-162 (menu toggle and reward handlers), 14, 26-39 (icon CSS images); icons in common/special/social-media/*.png"
+  },
+  {
+   "task": "social-media-all",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#area",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll #area to reach posts that are clipped (150px viewport, posts of 60px)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .media span.reply, #area .media span.retweet, #area .media span.like, #area .media span.share",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the icon span with the requested class (Reply=reply, Retweet=retweet, Like=like, Share=share) in every post by the quoted user; each click toggles class 'active' on the span (click again to undo); do not activate any other icon",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submitRow button",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button (appended at the bottom of #area, inside p#submitRow; scroll #area to see it)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "username of every post and the class of each icon span (icons are empty spans drawn by CSS images, identified only by class: reply, retweet, like, share; 'active' is appended when toggled on)",
+       "source": "class-name",
+       "selector": "#area .media",
+       "expr": "Array.from(document.querySelectorAll('#area .media')).map(m=>m.querySelector('.username').textContent+' '+Array.from(m.querySelectorAll('.controls span')).map(s=>s.className).join('|'))"
+      },
+      {
+       "what": "quoted action label, user",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "6 to 11 posts; usernames repeat across consecutive posts (30% new author). The icon spans have zero size until their PNG has loaded (content:url), so a click in the first moments can miss. Each post is div.media (data-result index) with span.username ('@name' lowercase), span.name, div.body and an icon row (no more-menu in this variant). The Reply, Retweet, Like, Share icons are empty spans (class reply/retweet/like) drawn only by CSS content:url(png), no text or alt, so they are identified by class name only. #area is 150px tall with overflow-y scroll and holds 5 to 9 posts of 60px, so posts below the fold need a scroll op.",
+   "reward": "Submit: +1 only if every icon of the requested class on posts by the expected user is active and no other icon is active.",
+   "evidence": "social-media-all.html:64-84 (template, ACTIONS), 88-108 (generateMedia repeats users), 125-159 (toggle active, Submit check)"
+  },
+  {
+   "task": "social-media-some",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#area",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "scroll #area to reach posts that are clipped (150px viewport, posts of 60px)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .media span.reply, #area .media span.retweet, #area .media span.like, #area .media span.share",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the icon span with the requested class (Reply=reply, Retweet=retweet, Like=like, Share=share) in exactly N of the posts by the quoted user, N as given in the utterance (the page guarantees the user has at least N posts); each click toggles class 'active' on the span (click again to undo); do not activate any other icon",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submitRow button",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button (appended at the bottom of #area, inside p#submitRow; scroll #area to see it)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "username of every post and the class of each icon span (icons are empty spans drawn by CSS images, identified only by class: reply, retweet, like, share; 'active' is appended when toggled on)",
+       "source": "class-name",
+       "selector": "#area .media",
+       "expr": "Array.from(document.querySelectorAll('#area .media')).map(m=>m.querySelector('.username').textContent+' '+Array.from(m.querySelectorAll('.controls span')).map(s=>s.className).join('|'))"
+      },
+      {
+       "what": "quoted action label, user and count",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "6 to 11 posts; usernames repeat across consecutive posts (30% new author). The icon spans have zero size until their PNG has loaded (content:url), so a click in the first moments can miss. Each post is div.media (data-result index) with span.username ('@name' lowercase), span.name, div.body and an icon row (no more-menu in this variant). The Reply, Retweet, Like, Share icons are empty spans (class reply/retweet/like) drawn only by CSS content:url(png), no text or alt, so they are identified by class name only. #area is 150px tall with overflow-y scroll and holds 5 to 9 posts of 60px, so posts below the fold need a scroll op.",
+   "reward": "Submit: +1 only if exactly N icons of the requested class are active, all of them in posts by the expected user, and no other icon is active.",
+   "evidence": "social-media-some.html:64-84, 125-166 (numPostsByUser, expectedAmount, Submit with count check)"
+  },
+  {
+   "task": "terminal",
+   "stages": [
+    {
+     "stage": "start (terminal has focus after 200 ms)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#terminal",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the terminal box; its handler focuses the hidden input #terminal-target (an opacity 0 1px text input that receives the keystrokes)",
+       "alternative": null
+      },
+      {
+       "op": "type",
+       "selector": "#terminal-target",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "type 'ls' as REAL per-character key events (the handler uses keydown with e.key and appends to #active-input; input events or setting .value do nothing, Ctrl/Alt/Cmd are ignored)",
+       "alternative": "None: typing must produce keydown events, a value-setting 'fill' does not work"
+      },
+      {
+       "op": "key",
+       "selector": "#terminal-target",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "Enter (keyCode 13) runs the typed command; there is no button",
+       "key": "Enter",
+       "alternative": "None"
+      }
+     ],
+     "read": [
+      {
+       "what": "file list printed by ls (files are not in the DOM until ls runs)",
+       "source": "text",
+       "selector": "#terminal-contents .terminal-output .output",
+       "expr": "Array.from(document.querySelectorAll('#terminal-contents .terminal-output .output')).map(o=>o.textContent)"
+      },
+      {
+       "what": "requested extension, or 'no file extension'",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "document.querySelector('#query .bold').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "file list known",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#terminal-target",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "'rm <filename>' where filename is one listed file ending with the requested extension (or one without any '.' when the query says no file extension), typed char by char including '.', '_' and digits",
+       "alternative": "None"
+      },
+      {
+       "op": "key",
+       "selector": "#terminal-target",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "Enter to execute the rm command; the reward fires inside the rm handler",
+       "key": "Enter",
+       "alternative": "None"
+      }
+     ],
+     "read": []
+    }
+   ],
+   "timing": "setTimeout 200 ms after episode start selects #terminal-target; caret blink toggles every 800 ms (cosmetic). Episode timer core.EPISODE_MAX_TIME=20000 ms, then endEpisode(-1,'timed out').",
+   "variants": "3 to 5 random files with random extensions (png jpg gif sh json txt py rb html zip tar.gz none gpg); the requested extension is one that exists, possibly 'no file extension'.",
+   "reward": "rm <file> with a listed file: +1 (time-proportional) if the file name ends with the requested extension (fileInput.indexOf(ext)+ext.length === fileInput.length) or, for 'no extension', contains no '.'; any other listed file gives -1; typing 'exit' gives -1. Unknown commands only print an error.",
+   "evidence": "terminal.html:27-28 (TYPABLE_KEYS), 80-139 (parseCommand, removeContents reward), 141-155, 172-234 (keydown handler lines 207-230, click-to-focus 178, 200 ms select)"
+  },
+  {
+   "task": "text-transform",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tt",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the characters shown in #captcha in order, case sensitive (3 to 4 alphanumeric chars, each in its own skewed span)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "captcha characters (each char is a span with a CSS skew transform, readable from DOM text)",
+       "source": "text",
+       "selector": "#captcha span",
+       "expr": "Array.from(document.querySelectorAll('#captcha span')).map(s=>s.textContent).join('')"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the string and the random skews and the margins of the field and button. Visually the characters are skewed (css-style); the DOM text is plain.",
+   "reward": "Submit: +1 if #tt.value === the generated string else -1.",
+   "evidence": "text-transform.html:20-32 (skew transforms), 34-58 (genProblem), 66-75 (markup)"
+  },
+  {
+   "task": "tic-tac-toe",
+   "stages": [
+    {
+     "stage": "playing (repeat until the game ends)",
+     "do": [
+      {
+       "op": "click",
+       "selector": ".ttt-row span",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "an empty cell (span with no class attribute); each click places an X and the computer answers with an O synchronously. Clicking an occupied cell does nothing. Pick moves to complete three X in a row/column/diagonal before the computer does",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "board state: class of each of the 9 cells in data-index order ('' empty, mark-x you, mark-o computer); marks are CSS background images (content:url png) on empty spans, no text or alt",
+       "source": "class-name",
+       "selector": ".ttt-row span",
+       "expr": "Array.from(document.querySelectorAll('.ttt-row span')).map(s=>s.getAttribute('class')||'')"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed decides if the computer starts and its random replies. Win is not guaranteed.",
+   "reward": "Player always X. Three X in a line: endEpisode(1.0,true); board full without a win: endEpisode(-0.5); computer gets three O: endEpisode(-0.75). The computer plays random 55% of moves and otherwise tries to win or block; it moves first in about half of the games.",
+   "evidence": "tic-tac-toe.html:16-17 (mark classes with image content), 21-38 (template), 40-48, 142-163 (computerMove, outcomes), 165-195 (genProblem, click handler)"
+  },
+  {
+   "task": "use-autocomplete",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tags",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted start text from the utterance ('Enter an item that starts with \"X\" [and ends with \"Y\"]'), keeping its capitalization (the checker uses case sensitive startsWith); this makes jQuery UI autocomplete suggest countries starting with it",
+       "alternative": "Type start+end directly into #tags (e.g. X followed by Y); the checker only tests value.startsWith(X) and value.endsWith(Y), the value does not have to be a real country. Then click Submit."
+      }
+     ],
+     "read": [
+      {
+       "what": "start and end text",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "suggestions shown",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that starts with the start text and (if an end text was given) ends with it; clicking fills #tags with the full country name",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggested items",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "jQuery UI autocomplete default delay 300 ms before the suggestion list appears after typing. Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Items are the 232 COUNTRIES; start text is the first 2-4 chars, end text the last 2-4 chars (75% of seeds ask for both).",
+   "reward": "Submit: +1 if #tags.value startsWith the start text and (when an end text was requested) endsWith it, else -1.",
+   "evidence": "use-autocomplete.html:24-62 (autocomplete source matcher ^term, query, reward), 70-77 (markup)"
+  },
+  {
+   "task": "use-autocomplete-nodelay",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#tags",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the quoted start text from the utterance ('Enter an item that starts with \"X\" [and ends with \"Y\"]'), keeping its capitalization (the checker uses case sensitive startsWith); this makes jQuery UI autocomplete suggest countries starting with it",
+       "alternative": "Type start+end directly into #tags (e.g. X followed by Y); the checker only tests value.startsWith(X) and value.endsWith(Y), the value does not have to be a real country. Then click Submit."
+      }
+     ],
+     "read": [
+      {
+       "what": "start and end text",
+       "source": "text",
+       "selector": "#query .bold",
+       "expr": "Array.from(document.querySelectorAll('#query .bold')).map(b=>b.textContent)"
+      }
+     ]
+    },
+    {
+     "stage": "suggestions shown",
+     "do": [
+      {
+       "op": "click",
+       "selector": "ul.ui-autocomplete li.ui-menu-item div",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "the suggestion that starts with the start text and (if an end text was given) ends with it; clicking fills #tags with the full country name",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "suggested items",
+       "source": "text",
+       "selector": "ul.ui-autocomplete li",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('ul.ui-autocomplete li')).map(li=>li.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "Autocomplete delay is 0 ms (suggestions appear immediately). Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Items are the 232 COUNTRIES; start text is the first 2-4 chars, end text the last 2-4 chars (75% of seeds ask for both).",
+   "reward": "Submit: +1 if #tags.value startsWith the start text and (when an end text was requested) endsWith it, else -1.",
+   "evidence": "use-autocomplete-nodelay.html:30-38 (delay: 0), rest identical to use-autocomplete.html:24-62"
+  },
+  {
+   "task": "use-colorwheel",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#col",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the 6 hex digits (no '#') of the CSS color named in the utterance (19 names: black 000000, white ffffff, aqua 00ffff, blue 0000ff, gray 808080, green 008000, lime 00ff00, maroon 800000, navy 000080, olive 808000, purple 800080, red ff0000, silver c0c0c0, teal 008080, yellow ffff00, pink ffc0cb, magenta ff00ff, gold ffd700, orange ffa500); select the existing text first so it is replaced",
+       "alternative": "Alternatively click inside the jscolor popup's palette (opens when #col is focused) at the right color, but reward is graded by distance so typing the exact hex is exact."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (click again not needed)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "color name to select",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=7000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": null,
+   "reward": "Submit: r = 1 - mean(|dR|,|dG|,|dB|)/255 between '#'+#col.value and the target color; endEpisode(r, r>0) (graded, not binary; the box value must be 6 hex digits without '#', since the code prepends '#').",
+   "evidence": "use-colorwheel.html:20-39 (colorNameToHex target, reward), 50-51 (#col.jscolor value ab2567); common/ui_utils.js:3,26-58"
+  },
+  {
+   "task": "use-colorwheel-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#col",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the 6 hex digits (no '#') of the target swatch color shown in the query as div.cc with inline background-color (the utterance text omits the color)",
+       "alternative": "Alternatively click inside the jscolor popup's palette (opens when #col is focused) at the right color, but reward is graded by distance so typing the exact hex is exact."
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button (click again not needed)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "target color swatch (only source of the target; getUtterance text has no color)",
+       "source": "css-color",
+       "selector": "#query .cc",
+       "expr": "document.querySelector('#query .cc').style.backgroundColor"
+      },
+      {
+       "what": "same color as hex via computed style",
+       "source": "css-color",
+       "selector": "#query .cc",
+       "expr": "(function(){var m=getComputedStyle(document.querySelector('#query .cc')).backgroundColor.match(/\\d+/g).map(Number);return m.map(v=>('0'+v.toString(16)).slice(-2)).join('')})()"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=7000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": null,
+   "reward": "Submit: r = 1 - mean(|dR|,|dG|,|dB|)/255 between '#'+#col.value and the target color; endEpisode(r, r>0) (graded, not binary; the box value must be 6 hex digits without '#', since the code prepends '#').",
+   "evidence": "use-colorwheel-2.html:21-47 (random hex target shown only as a swatch div.cc, reward), 59-60 (#col.jscolor)"
+  },
+  {
+   "task": "visual-addition",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "type",
+       "selector": "#math-answer",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the total number of blue blocks drawn in #visual-1 plus #visual-2 (two groups, each 1 to 10 blocks, shown as small squares with no text)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "number of blocks in each group: no text, only styled span.addition-block squares (10x10px, blue); count the elements",
+       "source": "css-style",
+       "selector": "#visual-1 .addition-block, #visual-2 .addition-block",
+       "expr": "document.querySelectorAll('#visual-1 .addition-block').length + document.querySelectorAll('#visual-2 .addition-block').length"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the two counts (1..10 each, so the answer is 2..20).",
+   "reward": "Submit: +1 if #math-answer.value === String(count1 + count2) else -1.",
+   "evidence": "visual-addition.html:25-33, 35-58 (blocks and reward), 66-79 (markup)"
+  },
+  {
+   "task": "find-greatest",
+   "stages": [
+    {
+     "stage": "start (three face-down cards)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#cardholder .card",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "reveal each card one at a time (clicking a card shows it and hides the other cards again, font-size 0 when hidden), compare, then end with the card holding the greatest number revealed. Only one card can be visible at once",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submit",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button (needs one card revealed; with none revealed the result is -1)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "card numbers (hidden cards have font-size 0, but the number is in the DOM text; visually it is only visible for the one revealed card)",
+       "source": "text",
+       "selector": "#cardholder .card-value",
+       "expr": "Array.from(document.querySelectorAll('#cardholder .card-value')).map(s=>s.textContent)"
+      },
+      {
+       "what": "which card is currently revealed",
+       "source": "class-name",
+       "selector": "#cardholder .card",
+       "expr": "Array.from(document.querySelectorAll('#cardholder .card')).map(c=>c.className)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the three numbers (distinct integers in 0..25).",
+   "reward": "Submit: -1 if no card is revealed; +1 (time-proportional) if the revealed card has the greatest number; 0.1 (time-proportional) if it is another card.",
+   "evidence": "find-greatest.html:22-24, 26-63 (cards 3 distinct numbers below a random bound 10..25), 65-81 (click reveals one, Submit reward)"
+  },
+  {
+   "task": "form-sequence-2",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "check",
+       "selector": "#area input[type=radio]",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the radio whose value equals N where the utterance says 'Check the Nth radio button' (1st=value 1, 2nd=value 2, 3rd=value 3)",
+       "alternative": null
+      },
+      {
+       "op": "type",
+       "selector": "#input-1, #input-2, #input-3",
+       "tag": "input",
+       "hasHref": false,
+       "role": null,
+       "which": "the number from the utterance (can be negative, typed with a hyphen-minus) into the textbox with id input-M where M is the ordinal in 'into the Mth textbox'; the other two textboxes must stay empty",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#subbtn",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "ordinals and number (only in the utterance, fixed layout of 3 radios and 3 textboxes)",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=10000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes radio ordinal (1-3), number (-10..50) and target textbox (1-3).",
+   "reward": "Submit: +1 if some radio is checked (value 1-3, any of them is accepted by the check), the target textbox equals the number string and the other two textboxes are empty; else -1. The code only tests that a radio is checked, not which one.",
+   "evidence": "form-sequence-2.html:29-40 (correctTextbox), 42-60 (genProblem, checkedRadio is only truthy-tested), 71-84 (markup)"
+  },
+  {
+   "task": "generate-number",
+   "stages": [
+    {
+     "stage": "generate until the number fits",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#generate",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Generate button, repeatedly: each click replaces the number with a random integer 0..10 in #display-number; stop when the shown number satisfies the utterance (less than L, greater than G, odd, or even)",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submit",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "Submit button, after the shown number satisfies the request",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "number currently shown (initially '-')",
+       "source": "text",
+       "selector": "#display-number",
+       "expr": "document.querySelector('#display-number').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Four request types at random: less than 5..8, greater than 2..5, odd, even.",
+   "reward": "Submit: judges the LAST generated number (undefined if never generated): less/greater/odd/even rule gives +1 else -1. Code quirk: determineReward sets -1 for 'undefined' but then overwrites it, so for the 'even' request pressing Submit without generating evaluates !isOdd(undefined) = true and yields +1.",
+   "evidence": "generate-number.html:18-38 (request types, ranges), 40-59 (determineReward), 61-79 (genProblem, Generate/Submit handlers), 87-96 (markup)"
+  },
+  {
+   "task": "odd-or-even",
+   "stages": [
+    {
+     "stage": "start (three numbers)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#numbers .row button.odd, #numbers .row button.even",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "for each of the three rows click 'Odd' (button.odd) if its .display-number is odd or 'Even' (button.even) if even (negative numbers count: -3 is odd, 0 is even); the chosen button gets class selected, clicking the other in the row switches",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submit",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Submit button once all three rows are marked",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "the three numbers (range -5..10)",
+       "source": "text",
+       "selector": "#numbers .row .display-number",
+       "expr": "Array.from(document.querySelectorAll('#numbers .row .display-number')).map(d=>d.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Seed changes the three numbers.",
+   "reward": "Submit: reward is the sum over the 3 rows of +1/3 for a correct label and -1/3 for a wrong label; an unmarked row also counts -1/3 (the 'selected' check is always truthy); endEpisode(reward, reward>0) so only all correct gives +1.",
+   "evidence": "odd-or-even.html:28-29, 36-48 (row template), 58-64 (numbers -5..10), 76-97 (click and Submit reward)"
+  },
+  {
+   "task": "order-food",
+   "stages": [
+    {
+     "stage": "start",
+     "do": [
+      {
+       "op": "scroll",
+       "selector": "#area",
+       "tag": "div",
+       "hasHref": false,
+       "role": null,
+       "which": "#area is 156px tall with overflow-y scroll; the 12 menu items and the Order! button are below the fold",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .food-item[data-id] .add",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "the '+' span (class add, text '+', not a button) of each item to order: for 'Order one of each item: A, B' click '+' exactly once on the items named A and B (match data-item or .item-name text; one item name has a leading space ' Coconut mango tart'); for 'Order N items that are TYPE' click '+' on items having that diet icon until the total quantity is N",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#area .food-item .remove",
+       "tag": "span",
+       "hasHref": false,
+       "role": null,
+       "which": "only to undo a mistaken '+': the '-' span (class remove, text '-')",
+       "alternative": null
+      },
+      {
+       "op": "click",
+       "selector": "#submit-order button",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the 'Order!' button at the bottom of #area",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "item names with course and ids",
+       "source": "attribute",
+       "selector": "#area .food-item",
+       "expr": "Array.from(document.querySelectorAll('#area .food-item')).map(d=>d.getAttribute('data-id')+':'+d.getAttribute('data-item'))"
+      },
+      {
+       "what": "diet types of each item: only drawn as small icon images; the type is in img alt/title (src ../common/special/order-food/<type>.png)",
+       "source": "img",
+       "selector": "#area .food-item .types img",
+       "expr": "Array.from(document.querySelectorAll('#area .food-item')).map(d=>d.getAttribute('data-item')+': '+Array.from(d.querySelectorAll('.types img')).map(i=>i.alt).join(','))"
+      },
+      {
+       "what": "current quantity of each item",
+       "source": "attribute",
+       "selector": "#area .food-item",
+       "expr": "Array.from(document.querySelectorAll('#area .food-item')).map(d=>d.getAttribute('data-quantity'))"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=20000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "Two problem types, 50/50: 'Order one of each item: A, B' (2 named items) or 'Order N items that are TYPE' (N in 2..4, TYPE in dairy, gluten-free, meat, peanuts, vegan). Menu is fixed (12 items).",
+   "reward": "Order! click: by-name variant +1 (time-proportional) if exactly the two named items are selected, each with quantity 1; by-type variant +1 if the sum of quantities equals N and every selected item has the requested type (an item may be added more than once); otherwise -1; nothing selected is -1.",
+   "evidence": "order-food.html:29-30, 32-114 (MENU with types), 116-141 (templates), 149-169 (generateItem with img alt/title), 183-195 (add/remove handlers), 197-237 (by name), 239-273 (by type), 275-290 (genProblem random type)"
+  },
+  {
+   "task": "phone-book",
+   "stages": [
+    {
+     "stage": "start (page 1 of 5, one contact per page)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#pagination li.next a",
+       "tag": "a",
+       "hasHref": true,
+       "role": null,
+       "which": "the '>' link repeatedly until the visible h2.name equals the person named in the utterance ('Find NAME in the contact book and click on their phone number | email | address'); '<' (li.prev) goes back. Pages are navigated one at a time (visiblePages 1)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "name on the current page",
+       "source": "text",
+       "selector": "#contact h2.name",
+       "expr": "document.querySelector('#contact h2.name').textContent"
+      },
+      {
+       "what": "requested person and property",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    },
+    {
+     "stage": "page of the requested contact",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#contact a.phone, #contact a.email, #contact a.address",
+       "tag": "a",
+       "hasHref": false,
+       "role": null,
+       "which": "the link whose class equals the requested property (phone for 'phone number', email, address). These anchors have NO href (plain a elements with a click handler)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "contact values on the page",
+       "source": "text",
+       "selector": "#contact a",
+       "expr": null,
+       "exprAtStage": "Array.from(document.querySelectorAll('#contact a')).map(a=>a.className+': '+a.textContent)"
+      }
+     ]
+    }
+   ],
+   "timing": "No task delays. Episode timer core.EPISODE_MAX_TIME=15000 ms (core.js:50,98-103 default 10000; task may override); on expiry endEpisode(-1,'timed out'). Reward is multiplied by (1 - elapsed/EPISODE_MAX_TIME) when endEpisode is called with time_proportional=true.",
+   "variants": "5 contacts, random names from PEOPLE_NAMES (duplicate names possible across pages, the reward uses the page index, not the name), property phone/email/address.",
+   "reward": "Link click: r = 0.7*(page index equals expected contact index ? 1 : -1) + 0.3*(clicked class equals expected property ? 1 : -1); endEpisode(r, r>0). So right contact + wrong property still gives +0.4; wrong contact never gives a positive reward.",
+   "evidence": "phone-book.html:29-37, 40-49 (displayContact, links without href), 56-82 (twbsPagination 5 pages, click reward lines 69-75), 84-96, 140-150 (query text), 152-160"
+  },
+  {
+   "task": "stock-market",
+   "stages": [
+    {
+     "stage": "start (price updates every 100 ms)",
+     "do": [
+      {
+       "op": "click",
+       "selector": "#buy",
+       "tag": "button",
+       "hasHref": false,
+       "role": null,
+       "which": "the Buy button, at a moment when the displayed #stock-price is at or below the threshold in the utterance ('Buy XYZ stock when the price is less than $T'); the click compares the displayed price at click time (parseFloat after '$') with <= T. The price series is a random walk redrawn every 100 ms, the threshold equals the price at tick 76 (about 7.5 s)",
+       "alternative": null
+      }
+     ],
+     "read": [
+      {
+       "what": "live price (changes every 100 ms; empty until the first tick)",
+       "source": "text",
+       "selector": "#stock-price",
+       "expr": "document.querySelector('#stock-price').textContent"
+      },
+      {
+       "what": "threshold in the utterance",
+       "source": "text",
+       "selector": "#query",
+       "expr": "document.querySelector('#query').textContent"
+      }
+     ]
+    }
+   ],
+   "timing": "setInterval every 100 ms writes the next of 100 prices into #stock-price (about 10 s of data); the price at click time is what counts, so reading the price and clicking must happen within the same 100 ms tick (read-then-click round trips slower than 100 ms can see a different price). Threshold price is reached at the latest at tick 76 (7.5 s). Episode timer core.EPISODE_MAX_TIME=10000 ms, then endEpisode(-1,'timed out').",
+   "variants": "Seed changes the symbol (3 random letters), start price 40-59, the walk and the threshold.",
+   "reward": "Buy click: +1 (time-proportional, so earlier is better) if the currently displayed price <= threshold, else -1.",
+   "evidence": "stock-market.html:26-44 (price walk, 100 prices), 51-61 (drawPrice writes #stock-price), 77-102 (setInterval 100 ms, threshold prices[75], click check), 113-127 (markup)"
+  }
+ ]
+}
