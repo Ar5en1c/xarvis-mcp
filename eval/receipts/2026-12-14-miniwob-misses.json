@@ -1,0 +1,2362 @@
+{
+ "suite": "xarvis-miniwob-misses",
+ "generatedAt": "2026-12-14T05:11:23.790Z",
+ "commit": "9efa7dd",
+ "receipt": "eval/receipts/2026-12-14-miniwob-youxai-dom-2b_run_v3_1.json",
+ "gaps": {
+  "G1": {
+   "name": "clickable element without a snapshot id",
+   "fix": "index elements that have a click handler or a pointer cursor (span, div, li, td, an a without href)",
+   "cost": "small: snapshot rule"
+  },
+  "G2": {
+   "name": "page text the task needs is not in the snapshot",
+   "fix": "add visible text near controls (numbers, paragraphs, table cells, full textarea values) and return extract results to the model",
+   "cost": "small to medium: snapshot format and loop"
+  },
+  "G3": {
+   "name": "needs a key press",
+   "fix": "a key action (Enter, real per character keydown typing)",
+   "cost": "small: contract action"
+  },
+  "G4": {
+   "name": "needs hover",
+   "fix": "a hover action (pointer move, mouseenter)",
+   "cost": "small: contract action"
+  },
+  "G5": {
+   "name": "needs scrolling inside an element",
+   "fix": "scroll a scrollable element to top or bottom (today scroll only brings an element into view)",
+   "cost": "small: executor"
+  },
+  "G6": {
+   "name": "information only in graphics (CSS color, icon image, class name, styled blocks)",
+   "fix": "icon and color naming in the snapshot, or a Tier 2 vision fallback",
+   "cost": "large: vision or heuristics"
+  },
+  "G7": {
+   "name": "time input value format",
+   "fix": "normalize fill values for input type=time to HH:MM, as fill already does for dates",
+   "cost": "small: executor"
+  }
+ },
+ "buckets": {
+  "a": 150,
+  "b": 0,
+  "c": 36
+ },
+ "alone": {
+  "G1": 38,
+  "G2": 38,
+  "G3": 0,
+  "G4": 3,
+  "G5": 3,
+  "G6": 6,
+  "G7": 2
+ },
+ "touch": {
+  "G1": 95,
+  "G2": 50,
+  "G3": 3,
+  "G4": 3,
+  "G5": 3,
+  "G6": 54,
+  "G7": 2
+ },
+ "order": [
+  {
+   "gap": "G1",
+   "cumulativeUnlocked": 38
+  },
+  {
+   "gap": "G2",
+   "cumulativeUnlocked": 85
+  },
+  {
+   "gap": "G3",
+   "cumulativeUnlocked": 88
+  },
+  {
+   "gap": "G4",
+   "cumulativeUnlocked": 91
+  },
+  {
+   "gap": "G5",
+   "cumulativeUnlocked": 94
+  },
+  {
+   "gap": "G7",
+   "cumulativeUnlocked": 96
+  },
+  {
+   "gap": "G6",
+   "cumulativeUnlocked": 150
+  }
+ ],
+ "gapFreeRate": 0.7073170731707317,
+ "solvedDespite": [
+  "use-autocomplete#1",
+  "visual-addition#1",
+  "stock-market#1"
+ ],
+ "modelKinds": {
+  "declared done before the task was finished": 6,
+  "finished the task wrongly (task scored it below 1)": 16,
+  "action does not fit the element (for example extract on a button)": 1,
+  "repeated the same step three times": 12,
+  "ran out of steps": 1
+ },
+ "hallucinatedSteps": 88,
+ "hallucinatedInA": 87,
+ "allSteps": 740,
+ "tier0Probe": {
+  "elements": 638,
+  "covered": 118,
+  "full": [
+   "click-link",
+   "click-tab-2-medium",
+   "email-inbox-forward",
+   "email-inbox-forward-nl",
+   "email-inbox-forward-nl-turk",
+   "email-inbox-reply",
+   "multi-layouts",
+   "multi-orderings",
+   "find-greatest"
+  ],
+  "none": [
+   "click-color",
+   "click-shades",
+   "email-inbox-delete",
+   "email-inbox-important",
+   "navigate-tree",
+   "social-media",
+   "social-media-all",
+   "social-media-some",
+   "terminal",
+   "tic-tac-toe",
+   "order-food"
+  ]
+ },
+ "episodes": [
+  {
+   "task": "book-flight",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "autocomplete suggestions are divs and datepicker days are anchors without href; flight prices and durations are plain text",
+   "model": null,
+   "maxSnapshotTokens": 181
+  },
+  {
+   "task": "book-flight",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "autocomplete suggestions are divs and datepicker days are anchors without href; flight prices and durations are plain text",
+   "model": null,
+   "maxSnapshotTokens": 183
+  },
+  {
+   "task": "book-flight",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "autocomplete suggestions are divs and datepicker days are anchors without href; flight prices and durations are plain text",
+   "model": null,
+   "maxSnapshotTokens": 184
+  },
+  {
+   "task": "book-flight-nodelay",
+   "seed": 0,
+   "status": "max_steps",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "as book-flight",
+   "model": null,
+   "maxSnapshotTokens": 602
+  },
+  {
+   "task": "book-flight-nodelay",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "as book-flight",
+   "model": null,
+   "maxSnapshotTokens": 186
+  },
+  {
+   "task": "book-flight-nodelay",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "as book-flight",
+   "model": null,
+   "maxSnapshotTokens": 187
+  },
+  {
+   "task": "choose-date-medium",
+   "seed": 1,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 520
+  },
+  {
+   "task": "click-checkboxes-large",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 231
+  },
+  {
+   "task": "click-checkboxes-large",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 266
+  },
+  {
+   "task": "click-checkboxes-soft",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 191
+  },
+  {
+   "task": "click-checkboxes-soft",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 156
+  },
+  {
+   "task": "click-checkboxes-soft",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 190
+  },
+  {
+   "task": "click-checkboxes-transfer",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "action does not fit the element (for example extract on a button)",
+   "maxSnapshotTokens": 147
+  },
+  {
+   "task": "click-checkboxes-transfer",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 142
+  },
+  {
+   "task": "click-collapsible",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 130
+  },
+  {
+   "task": "click-collapsible",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 131
+  },
+  {
+   "task": "click-collapsible-2",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "section headers are indexed (role=tab), the target links are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 128
+  },
+  {
+   "task": "click-collapsible-2",
+   "seed": 1,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "section headers are indexed (role=tab), the target links are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 128
+  },
+  {
+   "task": "click-collapsible-2",
+   "seed": 2,
+   "status": "ask_user",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "section headers are indexed (role=tab), the target links are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 128
+  },
+  {
+   "task": "click-collapsible-2-nodelay",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-collapsible-2",
+   "model": null,
+   "maxSnapshotTokens": 130
+  },
+  {
+   "task": "click-collapsible-2-nodelay",
+   "seed": 1,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-collapsible-2",
+   "model": null,
+   "maxSnapshotTokens": 130
+  },
+  {
+   "task": "click-collapsible-2-nodelay",
+   "seed": 2,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-collapsible-2",
+   "model": null,
+   "maxSnapshotTokens": 130
+  },
+  {
+   "task": "click-collapsible-nodelay",
+   "seed": 0,
+   "status": "max_steps",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "ran out of steps",
+   "maxSnapshotTokens": 133
+  },
+  {
+   "task": "click-collapsible-nodelay",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 133
+  },
+  {
+   "task": "click-collapsible-nodelay",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 134
+  },
+  {
+   "task": "click-color",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "swatches are divs (0 of 4 reachable) told apart only by background color",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "click-color",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "swatches are divs (0 of 4 reachable) told apart only by background color",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "click-color",
+   "seed": 2,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "swatches are divs (0 of 4 reachable) told apart only by background color",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "click-link",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the targets are span.alink with no href or role; scan: 0 of 5 reachable in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 63
+  },
+  {
+   "task": "click-link",
+   "seed": 1,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the targets are span.alink with no href or role; scan: 0 of 5 reachable in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 63
+  },
+  {
+   "task": "click-link",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the targets are span.alink with no href or role; scan: 0 of 5 reachable in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 63
+  },
+  {
+   "task": "click-menu",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G4"
+   ],
+   "why": "the target is in a submenu that opens on hover",
+   "model": null,
+   "maxSnapshotTokens": 125
+  },
+  {
+   "task": "click-menu",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G4"
+   ],
+   "why": "the target is in a submenu that opens on hover",
+   "model": null,
+   "maxSnapshotTokens": 149
+  },
+  {
+   "task": "click-menu-2",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G4"
+   ],
+   "why": "\"Prev\" is in the Playback submenu that opens on hover",
+   "model": null,
+   "maxSnapshotTokens": 143
+  },
+  {
+   "task": "click-menu-2",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the query shows the target as an icon only",
+   "model": null,
+   "maxSnapshotTokens": 143
+  },
+  {
+   "task": "click-scroll-list",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 154
+  },
+  {
+   "task": "click-shades",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "shades are spans (0 of 12 reachable) told apart only by color",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "click-shades",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "shades are spans (0 of 12 reachable) told apart only by color",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "click-shades",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "shades are spans (0 of 12 reachable) told apart only by color",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "click-tab",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 159
+  },
+  {
+   "task": "click-tab",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 159
+  },
+  {
+   "task": "click-tab-2",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tabs are indexed, the target links inside them are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 161
+  },
+  {
+   "task": "click-tab-2",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tabs are indexed, the target links inside them are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 161
+  },
+  {
+   "task": "click-tab-2",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tabs are indexed, the target links inside them are span.alink (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 161
+  },
+  {
+   "task": "click-tab-2-easy",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 99
+  },
+  {
+   "task": "click-tab-2-easy",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 99
+  },
+  {
+   "task": "click-tab-2-easy",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 99
+  },
+  {
+   "task": "click-tab-2-hard",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 121
+  },
+  {
+   "task": "click-tab-2-hard",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 121
+  },
+  {
+   "task": "click-tab-2-hard",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as click-tab-2",
+   "model": null,
+   "maxSnapshotTokens": 148
+  },
+  {
+   "task": "click-tab-2-medium",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the link \"justo.\" exists as a span.alink (no snapshot id)",
+   "model": null,
+   "maxSnapshotTokens": 131
+  },
+  {
+   "task": "click-tab-2-medium",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the link \"aliquet\" exists as a span.alink (no snapshot id)",
+   "model": null,
+   "maxSnapshotTokens": 131
+  },
+  {
+   "task": "click-widget",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 168
+  },
+  {
+   "task": "click-widget",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 152
+  },
+  {
+   "task": "copy-paste",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the text to copy is a textarea value clipped in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 144
+  },
+  {
+   "task": "copy-paste",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the text to copy is a textarea value clipped in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 145
+  },
+  {
+   "task": "copy-paste",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the text to copy is a textarea value clipped in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 144
+  },
+  {
+   "task": "copy-paste-2",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as copy-paste",
+   "model": null,
+   "maxSnapshotTokens": 213
+  },
+  {
+   "task": "copy-paste-2",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as copy-paste",
+   "model": null,
+   "maxSnapshotTokens": 211
+  },
+  {
+   "task": "copy-paste-2",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as copy-paste",
+   "model": null,
+   "maxSnapshotTokens": 205
+  },
+  {
+   "task": "email-inbox",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "email rows are divs, action icons (trash, star, send) are empty spans named only by class (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 68
+  },
+  {
+   "task": "email-inbox",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "email rows are divs, action icons (trash, star, send) are empty spans named only by class (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 68
+  },
+  {
+   "task": "email-inbox",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "email rows are divs, action icons (trash, star, send) are empty spans named only by class (0 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 68
+  },
+  {
+   "task": "email-inbox-delete",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-delete",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-delete",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-forward",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-forward",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-forward",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-forward-nl",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox-forward",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "email-inbox-forward-nl",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox-forward",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "email-inbox-forward-nl",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox-forward",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "email-inbox-forward-nl-turk",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 75
+  },
+  {
+   "task": "email-inbox-forward-nl-turk",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 75
+  },
+  {
+   "task": "email-inbox-forward-nl-turk",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 75
+  },
+  {
+   "task": "email-inbox-important",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-important",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-important",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-nl-turk",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-nl-turk",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-nl-turk",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 72
+  },
+  {
+   "task": "email-inbox-noscroll",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-noscroll",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-noscroll",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-reply",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-reply",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-reply",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox (the send control is an icon span)",
+   "model": null,
+   "maxSnapshotTokens": 71
+  },
+  {
+   "task": "email-inbox-star-reply",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "email-inbox-star-reply",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "email-inbox-star-reply",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as email-inbox",
+   "model": null,
+   "maxSnapshotTokens": 73
+  },
+  {
+   "task": "enter-text-2",
+   "seed": 1,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "enter-text-2",
+   "seed": 2,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "enter-time",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "the model converted the time itself (wrongly)",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 111
+  },
+  {
+   "task": "enter-time",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G7"
+   ],
+   "why": "the model filled \"h:mm PM\"; a time input keeps only HH:MM, so the value stayed empty",
+   "model": null,
+   "maxSnapshotTokens": 106
+  },
+  {
+   "task": "enter-time",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G7"
+   ],
+   "why": "the model filled \"h:mm PM\"; a time input keeps only HH:MM, so the value stayed empty",
+   "model": null,
+   "maxSnapshotTokens": 106
+  },
+  {
+   "task": "find-word",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the paragraph is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 101
+  },
+  {
+   "task": "find-word",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the paragraph is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 102
+  },
+  {
+   "task": "find-word",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the paragraph is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 102
+  },
+  {
+   "task": "guess-number",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the higher/lower feedback is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "guess-number",
+   "seed": 1,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the higher/lower feedback is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "guess-number",
+   "seed": 2,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the higher/lower feedback is plain text, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "login-user",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 123
+  },
+  {
+   "task": "login-user",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 123
+  },
+  {
+   "task": "login-user-popup",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 154
+  },
+  {
+   "task": "login-user-popup",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 155
+  },
+  {
+   "task": "multi-layouts",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "this layout's submit control is a plain div",
+   "model": null,
+   "maxSnapshotTokens": 143
+  },
+  {
+   "task": "multi-layouts",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "this layout's submit is a button",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 139
+  },
+  {
+   "task": "multi-layouts",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "this layout's submit is a button",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 138
+  },
+  {
+   "task": "multi-orderings",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "this layout's submit control is a plain div",
+   "model": null,
+   "maxSnapshotTokens": 145
+  },
+  {
+   "task": "multi-orderings",
+   "seed": 1,
+   "status": "max_steps",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "this layout's submit control is a plain div",
+   "model": null,
+   "maxSnapshotTokens": 146
+  },
+  {
+   "task": "multi-orderings",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "this layout's submit control is a plain div",
+   "model": null,
+   "maxSnapshotTokens": 145
+  },
+  {
+   "task": "navigate-tree",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tree items are span.file / span.folder with click handlers (0 of 5 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "navigate-tree",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tree items are span.file / span.folder with click handlers (0 of 5 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "navigate-tree",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "tree items are span.file / span.folder with click handlers (0 of 5 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "read-table",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "model": null,
+   "maxSnapshotTokens": 122
+  },
+  {
+   "task": "read-table",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "model": null,
+   "maxSnapshotTokens": 120
+  },
+  {
+   "task": "read-table",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "model": null,
+   "maxSnapshotTokens": 121
+  },
+  {
+   "task": "read-table-2",
+   "seed": 0,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as read-table (the model ran extract, then guessed)",
+   "model": null,
+   "maxSnapshotTokens": 149
+  },
+  {
+   "task": "read-table-2",
+   "seed": 1,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as read-table (the model ran extract, then guessed)",
+   "model": null,
+   "maxSnapshotTokens": 149
+  },
+  {
+   "task": "read-table-2",
+   "seed": 2,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as read-table (the model ran extract, then guessed)",
+   "model": null,
+   "maxSnapshotTokens": 149
+  },
+  {
+   "task": "scroll-text",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the answer is the last word of the textarea value; the snapshot clips values to about 40 characters",
+   "model": null,
+   "maxSnapshotTokens": 137
+  },
+  {
+   "task": "scroll-text",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the answer is the last word of the textarea value; the snapshot clips values to about 40 characters",
+   "model": null,
+   "maxSnapshotTokens": 136
+  },
+  {
+   "task": "scroll-text",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the answer is the last word of the textarea value; the snapshot clips values to about 40 characters",
+   "model": null,
+   "maxSnapshotTokens": 136
+  },
+  {
+   "task": "scroll-text-2",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G5"
+   ],
+   "why": "the textarea must end within 10 px of its top or bottom; the scroll action only calls scrollIntoView",
+   "model": null,
+   "maxSnapshotTokens": 118
+  },
+  {
+   "task": "scroll-text-2",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G5"
+   ],
+   "why": "the textarea must end within 10 px of its top or bottom; the scroll action only calls scrollIntoView",
+   "model": null,
+   "maxSnapshotTokens": 118
+  },
+  {
+   "task": "scroll-text-2",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G5"
+   ],
+   "why": "the textarea must end within 10 px of its top or bottom; the scroll action only calls scrollIntoView",
+   "model": null,
+   "maxSnapshotTokens": 118
+  },
+  {
+   "task": "search-engine",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 176
+  },
+  {
+   "task": "search-engine",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 189
+  },
+  {
+   "task": "search-engine",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
+   "maxSnapshotTokens": 190
+  },
+  {
+   "task": "simple-algebra",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the equation is plain text in #math-problem, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "simple-algebra",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the equation is plain text in #math-problem, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "simple-algebra",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the equation is plain text in #math-problem, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "simple-arithmetic",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as simple-algebra",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "simple-arithmetic",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as simple-algebra",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "simple-arithmetic",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "as simple-algebra",
+   "model": null,
+   "maxSnapshotTokens": 104
+  },
+  {
+   "task": "social-media",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "reply, retweet, like, share and more controls are empty spans named by class (0 of 15 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "social-media",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "reply, retweet, like, share and more controls are empty spans named by class (0 of 15 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "social-media",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "reply, retweet, like, share and more controls are empty spans named by class (0 of 15 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 64
+  },
+  {
+   "task": "social-media-all",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media (0 of 24 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "social-media-all",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media (0 of 24 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "social-media-all",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media (0 of 24 reachable)",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "social-media-some",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "social-media-some",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "social-media-some",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "as social-media",
+   "model": null,
+   "maxSnapshotTokens": 87
+  },
+  {
+   "task": "terminal",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G3",
+    "G2"
+   ],
+   "why": "commands run on keydown Enter typed into a hidden input (no button); the ls output is plain text",
+   "model": null,
+   "maxSnapshotTokens": 90
+  },
+  {
+   "task": "terminal",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G3",
+    "G2"
+   ],
+   "why": "commands run on keydown Enter typed into a hidden input (no button); the ls output is plain text",
+   "model": null,
+   "maxSnapshotTokens": 80
+  },
+  {
+   "task": "terminal",
+   "seed": 2,
+   "status": "done",
+   "bucket": "a",
+   "gaps": [
+    "G3",
+    "G2"
+   ],
+   "why": "commands run on keydown Enter typed into a hidden input (no button); the ls output is plain text",
+   "model": null,
+   "maxSnapshotTokens": 89
+  },
+  {
+   "task": "text-transform",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the captcha characters are plain text spans, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "text-transform",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the captcha characters are plain text spans, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "text-transform",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the captcha characters are plain text spans, not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "tic-tac-toe",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "cells are spans (0 of 9 reachable) and the board state is only in class names",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "tic-tac-toe",
+   "seed": 1,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "cells are spans (0 of 9 reachable) and the board state is only in class names",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "tic-tac-toe",
+   "seed": 2,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G6"
+   ],
+   "why": "cells are spans (0 of 9 reachable) and the board state is only in class names",
+   "model": null,
+   "maxSnapshotTokens": 65
+  },
+  {
+   "task": "use-autocomplete",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the suggestion list items are divs, so the candidate words are not in the snapshot (1 of 3 solved by a correct guess)",
+   "model": null,
+   "maxSnapshotTokens": 112
+  },
+  {
+   "task": "use-autocomplete",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the suggestion list items are divs, so the candidate words are not in the snapshot (1 of 3 solved by a correct guess)",
+   "model": null,
+   "maxSnapshotTokens": 112
+  },
+  {
+   "task": "use-autocomplete-nodelay",
+   "seed": 0,
+   "status": "ask_user",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as use-autocomplete",
+   "model": null,
+   "maxSnapshotTokens": 114
+  },
+  {
+   "task": "use-autocomplete-nodelay",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as use-autocomplete",
+   "model": null,
+   "maxSnapshotTokens": 120
+  },
+  {
+   "task": "use-autocomplete-nodelay",
+   "seed": 2,
+   "status": "ask_user",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "as use-autocomplete",
+   "model": null,
+   "maxSnapshotTokens": 126
+  },
+  {
+   "task": "use-colorwheel",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "use-colorwheel",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "use-colorwheel",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
+   "maxSnapshotTokens": 109
+  },
+  {
+   "task": "use-colorwheel-2",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the target color is shown only as a swatch in the query",
+   "model": null,
+   "maxSnapshotTokens": 111
+  },
+  {
+   "task": "use-colorwheel-2",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the target color is shown only as a swatch in the query",
+   "model": null,
+   "maxSnapshotTokens": 111
+  },
+  {
+   "task": "use-colorwheel-2",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the target color is shown only as a swatch in the query",
+   "model": null,
+   "maxSnapshotTokens": 111
+  },
+  {
+   "task": "visual-addition",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the blocks are styled empty spans; their count is only visual (1 of 3 solved by a guess)",
+   "model": null,
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "visual-addition",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G6"
+   ],
+   "why": "the blocks are styled empty spans; their count is only visual (1 of 3 solved by a guess)",
+   "model": null,
+   "maxSnapshotTokens": 105
+  },
+  {
+   "task": "find-greatest",
+   "seed": 0,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "cards are divs with click handlers (0 of 3 reachable) and their numbers are not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "find-greatest",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "cards are divs with click handlers (0 of 3 reachable) and their numbers are not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "find-greatest",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1",
+    "G2"
+   ],
+   "why": "cards are divs with click handlers (0 of 3 reachable) and their numbers are not in the snapshot",
+   "model": null,
+   "maxSnapshotTokens": 84
+  },
+  {
+   "task": "form-sequence-2",
+   "seed": 0,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 191
+  },
+  {
+   "task": "form-sequence-2",
+   "seed": 1,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 190
+  },
+  {
+   "task": "form-sequence-2",
+   "seed": 2,
+   "status": "done",
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "declared done before the task was finished",
+   "maxSnapshotTokens": 191
+  },
+  {
+   "task": "generate-number",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the generated number is plain text; the snapshot shows only Generate and Submit",
+   "model": null,
+   "maxSnapshotTokens": 98
+  },
+  {
+   "task": "generate-number",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the generated number is plain text; the snapshot shows only Generate and Submit",
+   "model": null,
+   "maxSnapshotTokens": 98
+  },
+  {
+   "task": "generate-number",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the generated number is plain text; the snapshot shows only Generate and Submit",
+   "model": null,
+   "maxSnapshotTokens": 98
+  },
+  {
+   "task": "odd-or-even",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the three numbers are plain text; the snapshot shows six unlabeled Odd/Even buttons",
+   "model": null,
+   "maxSnapshotTokens": 155
+  },
+  {
+   "task": "odd-or-even",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the three numbers are plain text; the snapshot shows six unlabeled Odd/Even buttons",
+   "model": null,
+   "maxSnapshotTokens": 155
+  },
+  {
+   "task": "odd-or-even",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the three numbers are plain text; the snapshot shows six unlabeled Odd/Even buttons",
+   "model": null,
+   "maxSnapshotTokens": 155
+  },
+  {
+   "task": "order-food",
+   "seed": 0,
+   "status": "invalid",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "model": null,
+   "maxSnapshotTokens": 91
+  },
+  {
+   "task": "order-food",
+   "seed": 1,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "model": null,
+   "maxSnapshotTokens": 91
+  },
+  {
+   "task": "order-food",
+   "seed": 2,
+   "status": "stopped",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "model": null,
+   "maxSnapshotTokens": 91
+  },
+  {
+   "task": "phone-book",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "paging links have href and are indexed; the phone, email and address anchors have no href (unreached in the scan)",
+   "model": null,
+   "maxSnapshotTokens": 100
+  },
+  {
+   "task": "phone-book",
+   "seed": 1,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "paging links have href and are indexed; the phone, email and address anchors have no href (unreached in the scan)",
+   "model": null,
+   "maxSnapshotTokens": 90
+  },
+  {
+   "task": "phone-book",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G1"
+   ],
+   "why": "paging links have href and are indexed; the phone, email and address anchors have no href (unreached in the scan)",
+   "model": null,
+   "maxSnapshotTokens": 90
+  },
+  {
+   "task": "stock-market",
+   "seed": 0,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the live price is plain text; the snapshot shows only Buy (1 of 3 solved by timing luck)",
+   "model": null,
+   "maxSnapshotTokens": 83
+  },
+  {
+   "task": "stock-market",
+   "seed": 2,
+   "status": "stuck",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the live price is plain text; the snapshot shows only Buy (1 of 3 solved by timing luck)",
+   "model": null,
+   "maxSnapshotTokens": 83
+  }
+ ]
+}
