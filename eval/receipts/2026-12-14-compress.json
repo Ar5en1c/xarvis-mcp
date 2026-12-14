@@ -1,14 +1,14 @@
 {
  "suite": "xarvis-compress",
- "generatedAt": "2026-12-14T04:49:48.618Z",
- "commit": "c05a149",
+ "generatedAt": "2026-12-14T05:30:30.842Z",
+ "commit": "7450f3d",
  "uncommitted": [],
  "fileSha256": {
   "eval/compress/tier0.js": "509934f4caec1271e573a331890eb37e677d230044a6716845f7ebd3704163af",
   "eval/compress/rank.mjs": "097f0036d7539a75e6526a2dd71acc7f51eed646a30147dae659894dba9b98ed",
-  "eval/compress/bench.mjs": "4888fd081d90e11f6cf795f89f875fd6d24cacda200ff38105cfe3e131702126",
+  "eval/compress/bench.mjs": "4efebcf9851d5a795fd48c051e7b70fffbc14bf688fbcc7b87833a1f1c1df03d",
   "eval/compress/bench-model.mjs": "5bdcfc01aa45c515445366ee680dab03be0e0644a9db5f1b0b18800e169f8c4d",
-  "eval/compress/goals.json": "01786021fc5518b4992a0b2d74899c2bab5780a3a6df1140b5d6e3312a5d1b3c",
+  "eval/compress/goals.json": "0216f100a949087374618103c6aeaa4c93f6667da44be843fca9fa6b0231c593",
   "eval/compress/fixtures/flight-results.html": "fae45337bc993aa791523d1cd3c0e65a9b0558bd4d3237a252ac69a1abd1b665",
   "eval/compress/fixtures/issue-list.html": "eeeedb39a9565c1b794069014b811377e3f19360a43d72747f0f4c91336f6210",
   "eval/compress/fixtures/job-application.html": "3d0f4ff1d109031e1c230dbb393046f699f75821a9da0bc4eec6495670ee5805",
@@ -20,7 +20,7 @@
   "eval/compress/fixtures/store-catalog.html": "d26de758f8e8790f59f3e5a0b245d0994508a3943e56ecc2866eedba71806626"
  },
  "cpu": {
-  "at": "2026-12-14T04:47:31.861Z",
+  "at": "2026-12-14T05:25:59.534Z",
   "viewport": "1280x800",
   "tokenizer": "Qwen3.5 (tokenizer.json of qwen3.5-2b-g32-d8-v140k)",
   "ks": [
@@ -40,27 +40,27 @@
     "pw": {
      "chars": 30799,
      "tokens": 8890,
-     "msMedian": 12.083208999999897,
+     "msMedian": 12.519833999999719,
      "refs": 468,
      "actionableRefs": 129
     },
     "xarvis": {
      "chars": 1588,
      "tokens": 489,
-     "msMedian": 11.100000001490116,
+     "msMedian": 15.299999997019768,
      "elements": 23,
      "omitted": 115
     },
     "t0": {
      "chars": 21577,
      "tokens": 6578,
-     "msMedian": 3.600000001490116,
+     "msMedian": 4.5,
      "msAll": [
-      5.3,
-      4.7,
-      3.6,
-      3.5,
-      3.2
+      7.9,
+      4.5,
+      4.4,
+      5.5,
+      4
      ],
      "candidates": 169,
      "actionable": 139,
@@ -75,27 +75,27 @@
     "pw": {
      "chars": 136445,
      "tokens": 44679,
-     "msMedian": 45.13087499999983,
+     "msMedian": 69.56787499999973,
      "refs": 2153,
      "actionableRefs": 352
     },
     "xarvis": {
      "chars": 1667,
      "tokens": 548,
-     "msMedian": 41,
+     "msMedian": 42.19999999552965,
      "elements": 34,
      "omitted": 324
     },
     "t0": {
      "chars": 38858,
      "tokens": 14172,
-     "msMedian": 13.5,
+     "msMedian": 14.899999998509884,
      "msAll": [
-      15.3,
-      13.3,
-      13.5,
-      13.4,
-      13.6
+      18.4,
+      15.8,
+      14.9,
+      14.7,
+      14.3
      ],
      "candidates": 360,
      "actionable": 352,
@@ -110,27 +110,27 @@
     "pw": {
      "chars": 35555,
      "tokens": 12056,
-     "msMedian": 8.687125000000378,
+     "msMedian": 8.385375000001659,
      "refs": 428,
      "actionableRefs": 237
     },
     "xarvis": {
      "chars": 1512,
      "tokens": 573,
-     "msMedian": 13.399999998509884,
+     "msMedian": 12.199999995529652,
      "elements": 41,
      "omitted": 207
     },
     "t0": {
      "chars": 26352,
      "tokens": 9954,
-     "msMedian": 7,
+     "msMedian": 6.5,
      "msAll": [
-      8,
-      7,
+      7.4,
+      6.6,
       6.5,
-      7.1,
-      6.8
+      6.3,
+      6.5
      ],
      "candidates": 251,
      "actionable": 248,
@@ -145,27 +145,27 @@
     "pw": {
      "chars": 52702,
      "tokens": 17953,
-     "msMedian": 19.334624999999505,
+     "msMedian": 18.471666999999798,
      "refs": 869,
      "actionableRefs": 211
     },
     "xarvis": {
      "chars": 1646,
      "tokens": 539,
-     "msMedian": 27.30000000447035,
+     "msMedian": 26.600000001490116,
      "elements": 29,
      "omitted": 329
     },
     "t0": {
      "chars": 58641,
      "tokens": 24124,
-     "msMedian": 10.399999998509884,
+     "msMedian": 10.300000004470348,
      "msAll": [
-      12.1,
+      11.3,
       10.7,
-      10.1,
+      10.3,
       10,
-      10.4
+      10
      ],
      "candidates": 463,
      "actionable": 406,
@@ -180,27 +180,27 @@
     "pw": {
      "chars": 80310,
      "tokens": 26999,
-     "msMedian": 38.597083000000566,
+     "msMedian": 34.134500000000116,
      "refs": 1375,
      "actionableRefs": 325
     },
     "xarvis": {
      "chars": 1488,
      "tokens": 505,
-     "msMedian": 41.600000001490116,
+     "msMedian": 38.899999998509884,
      "elements": 36,
      "omitted": 290
     },
     "t0": {
      "chars": 47809,
      "tokens": 16064,
-     "msMedian": 12.300000004470348,
+     "msMedian": 12,
      "msAll": [
-      13.5,
-      13.9,
+      12.7,
+      12.1,
       12,
-      12.3,
-      12.3
+      11.5,
+      11.2
      ],
      "candidates": 359,
      "actionable": 358,
@@ -215,27 +215,27 @@
     "pw": {
      "chars": 41716,
      "tokens": 13412,
-     "msMedian": 17.490249999998923,
+     "msMedian": 11.897166999999172,
      "refs": 535,
      "actionableRefs": 308
     },
     "xarvis": {
      "chars": 1549,
      "tokens": 543,
-     "msMedian": 17.600000001490116,
+     "msMedian": 15,
      "elements": 38,
      "omitted": 273
     },
     "t0": {
      "chars": 38660,
      "tokens": 13449,
-     "msMedian": 7.600000001490116,
+     "msMedian": 6.4000000059604645,
      "msAll": [
-      8.5,
-      7.8,
-      7.6,
-      7.3,
-      7.2
+      7.5,
+      6.4,
+      6.9,
+      6.3,
+      6.1
      ],
      "candidates": 312,
      "actionable": 311,
@@ -250,27 +250,27 @@
     "pw": {
      "chars": 27871,
      "tokens": 8513,
-     "msMedian": 11.721665999999459,
+     "msMedian": 10.133832999999868,
      "refs": 518,
      "actionableRefs": 117
     },
     "xarvis": {
      "chars": 1615,
      "tokens": 517,
-     "msMedian": 8.100000001490116,
+     "msMedian": 7.899999998509884,
      "elements": 28,
      "omitted": 89
     },
     "t0": {
      "chars": 15342,
      "tokens": 4729,
-     "msMedian": 3.5999999940395355,
+     "msMedian": 3.0999999940395355,
      "msAll": [
-      4.3,
-      3.8,
-      3.6,
-      3.3,
-      3.3
+      4.1,
+      3,
+      3.1,
+      3.1,
+      2.9
      ],
      "candidates": 133,
      "actionable": 118,
@@ -285,27 +285,27 @@
     "pw": {
      "chars": 29182,
      "tokens": 10796,
-     "msMedian": 12.354999999999563,
+     "msMedian": 11.27862500000083,
      "refs": 621,
      "actionableRefs": 144
     },
     "xarvis": {
      "chars": 1594,
      "tokens": 544,
-     "msMedian": 16.700000002980232,
+     "msMedian": 17.900000005960464,
      "elements": 26,
      "omitted": 118
     },
     "t0": {
      "chars": 11872,
      "tokens": 4669,
-     "msMedian": 3.899999998509884,
+     "msMedian": 3.600000001490116,
      "msAll": [
-      4.8,
-      3.9,
-      3.9,
-      4,
-      3.7
+      4.5,
+      3.6,
+      3.6,
+      3.4,
+      3.3
      ],
      "candidates": 149,
      "actionable": 144,
@@ -348,7 +348,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.0509579999998095,
+     "rankMs": 9.785499999999956,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -404,7 +404,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.36974999999984,
+     "rankMs": 1.8049169999999322,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -460,7 +460,7 @@
     },
     "t1lex": {
      "rank": 67,
-     "rankMs": 1.0790419999998448,
+     "rankMs": 1.145499999999629,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -516,7 +516,7 @@
     },
     "t1lex": {
      "rank": 29,
-     "rankMs": 1.1254170000001977,
+     "rankMs": 1.2065840000000208,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -572,7 +572,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.045082999999977,
+     "rankMs": 1.3177089999999225,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -628,7 +628,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.0160829999999805,
+     "rankMs": 1.1253750000000764,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -684,7 +684,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.912333000000217,
+     "rankMs": 2.9847909999989497,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -740,7 +740,7 @@
     },
     "t1lex": {
      "rank": 5,
-     "rankMs": 1.7828340000005483,
+     "rankMs": 2.151207999999315,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -796,7 +796,7 @@
     },
     "t1lex": {
      "rank": 6,
-     "rankMs": 3.5127919999995356,
+     "rankMs": 1.7519169999995938,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -852,7 +852,7 @@
     },
     "t1lex": {
      "rank": 51,
-     "rankMs": 1.7567920000001322,
+     "rankMs": 2.434041000000434,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -908,7 +908,7 @@
     },
     "t1lex": {
      "rank": 3,
-     "rankMs": 1.9614169999995283,
+     "rankMs": 1.9485839999997552,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -939,11 +939,11 @@
     "occluded": false,
     "goal": "Add a comment on the line that declares MAX_RETRY_BUDGET.",
     "goldCandidates": [
-     47
+     44
     ],
     "pw": {
      "listed": true,
-     "firstActionableIndex": 45,
+     "firstActionableIndex": 42,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -951,24 +951,24 @@
      }
     },
     "xarvis": {
-     "listed": true,
-     "index": 20,
+     "listed": false,
+     "index": -1,
      "recallAtK": {
       "15": false,
-      "25": true,
-      "40": true
+      "25": false,
+      "40": false
      }
     },
     "t0": {
      "listed": true
     },
     "t1lex": {
-     "rank": 105,
-     "rankMs": 1.9391249999998763,
+     "rank": 0,
+     "rankMs": 3.0085830000007263,
      "recallAtK": {
-      "15": false,
-      "25": false,
-      "40": false
+      "15": true,
+      "25": true,
+      "40": true
      },
      "tokensAtK": {
       "15": 656,
@@ -978,11 +978,11 @@
      "budget": {
       "400": {
        "n": 8,
-       "hit": false
+       "hit": true
       },
       "800": {
        "n": 18,
-       "hit": false
+       "hit": true
       }
      }
     }
@@ -1020,7 +1020,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.6456250000001091,
+     "rankMs": 1.486084000000119,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1076,7 +1076,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.8237920000001395,
+     "rankMs": 1.438958000000639,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1132,7 +1132,7 @@
     },
     "t1lex": {
      "rank": 10,
-     "rankMs": 1.440042000000176,
+     "rankMs": 1.7725829999999405,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1188,7 +1188,7 @@
     },
     "t1lex": {
      "rank": 14,
-     "rankMs": 1.4028749999997672,
+     "rankMs": 1.3828749999993306,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1244,7 +1244,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.3660839999993186,
+     "rankMs": 1.3140839999996388,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1300,7 +1300,7 @@
     },
     "t1lex": {
      "rank": 12,
-     "rankMs": 1.6028749999995853,
+     "rankMs": 1.2596250000005966,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1356,7 +1356,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.5389159999995172,
+     "rankMs": 3.0511660000011034,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1412,7 +1412,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.2545420000005834,
+     "rankMs": 3.2471669999995356,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1468,7 +1468,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.9288330000017595,
+     "rankMs": 2.821875000001455,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1524,7 +1524,7 @@
     },
     "t1lex": {
      "rank": 98,
-     "rankMs": 2.557749999999942,
+     "rankMs": 2.5643329999984417,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -1580,7 +1580,7 @@
     },
     "t1lex": {
      "rank": 3,
-     "rankMs": 2.536459000000832,
+     "rankMs": 2.5548340000004828,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1636,7 +1636,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 2.9104589999988093,
+     "rankMs": 3.246500000001106,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1692,7 +1692,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 2.2090420000004087,
+     "rankMs": 2.0772089999991294,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1748,7 +1748,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.3560839999991003,
+     "rankMs": 2.130290999999488,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1804,7 +1804,7 @@
     },
     "t1lex": {
      "rank": 103,
-     "rankMs": 3.0839580000010756,
+     "rankMs": 2.012291000000914,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -1860,7 +1860,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.3261249999995925,
+     "rankMs": 2.393500000000131,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1891,7 +1891,6 @@
     "occluded": false,
     "goal": "Open the actions menu for the user Priya Raman.",
     "goldCandidates": [
-     235,
      237
     ],
     "pw": {
@@ -1917,7 +1916,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 2.517375000001266,
+     "rankMs": 1.9777500000000146,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1948,9 +1947,7 @@
     "occluded": false,
     "goal": "Open the details for the user Marcus Webb.",
     "goldCandidates": [
-     91,
-     92,
-     93
+     91
     ],
     "pw": {
      "listed": true,
@@ -1974,8 +1971,8 @@
      "listed": true
     },
     "t1lex": {
-     "rank": 0,
-     "rankMs": 2.1384579999994457,
+     "rank": 1,
+     "rankMs": 1.9613339999996242,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2031,7 +2028,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.8935420000016165,
+     "rankMs": 2.0700830000005226,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2087,7 +2084,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 2.644125000000713,
+     "rankMs": 1.8386669999999867,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2143,7 +2140,7 @@
     },
     "t1lex": {
      "rank": 30,
-     "rankMs": 1.8554170000006707,
+     "rankMs": 1.770542000000205,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -2199,7 +2196,7 @@
     },
     "t1lex": {
      "rank": 17,
-     "rankMs": 1.7654590000001917,
+     "rankMs": 1.7614169999997102,
      "recallAtK": {
       "15": false,
       "25": true,
@@ -2255,7 +2252,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.90625,
+     "rankMs": 1.8022080000009737,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2311,7 +2308,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.9338330000009591,
+     "rankMs": 1.8302920000005543,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2367,7 +2364,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6502089999994496,
+     "rankMs": 0.6328749999993306,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2423,7 +2420,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6575839999986783,
+     "rankMs": 0.6163749999996071,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2479,7 +2476,7 @@
     },
     "t1lex": {
      "rank": 8,
-     "rankMs": 0.6492500000003929,
+     "rankMs": 0.6512920000004669,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2535,7 +2532,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6346659999999247,
+     "rankMs": 0.6301670000011654,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2591,7 +2588,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.9923330000001442,
+     "rankMs": 0.6512080000011338,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2647,7 +2644,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.5937080000003334,
+     "rankMs": 0.607958000000508,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2703,7 +2700,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6528749999997672,
+     "rankMs": 0.6621660000000702,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2759,7 +2756,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.5874170000024606,
+     "rankMs": 0.5864999999994325,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2815,7 +2812,7 @@
     },
     "t1lex": {
      "rank": 2,
-     "rankMs": 0.6085420000017621,
+     "rankMs": 0.5531249999985448,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2871,7 +2868,7 @@
     },
     "t1lex": {
      "rank": 9,
-     "rankMs": 0.5646669999987353,
+     "rankMs": 0.5594590000000608,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2927,7 +2924,7 @@
     },
     "t1lex": {
      "rank": 61,
-     "rankMs": 0.5975829999988491,
+     "rankMs": 0.6236250000001746,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -2983,7 +2980,7 @@
     },
     "t1lex": {
      "rank": 48,
-     "rankMs": 0.6422499999971478,
+     "rankMs": 0.6143750000010186,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -3010,13 +3007,13 @@
   "blockedRequests": 0
  },
  "model": {
-  "at": "2026-12-14T04:47:49.589Z",
+  "at": "2026-12-14T05:26:28.663Z",
   "model": {
    "name": "youxai-fit-0.8b (16 layer, q4 g32)",
    "dir": "/Users/kuldeepsingh/MyProjects/gemma4-webgpu-engine/.claude/worktrees/consolidate/weights/qwen3.5-0.8b-l16-lora-g32",
    "sha256": "2030282258f23efb3bdb794ee345b0db160364b0ed0915cab748f75bfe532fb1",
    "tap": 16,
-   "loadMs": 1084.1000000014901,
+   "loadMs": 1759.7999999970198,
    "adapter": {
     "vendor": "apple",
     "architecture": "metal-3",
@@ -3031,58 +3028,58 @@
    {
     "page": "job-application.html",
     "candidates": 139,
-    "embedMsTotal": 6428.39999999851,
-    "embedMsMedian": 46,
+    "embedMsTotal": 6335.999999992549,
+    "embedMsMedian": 45.30000000447035,
     "goalEmbedMsMedian": 45.29999999701977
    },
    {
     "page": "pull-request.html",
     "candidates": 352,
-    "embedMsTotal": 16685.20000000298,
-    "embedMsMedian": 46.69999999552965,
-    "goalEmbedMsMedian": 45
+    "embedMsTotal": 16058.40000000596,
+    "embedMsMedian": 45.29999999701977,
+    "goalEmbedMsMedian": 45.80000000447035
    },
    {
     "page": "news-front.html",
     "candidates": 248,
-    "embedMsTotal": 11584.199999988079,
-    "embedMsMedian": 46.29999999701977,
-    "goalEmbedMsMedian": 45.5
+    "embedMsTotal": 11543.89999999851,
+    "embedMsMedian": 46.100000001490116,
+    "goalEmbedMsMedian": 48.29999999701977
    },
    {
     "page": "store-catalog.html",
     "candidates": 406,
-    "embedMsTotal": 19471.899999976158,
-    "embedMsMedian": 47.5,
-    "goalEmbedMsMedian": 48.899999998509884
+    "embedMsTotal": 19743.400000050664,
+    "embedMsMedian": 48.19999999552965,
+    "goalEmbedMsMedian": 45.399999998509884
    },
    {
     "page": "saas-table.html",
     "candidates": 358,
-    "embedMsTotal": 17196.999999940395,
-    "embedMsMedian": 46.70000000298023,
-    "goalEmbedMsMedian": 44.899999998509884
+    "embedMsTotal": 16994.500000029802,
+    "embedMsMedian": 47.100000001490116,
+    "goalEmbedMsMedian": 45.5
    },
    {
     "page": "issue-list.html",
     "candidates": 311,
-    "embedMsTotal": 14303.500000029802,
-    "embedMsMedian": 45.5,
-    "goalEmbedMsMedian": 44.899999998509884
+    "embedMsTotal": 14431.699999980628,
+    "embedMsMedian": 46.100000001490116,
+    "goalEmbedMsMedian": 45.5
    },
    {
     "page": "settings-modal.html",
     "candidates": 118,
-    "embedMsTotal": 5435.300000011921,
-    "embedMsMedian": 45.70000000298023,
-    "goalEmbedMsMedian": 45.69999999552965
+    "embedMsTotal": 5498.899999983609,
+    "embedMsMedian": 46.20000000298023,
+    "goalEmbedMsMedian": 45.899999998509884
    },
    {
     "page": "flight-results.html",
     "candidates": 144,
-    "embedMsTotal": 6525.80000000447,
-    "embedMsMedian": 45,
-    "goalEmbedMsMedian": 45.599999994039536
+    "embedMsTotal": 6671.4000000059605,
+    "embedMsMedian": 46,
+    "goalEmbedMsMedian": 47.600000001490116
    }
   ],
   "goals": [
@@ -3090,8 +3087,8 @@
     "id": "job-1",
     "page": "job-application.html",
     "type": "literal",
-    "goalEmbedMs": 50.70000000298023,
-    "rankMs": 1.9524160000000848,
+    "goalEmbedMs": 49.69999999552965,
+    "rankMs": 1.4934169999996811,
     "emb": {
      "rank": 114,
      "recallAtK": {
@@ -3113,8 +3110,8 @@
     "id": "job-2",
     "page": "job-application.html",
     "type": "literal",
-    "goalEmbedMs": 44.29999999701977,
-    "rankMs": 0.18133300000044983,
+    "goalEmbedMs": 44.399999998509884,
+    "rankMs": 0.23699999999917054,
     "emb": {
      "rank": 70,
      "recallAtK": {
@@ -3136,8 +3133,8 @@
     "id": "job-3",
     "page": "job-application.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44,
-    "rankMs": 0.19879200000104902,
+    "goalEmbedMs": 44.899999998509884,
+    "rankMs": 0.19891699999971024,
     "emb": {
      "rank": 30,
      "recallAtK": {
@@ -3160,7 +3157,7 @@
     "page": "job-application.html",
     "type": "paraphrase",
     "goalEmbedMs": 45.29999999701977,
-    "rankMs": 0.1801660000000993,
+    "rankMs": 0.20099999999911233,
     "emb": {
      "rank": 29,
      "recallAtK": {
@@ -3182,8 +3179,8 @@
     "id": "job-5",
     "page": "job-application.html",
     "type": "context",
-    "goalEmbedMs": 44.20000000298023,
-    "rankMs": 0.18800000000010186,
+    "goalEmbedMs": 45.30000000447035,
+    "rankMs": 0.19945800000095915,
     "emb": {
      "rank": 44,
      "recallAtK": {
@@ -3205,8 +3202,8 @@
     "id": "job-6",
     "page": "job-application.html",
     "type": "context",
-    "goalEmbedMs": 45.29999999701977,
-    "rankMs": 0.19974999999976717,
+    "goalEmbedMs": 44.899999998509884,
+    "rankMs": 0.2025419999990845,
     "emb": {
      "rank": 9,
      "recallAtK": {
@@ -3228,8 +3225,8 @@
     "id": "pr-1",
     "page": "pull-request.html",
     "type": "literal",
-    "goalEmbedMs": 48.399999998509884,
-    "rankMs": 0.5854169999984151,
+    "goalEmbedMs": 51.20000000298023,
+    "rankMs": 0.6922089999970922,
     "emb": {
      "rank": 37,
      "recallAtK": {
@@ -3251,8 +3248,8 @@
     "id": "pr-2",
     "page": "pull-request.html",
     "type": "literal",
-    "goalEmbedMs": 44.30000000447035,
-    "rankMs": 0.5324579999978596,
+    "goalEmbedMs": 45.099999994039536,
+    "rankMs": 0.6077499999992142,
     "emb": {
      "rank": 144,
      "recallAtK": {
@@ -3274,8 +3271,8 @@
     "id": "pr-3",
     "page": "pull-request.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.20000000298023,
-    "rankMs": 0.490458000000217,
+    "goalEmbedMs": 46.400000005960464,
+    "rankMs": 0.5677079999986745,
     "emb": {
      "rank": 57,
      "recallAtK": {
@@ -3297,8 +3294,8 @@
     "id": "pr-4",
     "page": "pull-request.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.79999999701977,
-    "rankMs": 0.513875000000553,
+    "goalEmbedMs": 45.599999994039536,
+    "rankMs": 0.5479169999998703,
     "emb": {
      "rank": 141,
      "recallAtK": {
@@ -3320,8 +3317,8 @@
     "id": "pr-5",
     "page": "pull-request.html",
     "type": "context",
-    "goalEmbedMs": 45,
-    "rankMs": 0.49829200000021956,
+    "goalEmbedMs": 45.5,
+    "rankMs": 0.5310839999983727,
     "emb": {
      "rank": 90,
      "recallAtK": {
@@ -3343,10 +3340,10 @@
     "id": "pr-6",
     "page": "pull-request.html",
     "type": "context",
-    "goalEmbedMs": 44.600000001490116,
-    "rankMs": 0.6668750000026193,
+    "goalEmbedMs": 45.80000000447035,
+    "rankMs": 0.5208750000019791,
     "emb": {
-     "rank": 297,
+     "rank": 234,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -3354,11 +3351,11 @@
      }
     },
     "fused": {
-     "rank": 211,
+     "rank": 24,
      "recallAtK": {
       "15": false,
-      "25": false,
-      "40": false
+      "25": true,
+      "40": true
      }
     }
    },
@@ -3366,8 +3363,8 @@
     "id": "news-1",
     "page": "news-front.html",
     "type": "literal",
-    "goalEmbedMs": 52.399999998509884,
-    "rankMs": 0.4492500000051223,
+    "goalEmbedMs": 50.899999998509884,
+    "rankMs": 0.3991669999959413,
     "emb": {
      "rank": 0,
      "recallAtK": {
@@ -3389,8 +3386,8 @@
     "id": "news-2",
     "page": "news-front.html",
     "type": "literal",
-    "goalEmbedMs": 44.70000000298023,
-    "rankMs": 0.4062919999996666,
+    "goalEmbedMs": 45.30000000447035,
+    "rankMs": 0.42466699999931734,
     "emb": {
      "rank": 6,
      "recallAtK": {
@@ -3412,8 +3409,8 @@
     "id": "news-3",
     "page": "news-front.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.69999999552965,
-    "rankMs": 0.36649999999644933,
+    "goalEmbedMs": 45.29999999701977,
+    "rankMs": 0.654500000004191,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -3435,8 +3432,8 @@
     "id": "news-4",
     "page": "news-front.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.328125,
+    "goalEmbedMs": 45,
+    "rankMs": 0.2939159999950789,
     "emb": {
      "rank": 16,
      "recallAtK": {
@@ -3458,8 +3455,8 @@
     "id": "news-5",
     "page": "news-front.html",
     "type": "context",
-    "goalEmbedMs": 45.399999998509884,
-    "rankMs": 0.3095419999954174,
+    "goalEmbedMs": 48.29999999701977,
+    "rankMs": 0.3300840000010794,
     "emb": {
      "rank": 232,
      "recallAtK": {
@@ -3481,8 +3478,8 @@
     "id": "news-6",
     "page": "news-front.html",
     "type": "context",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.3342499999998836,
+    "goalEmbedMs": 59,
+    "rankMs": 0.3254159999996773,
     "emb": {
      "rank": 186,
      "recallAtK": {
@@ -3504,8 +3501,8 @@
     "id": "store-1",
     "page": "store-catalog.html",
     "type": "literal",
-    "goalEmbedMs": 52.5,
-    "rankMs": 0.8537080000023707,
+    "goalEmbedMs": 55,
+    "rankMs": 0.6171250000043074,
     "emb": {
      "rank": 209,
      "recallAtK": {
@@ -3527,8 +3524,8 @@
     "id": "store-2",
     "page": "store-catalog.html",
     "type": "literal",
-    "goalEmbedMs": 47.399999998509884,
-    "rankMs": 0.66691699999501,
+    "goalEmbedMs": 45.100000001490116,
+    "rankMs": 0.6662920000017039,
     "emb": {
      "rank": 3,
      "recallAtK": {
@@ -3550,8 +3547,8 @@
     "id": "store-3",
     "page": "store-catalog.html",
     "type": "paraphrase",
-    "goalEmbedMs": 47.20000000298023,
-    "rankMs": 0.6194170000017039,
+    "goalEmbedMs": 44.29999999701977,
+    "rankMs": 0.5311660000006668,
     "emb": {
      "rank": 209,
      "recallAtK": {
@@ -3573,8 +3570,8 @@
     "id": "store-4",
     "page": "store-catalog.html",
     "type": "paraphrase",
-    "goalEmbedMs": 47.29999999701977,
-    "rankMs": 0.6908340000009048,
+    "goalEmbedMs": 45.600000001490116,
+    "rankMs": 0.6459170000016456,
     "emb": {
      "rank": 1,
      "recallAtK": {
@@ -3596,8 +3593,8 @@
     "id": "store-5",
     "page": "store-catalog.html",
     "type": "context",
-    "goalEmbedMs": 49.20000000298023,
-    "rankMs": 0.6229590000002645,
+    "goalEmbedMs": 45.399999998509884,
+    "rankMs": 0.5649999999950523,
     "emb": {
      "rank": 362,
      "recallAtK": {
@@ -3619,8 +3616,8 @@
     "id": "store-6",
     "page": "store-catalog.html",
     "type": "context",
-    "goalEmbedMs": 48.899999998509884,
-    "rankMs": 0.5805410000029951,
+    "goalEmbedMs": 45.100000001490116,
+    "rankMs": 0.5356249999967986,
     "emb": {
      "rank": 300,
      "recallAtK": {
@@ -3642,8 +3639,8 @@
     "id": "saas-1",
     "page": "saas-table.html",
     "type": "literal",
-    "goalEmbedMs": 50.899999998509884,
-    "rankMs": 0.7023329999938142,
+    "goalEmbedMs": 50.400000005960464,
+    "rankMs": 0.5963750000082655,
     "emb": {
      "rank": 83,
      "recallAtK": {
@@ -3665,8 +3662,8 @@
     "id": "saas-2",
     "page": "saas-table.html",
     "type": "literal",
-    "goalEmbedMs": 44.399999998509884,
-    "rankMs": 0.61083299999882,
+    "goalEmbedMs": 44.19999999552965,
+    "rankMs": 0.5625839999993332,
     "emb": {
      "rank": 84,
      "recallAtK": {
@@ -3688,8 +3685,8 @@
     "id": "saas-3",
     "page": "saas-table.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.400000005960464,
-    "rankMs": 0.5884579999983544,
+    "goalEmbedMs": 45.399999998509884,
+    "rankMs": 0.5535830000007991,
     "emb": {
      "rank": 2,
      "recallAtK": {
@@ -3711,8 +3708,8 @@
     "id": "saas-4",
     "page": "saas-table.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.899999998509884,
-    "rankMs": 0.5910420000000158,
+    "goalEmbedMs": 45,
+    "rankMs": 0.5495410000003176,
     "emb": {
      "rank": 29,
      "recallAtK": {
@@ -3734,18 +3731,18 @@
     "id": "saas-5",
     "page": "saas-table.html",
     "type": "context",
-    "goalEmbedMs": 44.899999998509884,
-    "rankMs": 0.552709000010509,
+    "goalEmbedMs": 45.70000000298023,
+    "rankMs": 0.5400829999998678,
     "emb": {
-     "rank": 29,
+     "rank": 200,
      "recallAtK": {
       "15": false,
       "25": false,
-      "40": true
+      "40": false
      }
     },
     "fused": {
-     "rank": 1,
+     "rank": 9,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -3758,7 +3755,7 @@
     "page": "saas-table.html",
     "type": "context",
     "goalEmbedMs": 45.5,
-    "rankMs": 0.6057080000027781,
+    "rankMs": 0.5617920000076992,
     "emb": {
      "rank": 25,
      "recallAtK": {
@@ -3780,8 +3777,8 @@
     "id": "issue-1",
     "page": "issue-list.html",
     "type": "literal",
-    "goalEmbedMs": 50.399999998509884,
-    "rankMs": 0.4828339999949094,
+    "goalEmbedMs": 50.20000000298023,
+    "rankMs": 0.5158749999973224,
     "emb": {
      "rank": 4,
      "recallAtK": {
@@ -3803,8 +3800,8 @@
     "id": "issue-2",
     "page": "issue-list.html",
     "type": "literal",
-    "goalEmbedMs": 43.899999998509884,
-    "rankMs": 0.45891699999629054,
+    "goalEmbedMs": 44.399999998509884,
+    "rankMs": 0.4169160000019474,
     "emb": {
      "rank": 17,
      "recallAtK": {
@@ -3826,8 +3823,8 @@
     "id": "issue-3",
     "page": "issue-list.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44,
-    "rankMs": 0.43008400000690017,
+    "goalEmbedMs": 45.79999999701977,
+    "rankMs": 0.40899999999965075,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -3849,8 +3846,8 @@
     "id": "issue-4",
     "page": "issue-list.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.399999998509884,
-    "rankMs": 0.45691599999554455,
+    "goalEmbedMs": 45.5,
+    "rankMs": 0.3821250000037253,
     "emb": {
      "rank": 1,
      "recallAtK": {
@@ -3872,8 +3869,8 @@
     "id": "issue-5",
     "page": "issue-list.html",
     "type": "context",
-    "goalEmbedMs": 44.899999998509884,
-    "rankMs": 0.48829100000148173,
+    "goalEmbedMs": 45.30000000447035,
+    "rankMs": 0.4409169999998994,
     "emb": {
      "rank": 251,
      "recallAtK": {
@@ -3895,8 +3892,8 @@
     "id": "issue-6",
     "page": "issue-list.html",
     "type": "context",
-    "goalEmbedMs": 45,
-    "rankMs": 0.432874999998603,
+    "goalEmbedMs": 45.399999998509884,
+    "rankMs": 0.3771249999990687,
     "emb": {
      "rank": 223,
      "recallAtK": {
@@ -3918,8 +3915,8 @@
     "id": "settings-1",
     "page": "settings-modal.html",
     "type": "literal",
-    "goalEmbedMs": 51.29999999701977,
-    "rankMs": 0.24933399999281392,
+    "goalEmbedMs": 51.70000000298023,
+    "rankMs": 0.1629160000011325,
     "emb": {
      "rank": 8,
      "recallAtK": {
@@ -3941,8 +3938,8 @@
     "id": "settings-2",
     "page": "settings-modal.html",
     "type": "literal",
-    "goalEmbedMs": 43.900000005960464,
-    "rankMs": 0.23962500000197906,
+    "goalEmbedMs": 44.19999999552965,
+    "rankMs": 0.16562499999417923,
     "emb": {
      "rank": 10,
      "recallAtK": {
@@ -3964,8 +3961,8 @@
     "id": "settings-3",
     "page": "settings-modal.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.69999999552965,
-    "rankMs": 0.21504200001072604,
+    "goalEmbedMs": 45.30000000447035,
+    "rankMs": 0.15012500000011642,
     "emb": {
      "rank": 9,
      "recallAtK": {
@@ -3987,8 +3984,8 @@
     "id": "settings-4",
     "page": "settings-modal.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.100000001490116,
-    "rankMs": 0.21091600001091138,
+    "goalEmbedMs": 45.899999998509884,
+    "rankMs": 0.15941699998802505,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -4010,8 +4007,8 @@
     "id": "settings-5",
     "page": "settings-modal.html",
     "type": "context",
-    "goalEmbedMs": 46.899999998509884,
-    "rankMs": 0.21112500000162981,
+    "goalEmbedMs": 46.5,
+    "rankMs": 0.1547910000081174,
     "emb": {
      "rank": 40,
      "recallAtK": {
@@ -4033,8 +4030,8 @@
     "id": "settings-6",
     "page": "settings-modal.html",
     "type": "context",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.21195899999293033,
+    "goalEmbedMs": 45.79999999701977,
+    "rankMs": 0.20633400000224356,
     "emb": {
      "rank": 72,
      "recallAtK": {
@@ -4056,8 +4053,8 @@
     "id": "flight-1",
     "page": "flight-results.html",
     "type": "literal",
-    "goalEmbedMs": 49.69999999552965,
-    "rankMs": 0.18895800001337193,
+    "goalEmbedMs": 49.70000000298023,
+    "rankMs": 0.2677079999994021,
     "emb": {
      "rank": 18,
      "recallAtK": {
@@ -4079,8 +4076,8 @@
     "id": "flight-2",
     "page": "flight-results.html",
     "type": "literal",
-    "goalEmbedMs": 44.100000001490116,
-    "rankMs": 0.17529199999989942,
+    "goalEmbedMs": 45.100000001490116,
+    "rankMs": 0.2566660000011325,
     "emb": {
      "rank": 5,
      "recallAtK": {
@@ -4102,8 +4099,8 @@
     "id": "flight-3",
     "page": "flight-results.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45,
-    "rankMs": 0.18212499999208376,
+    "goalEmbedMs": 45.5,
+    "rankMs": 0.2595839999994496,
     "emb": {
      "rank": 11,
      "recallAtK": {
@@ -4125,8 +4122,8 @@
     "id": "flight-4",
     "page": "flight-results.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.100000001490116,
-    "rankMs": 0.16737499998998828,
+    "goalEmbedMs": 45.599999994039536,
+    "rankMs": 0.25316700000257697,
     "emb": {
      "rank": 6,
      "recallAtK": {
@@ -4148,8 +4145,8 @@
     "id": "flight-5",
     "page": "flight-results.html",
     "type": "context",
-    "goalEmbedMs": 45.599999994039536,
-    "rankMs": 0.18829199999163393,
+    "goalEmbedMs": 47.600000001490116,
+    "rankMs": 0.2531250000029104,
     "emb": {
      "rank": 125,
      "recallAtK": {
@@ -4171,8 +4168,8 @@
     "id": "flight-6",
     "page": "flight-results.html",
     "type": "context",
-    "goalEmbedMs": 46.20000000298023,
-    "rankMs": 0.18254199999500997,
+    "goalEmbedMs": 49.899999998509884,
+    "rankMs": 0.2465000000083819,
     "emb": {
      "rank": 110,
      "recallAtK": {
