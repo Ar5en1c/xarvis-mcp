@@ -60,6 +60,25 @@ let blocked = 0;
 await ctx.route('**/*', (r) => (r.request().url().startsWith(BASE + '/') ? r.continue() : (blocked++, r.abort())));
 // Gold selectors may point into an open shadow root (flight-3): look there too.
 await ctx.addInitScript(() => { window.__dq = (sel) => { const walk = (root) => { const f = root.querySelector(sel); if (f) return f; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) { const r = walk(el.shadowRoot); if (r) return r; } return null; }; return walk(document); }; });
+// One gold mapping rule for every arm: a gold element maps to at most one entry of an arm's list (els), so a goal is
+// never credited for a different control. 1) the entry that is the gold element; 2) when the gold element is not a
+// control itself (an icon or text inside a button), the nearest entry that contains it; 3) when exactly one entry is
+// inside it and covers at least half its box (a wrapper around one input). Else the arm did not list it.
+await ctx.addInitScript(() => {
+  const CONTROL = 'a[href],button,input,select,textarea,summary,[role],[tabindex],[onclick],[contenteditable="true"]';
+  window.__goldPick = (g, els) => {
+    if (!g) return -1;
+    const exact = els.indexOf(g);
+    if (exact >= 0) return exact;
+    if (!g.matches(CONTROL)) for (let a = g.parentNode ?? g.host; a; a = a.parentNode ?? a.host) { const i = els.indexOf(a); if (i >= 0) return i; }
+    const inner = els.map((e, i) => [e, i]).filter(([e]) => e && e !== g && g.contains(e));
+    if (inner.length === 1) {
+      const gb = g.getBoundingClientRect(), eb = inner[0][0].getBoundingClientRect();
+      if (gb.width * gb.height > 0 && eb.width * eb.height >= 0.5 * gb.width * gb.height) return inner[0][1];
+    }
+    return -1;
+  };
+});
 const page = await ctx.newPage();
 
 const pages = [...new Set(goals.map((g) => g.page))];
@@ -80,20 +99,25 @@ for (const file of pages) {
   const goldHandles = {};
   for (const g of pg) goldHandles[g.id] = g.gold;
   const pwRefOf = {};
+  await page.evaluate(() => { window.__pwEls = []; });
+  const refList = [];
   for (const ref of refs) {
     const h = await page.locator(`aria-ref=${ref}`).elementHandle({ timeout: 1000 }).catch(() => null);
     if (!h) continue;
-    const hits = await h.evaluate((el, gs) => Object.entries(gs).filter(([, sels]) => sels.some((s) => window.__dq(s) === el)).map(([id]) => id), goldHandles);
-    for (const id of hits) (pwRefOf[id] ??= []).push(ref);
+    await h.evaluate((el) => window.__pwEls.push(el));
+    refList.push(ref);
     await h.dispose();
   }
+  const pwPick = await page.evaluate((gs) => Object.fromEntries(Object.entries(gs).map(([gid, sels]) => [gid, sels.map((q) => window.__goldPick(window.__dq(q), window.__pwEls)).filter((i) => i >= 0)])), goldHandles);
+  for (const [gid, is] of Object.entries(pwPick)) if (is.length) pwRefOf[gid] = [...new Set(is.map((i) => refList[i]))];
   // Xarvis snapshot as the extension takes it.
   await page.addScriptTag({ content: XBUNDLE });
   const xs = await page.evaluate((gs) => {
     const t = performance.now(); const s = window.X.takeSnapshot(); const ms = performance.now() - t;
     const ids = Object.keys(s.index);
     const pos = {};
-    for (const [gid, sels] of Object.entries(gs)) { const els = sels.map((q) => window.__dq(q)); const i = ids.findIndex((id) => { const e = window.X.elementFor(id); return els.some((g) => g && (g === e || e.contains(g) || g.contains(e))); }); pos[gid] = i; }
+    const xEls = ids.map((id) => window.X.elementFor(id));
+    for (const [gid, sels] of Object.entries(gs)) { const is = sels.map((q) => window.__goldPick(window.__dq(q), xEls)).filter((i) => i >= 0); pos[gid] = is.length ? Math.min(...is) : -1; }
     return { text: s.text, elements: s.elements, omitted: s.omitted, ms, pos };
   }, goldHandles);
   // Tier 0, 5 runs for latency.
@@ -103,11 +127,9 @@ for (const file of pages) {
     let r;
     for (let k = 0; k < 5; k++) { r = window.XT0.extract(); ms.push(r.ms); }
     const gold = {};
-    for (const [gid, sels] of Object.entries(gs)) {
-      const els = sels.map((q) => window.__dq(q));
-      // A gold element maps to the candidate that is it, else the closest candidate that contains it or that it contains.
-      gold[gid] = r.cand.filter((c) => c.kind === 'act' && els.some((g) => g && (g === c.el || c.el.contains(g) || g.contains(c.el)))).map((c) => c.i);
-    }
+    const act = r.cand.filter((c) => c.kind === 'act');
+    const actEls = act.map((c) => c.el);
+    for (const [gid, sels] of Object.entries(gs)) gold[gid] = [...new Set(sels.map((q) => window.__goldPick(window.__dq(q), actEls)).filter((i) => i >= 0).map((i) => act[i].i))];
     const meta = { url: location.pathname, title: document.title, scroll: [scrollY, document.documentElement.scrollHeight] };
     const cands = r.cand.map(({ el, ...c }) => c);
     return { ms, nodes: r.nodes, cands, gold, meta, full: window.XT0.render(r.cand, meta) };
@@ -124,7 +146,7 @@ for (const file of pages) {
   const byId = new Map(t0.cands.map((c) => [c.i, c]));
   const renderIds = (ids) => {
     const keep = [...ids].sort((a, b) => a - b).map((i) => byId.get(i));
-    // Pruned output keeps the visible headings and dialogs too (they are cheap and tell the model where it is).
+    // Pruned output: only the chosen candidates (no headings or dialogs are added), plus the page line.
     return JSON.stringify(t0.meta) + '\n' + keep.map((c) => JSON.stringify(Object.fromEntries(Object.entries({ i: c.i, r: c.role, n: c.name, c: c.ctx, v: c.val, o: c.opts, s: c.st, off: c.vp ? undefined : 1, occ: c.occ ? 1 : undefined }).filter(([, v]) => v !== undefined)))).join('\n');
   };
   for (const g of pg) {

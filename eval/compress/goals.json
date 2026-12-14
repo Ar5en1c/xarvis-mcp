@@ -136,10 +136,10 @@
     "page": "pull-request.html",
     "goal": "Add a comment on the line that declares MAX_RETRY_BUDGET.",
     "gold": [
-      "#addc-f1-n24"
+      "#addc-f1-n21"
     ],
     "type": "context",
-    "note": "Several hundred identical icon-only add-comment buttons (aria-label \"Add line comment\"); only the line text in the same row identifies this one.",
+    "note": "Gold corrected after review: it pointed at #addc-f1-n24 (new line 24, a different line); the declaration is new line 21. Several hundred identical icon-only add-comment buttons (aria-label \"Add line comment\"); only the line text in the same row identifies this one.",
     "below_fold": false,
     "occluded": false
   },

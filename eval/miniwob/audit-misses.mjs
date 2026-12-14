@@ -25,13 +25,14 @@ const scanOf = new Map(SCAN.episodes.map((e) => [`${e.task}#${e.seed}`, e]));
 const replayOf = new Map(REPLAY.episodes.map((e) => [`${e.task}#${e.seed}`, e]));
 
 export const GAPS = {
-  G1: { name: 'clickable element without a snapshot id', fix: 'index elements that have a click handler or a pointer cursor (span, div, li, td, an a without href)', cost: 'small: snapshot rule' },
+  G1: { name: 'clickable element without a snapshot id', fix: 'index elements that have a click listener (recorded in the main world, delegated handlers included) or a pointer cursor (span, div, li, td, an a without href)', cost: 'small: snapshot rule' },
   G2: { name: 'page text the task needs is not in the snapshot', fix: 'add visible text near controls (numbers, paragraphs, table cells, full textarea values) and return extract results to the model', cost: 'small to medium: snapshot format and loop' },
   G3: { name: 'needs a key press', fix: 'a key action (Enter, real per character keydown typing)', cost: 'small: contract action' },
   G4: { name: 'needs hover', fix: 'a hover action (pointer move, mouseenter)', cost: 'small: contract action' },
   G5: { name: 'needs scrolling inside an element', fix: 'scroll a scrollable element to top or bottom (today scroll only brings an element into view)', cost: 'small: executor' },
   G6: { name: 'information only in graphics (CSS color, icon image, class name, styled blocks)', fix: 'icon and color naming in the snapshot, or a Tier 2 vision fallback', cost: 'large: vision or heuristics' },
-  G7: { name: 'time input value format', fix: 'normalize fill values for input type=time to HH:MM, as fill already does for dates', cost: 'small: executor' },
+  G8: { name: 'multi select list', fix: 'select adds an option on a select with multiple instead of replacing the earlier choice', cost: 'small: executor' },
+  G9: { name: 'approval bound to a row that changes every 100 ms', fix: 'bind the approval to the element and its label, not to row text that the page rewrites (a live price)', cost: 'small: executor' },
 };
 
 // Per task gap sets for the tasks with misses. A task not listed has no capability gap: its misses are model errors.
@@ -45,11 +46,11 @@ const TASK = {
   'navigate-tree': ['G1', 'tree items are span.file / span.folder with click handlers (0 of 5 reachable)'],
   'phone-book': ['G1', 'paging links have href and are indexed; the phone, email and address anchors have no href (unreached in the scan)'],
   'find-greatest': ['G1 G2', 'cards are divs with click handlers (0 of 3 reachable) and their numbers are not in the snapshot'],
-  'order-food': ['G1', 'the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)'],
+  'order-food': ['G1 G2', 'the + and - controls are spans (0 of 12 reachable) and the item names are plain text, so even indexed they would be 24 unnamed + and - controls; all 3 episodes are the named item variant (no icon reading needed)'],
+  'multi-orderings': ['G1 G2', 'the submit control is a plain div, and the three inputs are shuffled rows labeled only by plain text (the snapshot shows three inputs with no label)'],
+  'click-scroll-list': ['G8', 'the list is a select with multiple; select sets the value, which drops the earlier choice (seeds 1 and 2 asked for one name and were solved)'],
   'book-flight': ['G1 G2', 'autocomplete suggestions are divs and datepicker days are anchors without href; flight prices and durations are plain text'],
   'book-flight-nodelay': ['G1 G2', 'as book-flight'],
-  'use-autocomplete': ['G1', 'the suggestion list items are divs, so the candidate words are not in the snapshot (1 of 3 solved by a correct guess)'],
-  'use-autocomplete-nodelay': ['G1', 'as use-autocomplete'],
   'email-inbox': ['G1 G6', 'email rows are divs, action icons (trash, star, send) are empty spans named only by class (0 reachable)'],
   'email-inbox-delete': ['G1 G6', 'as email-inbox'],
   'email-inbox-forward': ['G1 G6', 'as email-inbox (the send control is an icon span)'],
@@ -71,7 +72,7 @@ const TASK = {
   'scroll-text': ['G2', 'the answer is the last word of the textarea value; the snapshot clips values to about 40 characters'],
   'copy-paste': ['G2', 'the text to copy is a textarea value clipped in the snapshot'],
   'copy-paste-2': ['G2', 'as copy-paste'],
-  'read-table': ['G2', 'the snapshot shows only "table rows=5 cols=2"; extract returns the rows to the loop but the model only sees "extracted N rows"'],
+  'read-table': ['G2', 'the snapshot shows only "table rows=5 cols=2"; extract returns the rows to the loop, but the history line the model sees says only "ok"'],
   'read-table-2': ['G2', 'as read-table (the model ran extract, then guessed)'],
   'find-word': ['G2', 'the paragraph is plain text, not in the snapshot'],
   'simple-algebra': ['G2', 'the equation is plain text in #math-problem, not in the snapshot'],
@@ -80,7 +81,7 @@ const TASK = {
   'generate-number': ['G2', 'the generated number is plain text; the snapshot shows only Generate and Submit'],
   'odd-or-even': ['G2', 'the three numbers are plain text; the snapshot shows six unlabeled Odd/Even buttons'],
   'guess-number': ['G2', 'the higher/lower feedback is plain text, not in the snapshot'],
-  'stock-market': ['G2', 'the live price is plain text; the snapshot shows only Buy (1 of 3 solved by timing luck)'],
+  'stock-market': ['G2 G9', 'the live price is plain text (the snapshot shows only Buy), and Buy is destructive: every approved click was refused with "the element\'s row changed since the approval" because the price in its row changes every 100 ms (seed 1 got through on a retry)'],
   'visual-addition': ['G6', 'the blocks are styled empty spans; their count is only visual (1 of 3 solved by a guess)'],
   'use-colorwheel-2': ['G6', 'the target color is shown only as a swatch in the query'],
 };
@@ -91,19 +92,27 @@ function episodeGaps(e) {
   if (e.task === 'click-menu') return /\>/.test(e.utterance) ? [['G4'], 'the target is in a submenu that opens on hover'] : [[], 'top level item, clickable'];
   if (e.task === 'click-menu-2') {
     const m = e.utterance.match(/labeled "([^"]+)"/);
-    if (!m) return [['G6'], 'the query shows the target as an icon only'];
+    if (!m) {
+      const icon = (replayOf.get(k)?.start.reads ?? []).flatMap((r) => r.values ?? []).join(' ');
+      return /ui-icon-(stop|play|prev|next|seek)/.test(icon) ? [['G4', 'G6'], `the query shows the target only as an icon (${icon.replace('ui-icon ', '')}), and that item is in the Playback submenu that opens on hover`] : [['G6'], 'the query shows the target as an icon only'];
+    }
     return ['Prev', 'Stop', 'Play', 'Next'].includes(m[1]) ? [['G4'], `"${m[1]}" is in the Playback submenu that opens on hover`] : [[], 'top level item, clickable'];
   }
   if (e.task === 'click-tab-2-medium') {
     const q = sc.quoted[0];
     return q?.inAreaText ? [['G1'], `the link "${q.q}" exists as a span.alink (no snapshot id)`] : [[], 'the word is gone, so the answer is the indexed Tab #2'];
   }
-  if (e.task === 'multi-layouts' || e.task === 'multi-orderings') {
+  if (e.task === 'multi-layouts') {
+    if (!rp) return [['G2'], 'solved; not replayed'];
     const sub = rp.start.ops.find((o) => o.op === 'click');
-    return sub && sub.matches > 0 && sub.reachable === 0 ? [['G1'], 'this layout\'s submit control is a plain div'] : [[], 'this layout\'s submit is a button'];
+    const why = 'the three inputs are shuffled rows labeled only by plain text (the snapshot shows inputs with no label)';
+    return sub && sub.matches > 0 && sub.reachable === 0 ? [['G1', 'G2'], `${why}, and this layout's submit control is a plain div`] : [['G2'], `${why}; this layout's submit is a button`];
   }
-  if (e.task === 'enter-time') {
-    return (e.steps ?? []).some((s) => /value is "" after fill/.test(s.outcome)) ? [['G7'], 'the model filled "h:mm PM"; a time input keeps only HH:MM, so the value stayed empty'] : [[], 'the model converted the time itself (wrongly)'];
+  if (e.task === 'login-user-popup') {
+    if (!rp) return [[], 'solved; not replayed'];
+    // The popup adds an OK and a Cancel button; its message ("Exit to home page?") is in <p> elements the snapshot does not show.
+    const grew = rp.states.some((st) => st.elements > rp.start.snap.elements) || (rp.final?.elements ?? 0) > rp.start.snap.elements;
+    return grew ? [['G2'], 'a popup appeared with OK and Cancel; its question ("Exit to home page?") is plain text, not in the snapshot, and OK ends the episode at -1'] : [[], 'no popup in this episode'];
   }
   if (TASK[e.task]) return [TASK[e.task][0].split(' '), TASK[e.task][1]];
   return [[], ''];
@@ -169,6 +178,13 @@ const allSteps = A.episodes.flatMap((e) => e.steps ?? []).length;
 const aKeys = new Set(rows.filter((r) => r.bucket === 'a').map((r) => `${r.task}#${r.seed}`));
 const hallucinatedInA = A.episodes.filter((e) => aKeys.has(`${e.task}#${e.seed}`)).flatMap((e) => e.steps ?? []).filter((s) => /is not on the current page/.test(s.outcome)).length;
 
+// Stuck (c) episodes whose step 1 snapshot lists two entries with the same label (a tab and its link, a header and a button).
+const dupLabel = (k) => { const ls = [...(scanOf.get(k)?.snap.text ?? '').matchAll(/label="([^"]*)"/g)].map((m) => m[1]).filter((l) => l !== "(no label)"); return ls.length !== new Set(ls).size; };
+const stuckC = rows.filter((r) => r.bucket === 'c' && r.status === 'stuck');
+const stuckDup = stuckC.filter((r) => dupLabel(`${r.task}#${r.seed}`)).map((r) => `${r.task}#${r.seed}`);
+const enterTime = rows.filter((r) => r.task === 'enter-time');
+const enterTimeEmpty = A.episodes.filter((e) => e.task === 'enter-time' && !e.success && (e.steps ?? []).some((s) => /value is "" after fill/.test(s.outcome))).length;
+
 const day = new Date().toISOString().slice(0, 10);
 const head = execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim();
 const L = [];
@@ -179,7 +195,7 @@ L.push('## Method', '');
 L.push(`1. **Page scan** (\`scan-pages.mjs\`): every one of the 276 episodes was reset again (same task, seed and reset as the run) in headless Chrome for Testing, and the step 1 snapshot was rebuilt with the extension's own \`domObserver.ts\`. All ${SCAN.episodes.length} instructions matched the receipt (${SCAN.utteranceMismatches.length} mismatches), so the pages are the ones the model saw. The scan lists clickable elements (click listeners, jQuery handlers, pointer cursor) that have no snapshot id.`);
 L.push(`2. **Replay** (\`replay-misses.mjs\`): for each missed episode, the model's executed actions from the receipt were replayed in order with the real executor, snapshotting before each one. The replay reached the same MiniWoB outcome as the live run in ${REPLAY.episodes.filter((x) => (x.replayWob?.done === x.receiptWob?.done) && (!x.receiptWob?.done || x.replayWob?.raw === x.receiptWob?.raw)).length} of ${REPLAY.episodes.length} episodes, so every page state the model saw was rebuilt. Each task's required click targets and reads were checked against the step 1 snapshot.`);
 L.push('3. **Task requirements** (`task-requirements.json`): what each of the 68 tasks with a miss needs (elements to act on, information to read, keys, hover), read from its code by a Sonnet 5.5 helper with file and line evidence, then checked here against the live pages (selectors resolved, reachability measured).');
-L.push('4. **Verdicts**: an episode is (a) when the task needs something Xarvis cannot see or do as built, (b) when any snapshot the model saw was cut by the 800 token budget, else (c). Seed dependent tasks (click-menu, click-menu-2, click-tab-2-medium, multi-layouts, multi-orderings, enter-time) are decided per episode. Each task\'s verdict and evidence are in the table at the end.', '');
+L.push('4. **Verdicts**: an episode is (a) when the task needs something Xarvis cannot see or do as built, (b) when any snapshot the model saw was cut by the 800 token budget, else (c). Seed dependent tasks (click-menu, click-menu-2, click-tab-2-medium, multi-layouts, login-user-popup) are decided per episode. Each task\'s verdict and evidence are in the table at the end.', '');
 
 L.push('## Result', '');
 tr('Bucket', 'Episodes', 'Share of 186');
@@ -206,19 +222,27 @@ tr('What went wrong', 'Episodes');
 tr('---', '---:');
 for (const [k, v] of Object.entries(modelKinds).sort((a, b) => b[1] - a[1])) tr(k, v);
 L.push('', `Across all 276 episodes, ${hallucinatedSteps} of ${allSteps} steps (${((100 * hallucinatedSteps) / allSteps).toFixed(1)}%) named an element id that was not in the current snapshot (the verifier rejects them as "not on the current page"); ${hallucinatedInA} of those were in (a) episodes, where the element the task needed had no id at all.`, '');
+L.push(`${stuckDup.length} of the ${stuckC.length} stuck (c) episodes had two snapshot entries with the same label on the first page (${stuckDup.join(', ')}); for example click-tab lists each tab as a button and a link, and click-collapsible lists Submit twice. The model clicked one, saw no change it could read, and repeated it. Merging or disambiguating such pairs is a cheap snapshot fix, not counted as a gap here because the right element did have an id.`, '');
+L.push(`enter-time (${enterTime.length} misses) counts as (c): the model can type HH:MM. In ${enterTimeEmpty} of them it filled "h:mm PM", which a time input rejects, so the value stayed empty. Normalizing time values in fill, as fill already does for dates, would likely fix those; it is a suggested fix, not a gap.`, '');
+L.push('use-autocomplete and use-autocomplete-nodelay count as (c): the suggestion list is plain divs, but the task only checks that the typed text starts and ends with the given letters, so typing a fitting string solves it without the list. One episode passed that way.', '');
 L.push(`Solved despite a gap: ${solvedDespite.length} episodes (${solvedDespite.join(', ')}), by a lucky guess, timing, or a variant the gap does not hit.`, '');
 
 const probePath = path.join(OUT, 'miniwob-probe-tier0.json');
 let probe = null;
 if (fs.existsSync(probePath)) {
   const P = JSON.parse(fs.readFileSync(probePath, 'utf8'));
-  const all = P.episodes.flatMap((x) => x.ops);
+  // Only tasks whose verdict includes G1 (terminal's hidden input is a key press problem, not a click target).
+  const g1 = P.episodes.filter((x) => (TASK[x.task]?.[0].split(' ') ?? []).includes('G1') || rows.some((r) => r.task === x.task && r.seed === x.seed && r.gaps.includes('G1')));
+  const all = g1.flatMap((x) => x.ops);
   const t = {};
-  for (const x of P.episodes) for (const o of x.ops) { const v = (t[x.task] ??= { m: 0, c: 0 }); v.m += o.matches; v.c += o.covered; }
+  for (const x of g1) for (const o of x.ops) { const v = (t[x.task] ??= { m: 0, c: 0 }); v.m += o.matches; v.c += o.covered; }
+  const miss = { noPointer: 0, parentPointer: 0, manyChildren: 0 };
+  const missBy = { noPointer: new Set(), parentPointer: new Set() };
+  for (const x of g1) for (const o of x.ops) for (const k of Object.keys(miss)) { miss[k] += o.miss?.[k] ?? 0; if (o.miss?.[k] && missBy[k]) missBy[k].add(x.task); }
   const full = Object.entries(t).filter(([, v]) => v.c === v.m).map(([k]) => k), none = Object.entries(t).filter(([, v]) => v.c === 0).map(([k]) => k);
-  probe = { elements: all.reduce((s, o) => s + o.matches, 0), covered: all.reduce((s, o) => s + o.covered, 0), full, none };
+  probe = { episodes: g1.length, elements: all.reduce((s, o) => s + o.matches, 0), covered: all.reduce((s, o) => s + o.covered, 0), full, none, miss };
   L.push('## Can a content script find the G1 targets?', '');
-  L.push(`A content script cannot see page event listeners. \`probe-tier0.mjs\` ran the Tier 0 extractor from the compression benchmark (which adds elements with a pointer cursor) on the first page state of every missed episode with an unreachable click target: it gave ${probe.covered} of ${probe.elements} target elements an entry of their own. Fully covered: ${full.join(', ')}. Not covered at all: ${none.join(', ')} (icon spans, tree items, + and - spans and swatches without a pointer cursor). The page scan found all of them because it recorded listeners as the page added them. So the G1 fix needs listener aware indexing: in extension mode a recorder in the page's main world at document_start, in CDP mode DOMDebugger.getEventListeners. A pointer cursor rule alone is not enough.`, '');
+  L.push(`A content script cannot see page event listeners. \`probe-tier0.mjs\` ran the Tier 0 extractor from the compression benchmark (which adds elements with a pointer cursor) on the first page state of the ${probe.episodes} missed G1 episodes with an unreachable first stage click target. Covered (stage 1 targets only): ${probe.covered} of ${probe.elements} target elements got an entry of their own. Fully covered: ${full.join(', ')}. Not covered at all: ${none.join(', ')}. Of the ${probe.elements - probe.covered} uncovered targets, ${miss.noPointer} have no pointer cursor (${[...missBy.noPointer].join(', ')}) and ${miss.parentPointer} have one but sit inside a parent that also has one, which tier0.js skips so a row and its label are not listed twice (${[...missBy.parentPointer].join(', ')}: icons inside pointer styled email rows, tree items); ${miss.manyChildren} were dropped for having 4 or more children. The page scan found all of them because it recorded listeners as the page added them. So the G1 fix needs listener aware indexing: in extension mode a recorder in the page's main world at document_start, in CDP mode DOMDebugger.getEventListeners. A pointer cursor rule alone is not enough.`, '');
 }
 L.push('## Per task', '');
 tr('Task', 'Missed', 'Bucket', 'Gaps', 'Evidence or model error');

@@ -60,8 +60,8 @@ row('Playwright AI snapshot, full', frac(count((g) => g.pw.listed)), ...KS.map((
 row('Xarvis today (800 token budget)', frac(count((g) => g.xarvis.listed)), ...KS.map((k) => frac(count((g) => g.xarvis.recallAtK[k]))), `${med(C.pages.map((p) => p.xarvis.tokens))} (whole page)`);
 row('Tier 0, full', frac(count((g) => g.t0.listed)), ...KS.map(() => 'n/a'), `${med(C.pages.map((p) => p.t0.tokens)).toLocaleString('en-US')} (whole page)`);
 row('Tier 0 + Tier 1 lexical', '', ...KS.map((k) => frac(count((g) => g.t1lex.recallAtK[k]))), KS.map((k) => `${med(C.goals.map((g) => g.t1lex.tokensAtK[k]))} at K=${k}`).join(', '));
-row('Tier 0 + Tier 1 fit-0.8b (zero shot)', '', ...KS.map((k) => frac(count((g) => mm.get(g.id).emb.recallAtK[k]))), 'same as lexical at the same K');
-row('Tier 0 + Tier 1 fused (lexical + fit-0.8b)', '', ...KS.map((k) => frac(count((g) => mm.get(g.id).fused.recallAtK[k]))), 'same as lexical at the same K');
+row('Tier 0 + Tier 1 fit-0.8b (zero shot)', '', ...KS.map((k) => frac(count((g) => mm.get(g.id).emb.recallAtK[k]))), 'not measured; same K as lexical');
+row('Tier 0 + Tier 1 fused (lexical + fit-0.8b)', '', ...KS.map((k) => frac(count((g) => mm.get(g.id).fused.recallAtK[k]))), 'not measured; same K as lexical');
 L.push('');
 L.push(`Compression against the full Playwright snapshot of the same page (median over goals): ${KS.map((k) => `${ratio(k).toFixed(0)}x at K=${k}`).join(', ')}. With a token budget instead of K (largest top N that fits): ${C.budgets.map((B) => `${frac(count((g) => g.t1lex.budget[B].hit))} within ${B} tokens (median ${med(C.goals.map((g) => g.t1lex.budget[B].n))} elements)`).join('; ')}. Xarvis today lists ${frac(count((g) => g.xarvis.listed))} at about ${med(C.pages.map((p) => p.xarvis.tokens))} tokens.`, '');
 
@@ -92,12 +92,14 @@ const WHY = {
   'pr-6': 'one of several hundred identical "Add line comment" buttons, told apart only by the diff line text',
   'store-4': '"cap how much ... cost" vs a slider labeled Maximum price',
   'saas-3': '"alerts" vs an icon button named Notifications',
-  'flight-5': 'needs a price comparison ("cheapest") among 3 nonstop Cirrus Jet flights',
-  'flight-6': 'the goal writes 6:05 AM, the page shows 06:05',
+  'flight-5': 'one of 25 identical Select buttons; Tier 0 stops its context at the price box ("$187 per traveler Details"), so the airline and nonstop text never reach the candidate',
+  'flight-6': 'one of 25 identical Select buttons; the context stops at the price box, so the airline and departure time never reach the candidate',
 };
-L.push(`4. Lexical misses at K=40 (${lexMiss.length}): ${lexMiss.map((g) => `${g.id} (${g.type}, rank ${g.t1lex.rank ?? 'none'}${WHY[g.id] ? `: ${WHY[g.id]}` : ''})`).join('; ')}. Synonyms, a comparison and a time format: what a trained Tier 1 or a cheap normalizer (times, numbers) would have to cover.`, '');
+L.push(`4. Lexical misses at K=40 (${lexMiss.length}): ${lexMiss.map((g) => `${g.id} (${g.type}, rank ${g.t1lex.rank ?? 'none'}${WHY[g.id] ? `: ${WHY[g.id]}` : ''})`).join('; ')}. Two kinds: synonyms a word match cannot bridge, and repeated buttons whose identifying text sits outside the context Tier 0 gives them (on flight cards it climbs only to the first ancestor with more text and stops at the price box). The first needs a trained Tier 1; the second a better context rule, which this run did not tune.`, '');
 L.push('## Limits', '');
 L.push('- 8 synthetic pages and 48 goals written for this test by one helper; real sites are messier (iframes, virtualized lists, canvas). Recall is on the first needed element only, not on finishing a task.');
+L.push('- Gold mapping, the same in every arm: a gold element maps to the entry that is it; if the gold element is not a control itself, to the nearest entry that contains it; else to the one entry inside it that covers at least half its box. A goal is never credited for a different control in the same row.');
+L.push('- One gold label was corrected after an independent review: pr-6 pointed at the add comment button of new line 24, but MAX_RETRY_BUDGET is declared on new line 21. An earlier version of this report also mapped gold elements to containers and inner controls (saas-5 and saas-6 were credited for the row or its checkbox); the rule above replaced it.');
 L.push('- Token counts are for the Qwen3.5 tokenizer; other tokenizers differ.');
 L.push('- The fit-0.8b arm uses a job fit scorer as a plain embedder, with no relevance training; it measures what a small local model gives without training, not what a trained Tier 1 could do.');
 L.push('- Playwright and Xarvis truncation recall assumes page order truncation; a client that summarizes Playwright output differently would score differently.');
