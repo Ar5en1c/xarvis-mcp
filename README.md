@@ -89,9 +89,21 @@ node eval/report.mjs
 
 Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 
+### MiniWoB++
+
+`eval/miniwob/` runs the official MiniWoB++ tasks on the same live loop. The task pages are fetched at a pinned commit and checked file by file against a manifest before each run. Each episode is scored by the task's own JavaScript reward, so no model grades anything. The list covers 94 of the 125 registry tasks. The other 31 need content drawn as canvas or SVG graphics, or a pointer gesture other than a click, and each one is listed in `eval/miniwob/tasks.json` with its reason.
+
+```sh
+npm run miniwob:fetch
+XARVIS_MODEL_DIR=<weights folder> npm run miniwob -- --seeds 0,1,2
+node eval/miniwob/report.mjs eval/out/miniwob-<A>.json eval/out/miniwob-<B>.json
+```
+
+Results: [`eval/MINIWOB.md`](eval/MINIWOB.md).
+
 ## Limits
 
-- The default local model (`youxai-dom-2b` v1, configured in `scripts/lib/paths.mjs` and overridable with `XARVIS_MODEL_DIR`) is trained on the `xarvis.dom_action.v1` contract and produces 0 invalid steps after the one repair turn (1 of 34 steps used repair), but currently passes 1/5 whole-task fixtures (`jobs` reaches the right state and ends with `done`; `table` extracts the right data but repeats `extract` instead of stopping; `onboarding`, `shop`, and `booking` get stuck repeating an action on incomplete tasks/forms). `eval/RESULTS.md` breaks down both `youxai-dom-2b` and the pre-training `youxai-apply-2b` baseline.
+- The default local model is `youxai-dom-2b` v3.1 (set in `scripts/lib/paths.mjs`; `XARVIS_MODEL_DIR` picks another folder). It is trained on the `xarvis.dom_action.v1` contract, but it still doesn't finish every whole task. `eval/RESULTS.md` and `eval/MINIWOB.md` show where it stops.
 - Events from a content script have `isTrusted: false`. Sites that check that flag need a debugger-based click, which v1 doesn't use.
 - Iframes and closed shadow roots aren't snapshotted.
 - The destructive check reads labels, and the patterns are English only. A button labeled "Continue" that actually submits isn't caught.

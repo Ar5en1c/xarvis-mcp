@@ -10,8 +10,8 @@ export const MODEL_DIR = process.env.XARVIS_MODEL_DIR
 /** SHA-256 of model.safetensors in the default folder (youxai-dom-2b v3.1). */
 export const DEFAULT_MODEL_SHA256 = '29631b896a736a1465716b2f36a02e1dcbfe27d473fb9e0513f5ec594f86edd0';
 // Base Qwen3.5-2B, 4-bit purrview-g32 with a 140,189 token vocabulary (GPTQ rows from the v64k export, the rest RTN),
-// for the MiniWoB++ comparison. Its vocab_keep.json differs from the youxai-dom-2b exports, so the 16K MTP head's
-// drafts do not match it; outputs stay exact (drafts are verified), only MTP speed is not meaningful for it.
+// for the MiniWoB++ comparison. Its vocab_keep.json differs from the youxai-dom-2b exports; the 16K MTP head still
+// attaches and outputs stay exact (drafts are verified). Its measured acceptance is in the MiniWoB++ speed probe.
 export const BASE_QWEN_DIR = path.join(os.homedir(), 'MyProjects/gemma4-webgpu-engine/.claude/worktrees/consolidate/weights/qwen3.5-2b-g32-d8-v140k');
 // The pre-training baseline, for comparison runs: XARVIS_MODEL_DIR=<this path>.
 export const BASELINE_MODEL_DIR = path.join(os.homedir(), 'MyProjects/youxai-moonshot-lab/youxai-apply-2b/receipts/colab_distill_v2/g32-v140k');
