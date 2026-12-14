@@ -35,7 +35,7 @@ export const snapKindOf = (el: Element): Kind | null => kindOf(el) ?? (current?.
 /** The kind the latest snapshot listed el as (what the model and an approval card saw). */
 export const listedKindOf = (el: Element): Kind | undefined => current?.kinds.get(el);
 
-const txt = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
+const txt = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 /** Elements matching sel under root, in document order, descending into open shadow roots. */
 function collect(root: Document | ShadowRoot | Element, sel: string, out: Element[] = []): Element[] {
@@ -188,7 +188,9 @@ export function labelFor(el: Element, kind: Kind): string {
     return 'Table';
   }
   if (kind === 'button' || kind === 'link') {
-    const t = ownText(el) || txt((el as HTMLInputElement).value) || txt(el.getAttribute('alt'));
+    // Only form controls carry a text value: an <li> (a clickable list item) has a numeric one.
+    const v = (el as HTMLInputElement).value;
+    const t = ownText(el) || (typeof v === 'string' ? txt(v) : '') || txt(el.getAttribute('alt'));
     if (t) return t;
     // An input button with no value shows the browser's default text; the label must say what the human sees.
     if (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image')) return 'Submit';

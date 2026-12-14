@@ -260,6 +260,11 @@ try {
   g = await page.evaluate(() => window.X.takeSnapshot().text);
   check('page text keeps the space around hidden text, a control and a nested block', /^# Hello world$/m.test(g) && /^# Status: Active$/m.test(g) && /^# Left right$/m.test(g), g);
 
+  // A clickable list item with no text (a jQuery dropdown's empty first item) has a numeric value; the snapshot still works.
+  await load(`<ul><li id="a"></li><li id="b">5ft 9in</li></ul><script>for (const id of ['a', 'b']) document.getElementById(id).addEventListener('click', () => {});</script>`);
+  g = await page.evaluate(() => { try { return window.X.takeSnapshot().text; } catch (e) { return 'THREW ' + e.message; } });
+  check('a clickable list item with no text does not break the snapshot', /\[e1\] button label="5ft 9in"/.test(g), g);
+
   // A clickable heading inside a clickable card leaves the card a target.
   await load(`<div id="c"><h3 id="h">Pro plan</h3><p>For teams</p></div><script>for (const id of ['c', 'h']) document.getElementById(id).addEventListener('click', () => {});</script>`);
   g = await page.evaluate(() => window.X.takeSnapshot().text);
