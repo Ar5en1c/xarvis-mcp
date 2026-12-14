@@ -1,7 +1,7 @@
 {
  "suite": "xarvis-miniwob-misses",
- "generatedAt": "2026-12-14T05:30:14.420Z",
- "commit": "6524ae8",
+ "generatedAt": "2026-12-14T05:40:04.997Z",
+ "commit": "64791be",
  "receipt": "eval/receipts/2026-12-14-miniwob-youxai-dom-2b_run_v3_1.json",
  "gaps": {
   "G1": {
@@ -152,7 +152,8 @@
   "miss": {
    "noPointer": 379,
    "parentPointer": 138,
-   "manyChildren": 0
+   "manyChildren": 0,
+   "other": 0
   }
  },
  "episodes": [
