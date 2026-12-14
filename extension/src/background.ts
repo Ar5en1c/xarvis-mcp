@@ -368,7 +368,10 @@ async function connectBridge(): Promise<void> {
         case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const r = await snapshot(t.id!, true); return { url: t.url, tabId: t.id, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; }); break;
         case 'act': result = await actOnTab(p.action, tab); break;
         case 'extract': result = await actOnTab({ thought: 'Extract the table.', action: 'extract', target: typeof p.target === 'string' ? p.target : null, value: String(p.value ?? ''), requires_approval: false }, tab); break;
-        case 'run_task': result = await runOnTab(String(p.task ?? ''), tab, 'bridge', typeof p.maxSteps === 'number' ? p.maxSteps : undefined); break;
+        case 'run_task':
+          // A task is text. Anything else (an object stringified to "[object Object]") would reach the model as a task.
+          if (typeof p.task !== 'string' || !p.task.trim()) throw Error('task must be a non-empty string');
+          result = await runOnTab(p.task, tab, 'bridge', typeof p.maxSteps === 'number' ? p.maxSteps : undefined); break;
         default: throw Error(`unknown method ${req.method}`);
       }
       sock.send(JSON.stringify({ id: req.id, result }));

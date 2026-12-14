@@ -16,6 +16,13 @@ const tasks = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/miniwob/tasks.jso
 
 for (const k of ['seeds', 'maxSteps', 'episodeMaxTimeMs', 'dataMode']) if (JSON.stringify(A.protocol[k]) !== JSON.stringify(B.protocol[k])) throw Error(`protocol differs: ${k}`);
 if (A.protocol.miniwob.manifestSha256 !== B.protocol.miniwob.manifestSha256) throw Error('task files differ between runs');
+const included = new Set(tasks.tasks.filter((t) => t.included).map((t) => t.task));
+for (const r of [A, B]) {
+  const extra = [...new Set(r.episodes.filter((e) => !included.has(e.task)).map((e) => e.task))];
+  if (extra.length) throw Error(`${name(r)} has episodes for tasks not in the list: ${extra.join(', ')}`);
+  const want = included.size * r.protocol.seeds.length;
+  if (r.episodes.length !== want) throw Error(`${name(r)} has ${r.episodes.length} episodes, the list needs ${want}`);
+}
 const key = (e) => `${e.task}#${e.seed}`;
 const ea = new Map(A.episodes.map((e) => [key(e), e])), eb = new Map(B.episodes.map((e) => [key(e), e]));
 const keys = [...ea.keys()].filter((k) => eb.has(k));
@@ -40,6 +47,13 @@ const pct = (x) => (100 * x).toFixed(1) + '%';
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
+// Each task page's own time limit: core.js sets 10 s, and some pages set their own (7 to 30 s) at load.
+const VENDOR_HTML = path.join(ROOT, 'eval/miniwob/vendor/html/miniwob');
+const nativeLimit = (task) => {
+  const f = path.join(VENDOR_HTML, `${task}.html`);
+  const m = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').match(/core\.EPISODE_MAX_TIME\s*=\s*(\d+)/) : null;
+  return m ? Number(m[1]) : 10000;
+};
 function stats(r) {
   const eps = r.episodes;
   const n = eps.length, ok = eps.filter((e) => e.success).length;
@@ -51,9 +65,11 @@ function stats(r) {
     n, ok, rate: ok / n, ci: wilson(ok, n), errors: eps.filter((e) => e.error).length,
     meanRaw: mean(eps.map((e) => (e.wob?.done ? e.wob.raw : 0))), positive: eps.filter((e) => e.rewardPositive).length,
     within10s: eps.filter((e) => e.success && e.doneAtMs !== null && e.doneAtMs <= 10000).length,
+    withinNative: eps.filter((e) => e.success && e.doneAtMs !== null && e.doneAtMs <= nativeLimit(e.task)).length,
     tasksSolvedAll: 0, tasksSolvedAny: 0,
     steps: steps.length, stepsPerEp: steps.length / n, invalid: steps.filter((s) => /^invalid/.test(s.outcome)).length,
-    repaired: steps.filter((s) => s.repaired).length,
+    // Repair turns: generations beyond one per step (the executor's own fallbacks are not model repairs).
+    repaired: eps.reduce((t, e) => t + Math.max(0, (e.perf?.generations ?? (e.steps ?? []).length) - (e.steps ?? []).length), 0),
     wallMedian: median(eps.map((e) => e.wallMs ?? 0)), wallMean: mean(eps.map((e) => e.wallMs ?? 0)),
     solvedWallMedian: median(eps.filter((e) => e.success).map((e) => e.doneAtMs ?? e.wallMs)),
     msPerStep: eps.reduce((t, e) => t + (e.wallMs ?? 0), 0) / Math.max(1, steps.length),
@@ -64,7 +80,7 @@ function stats(r) {
     browserRemote: net.reduce((t, x) => t + (x.browserNonLoopback?.length ?? NaN), 0), dnsRemote: net.reduce((t, x) => t + (x.dnsNonLoopback?.length ?? NaN), 0),
     csp: [...new Set(net.map((x) => x.cspProbe))].join(' / '), wasm: [...new Set(sessions.map((s) => s.build.wasmFiles))].join(', '),
     profilesDeleted: sessions.every((s) => s.profileDeleted === true), sessions: sessions.length, fatal: sessions.filter((s) => s.fatal).length,
-    commits: [...new Set(sessions.map((s) => `${s.build.gitHead.slice(0, 7)}${s.build.gitDirty ? `+${s.build.gitDirty} dirty` : ''}`))].join(', '),
+    commits: [...new Set(sessions.map((s) => `${s.build.gitHead.slice(0, 7)}${s.build.gitDirty ? ` plus uncommitted ${(s.build.gitDirtyFiles ?? []).join(', ') || `${s.build.gitDirty} files`}` : ''}`))].join('; '),
     probe: r.probe ?? [],
   };
 }
@@ -97,7 +113,7 @@ L.push(`- Tasks: the official MiniWoB++ pages at commit \`${A.protocol.miniwob.c
 L.push(`- Subset: ${tasks.included} of the ${tasks.registryTasks} registry tasks. ${tasks.rule} The ${tasks.excluded} excluded tasks and reasons are at the end of this page and in [\`miniwob/tasks.json\`](miniwob/tasks.json).`);
 L.push(`- Episodes: seeds ${A.protocol.seeds.join(', ')} for every task, so ${SA.n} episodes per model, the same (task, seed) pairs for both. Reset as in the official Python environment (\`Math.seedrandom(seed)\`, \`core.setDataMode('${A.protocol.dataMode}')\`, \`core.startEpisodeReal()\`, wait for \`WOB_TASK_READY\`). Step budget ${A.protocol.maxSteps}.`);
 L.push(`- Score: ${A.protocol.success}. No model judges anything. Partial rewards (some tasks give a fraction) count as failures in the success rate and are kept in the mean reward.`);
-L.push(`- Time limit: MiniWoB's default is 10 s an episode, too short for a local 2B model at about 2 s a step. It was raised to ${A.protocol.episodeMaxTimeMs / 60000} minutes through the page's own \`core.EPISODE_MAX_TIME\`. The success rate uses the raw reward, which has no time penalty. Episodes solved inside the original 10 s are counted separately.`);
+L.push(`- Time limit: MiniWoB's default is 10 s an episode, too short for a local 2B model at about 2 s a step. It was raised to ${A.protocol.episodeMaxTimeMs / 60000} minutes through the page's own \`core.EPISODE_MAX_TIME\`. The success rate uses the raw reward, which has no time penalty. core.js sets 10 s and some task pages set their own limit (7 to 30 s); solved episodes are counted against the flat 10 s and against each page's own limit.`);
 L.push(`- Agent: the task's own instruction text (\`core.getUtterance()\`) is the task given to \`xarvis_run_local_task\` over MCP, the same loop, prompt, verifier and safety gate as the extension. ${A.protocol.decoding}. Approval cards: ${A.protocol.approvals}.`);
 L.push('- Models: the same Xarvis build, browser, seeds and step budget for both:');
 for (const r of [A, B]) L.push(`  - \`${name(r)}\` at \`${r.sessions[0].model.dir}\`, read in place on disk; the browser caches it in the throwaway profile's OPFS.`);
@@ -110,9 +126,9 @@ row('Paired comparison (same task and seed)', `${w} episodes only A solved, ${l}
 row('Tasks solved on every seed / on at least one', `${SA.tasksSolvedAll} / ${SA.tasksSolvedAny} of ${perTask.length}`, `${SB.tasksSolvedAll} / ${SB.tasksSolvedAny} of ${perTask.length}`);
 row('Mean raw reward (unfinished episode = 0)', SA.meanRaw.toFixed(3), SB.meanRaw.toFixed(3));
 row('Episodes with positive reward', SA.positive, SB.positive);
-row('Solved inside the default 10 s limit', `${SA.within10s} of ${SA.ok}`, `${SB.within10s} of ${SB.ok}`);
+row('Solved inside 10 s / inside the task page\'s own limit', `${SA.within10s} / ${SA.withinNative} of ${SA.ok}`, `${SB.within10s} / ${SB.withinNative} of ${SB.ok}`);
 row('Agent steps (mean per episode)', `${SA.steps} (${SA.stepsPerEp.toFixed(2)})`, `${SB.steps} (${SB.stepsPerEp.toFixed(2)})`);
-row('Steps whose reply failed the verifier after the repair turn / used the repair turn', `${SA.invalid} / ${SA.repaired}`, `${SB.invalid} / ${SB.repaired}`);
+row('Steps whose reply failed the verifier after the repair turn / repair turns used', `${SA.invalid} / ${SA.repaired}`, `${SB.invalid} / ${SB.repaired}`);
 row('How runs ended', Object.entries(SA.status).map(([k, v]) => `${k} ${v}`).join(', '), Object.entries(SB.status).map(([k, v]) => `${k} ${v}`).join(', '));
 row('Episode wall time, median (mean)', `${(SA.wallMedian / 1000).toFixed(1)} s (${(SA.wallMean / 1000).toFixed(1)} s)`, `${(SB.wallMedian / 1000).toFixed(1)} s (${(SB.wallMean / 1000).toFixed(1)} s)`);
 row('Time to solve, median over solved episodes', `${(SA.solvedWallMedian / 1000).toFixed(1)} s`, `${(SB.solvedWallMedian / 1000).toFixed(1)} s`);

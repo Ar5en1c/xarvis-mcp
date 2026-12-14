@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ROOT, PORTS, MODEL_DIR } from '../../scripts/lib/paths.mjs';
-import { VENDOR, MINIWOB_COMMIT, MINIWOB_HTML_TREE, listFiles, sha256File } from '../../scripts/fetch-miniwob.mjs';
+import { VENDOR, MINIWOB_COMMIT, MINIWOB_HTML_TREE, listFiles, sha256File, registryIds } from '../../scripts/fetch-miniwob.mjs';
 import { startLive, OUT, sleep, modelNameOf } from '../lib/live.mjs';
 import { buildMessages } from '../../extension/src/contract/prompt.ts';
 
@@ -49,7 +49,7 @@ if (changed.length || missing.length || onDisk.length !== Object.keys(manifest.f
 const manifestSha256 = crypto.createHash('sha256').update(JSON.stringify(manifest.files)).digest('hex');
 
 const taskList = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/miniwob/tasks.json'), 'utf8'));
-const registry = [...fs.readFileSync(path.join(VENDOR, 'registration.py'), 'utf8').matchAll(/id="miniwob\/([a-z0-9-]+)-v1"/g)].map((m) => m[1]);
+const registry = registryIds(fs.readFileSync(path.join(VENDOR, 'registration.py'), 'utf8'));
 if (JSON.stringify(registry) !== JSON.stringify(taskList.tasks.map((t) => t.task))) throw Error('eval/miniwob/tasks.json does not list exactly the registry tasks');
 const only = opt('tasks', null)?.split(',');
 const TASKS = taskList.tasks.filter((t) => t.included && (!only || only.includes(t.task))).map((t) => t.task);
@@ -96,7 +96,13 @@ try {
     // The Python environment waits up to 1 s (20 x 50 ms) for WOB_TASK_READY.
     let ready = false;
     for (let i = 0; i < 20 && !ready; i++) { ready = await page.evaluate(() => WOB_TASK_READY === true); if (!ready) await sleep(50); }
-    return { ready, utterance: await page.evaluate(() => core.getUtterance()) };
+    // As in the Python environment, a task that never signals ready is an error, not an episode.
+    if (!ready) throw Error(`${task}: WOB_TASK_READY stayed false for 1 s`);
+    // Some tasks (the email-inbox natural language ones in train mode) return { utterance, fields }; the Python
+    // environment (get_utterance) takes response["utterance"] then, and so does this runner.
+    const u = await page.evaluate(() => { const r = core.getUtterance(); return typeof r === 'string' ? r : r && typeof r.utterance === 'string' ? r.utterance : null; });
+    if (typeof u !== 'string' || !u.trim()) throw Error(`${task}: no instruction text from core.getUtterance()`);
+    return { ready, utterance: u };
   }
   const wob = () => page.evaluate(() => ({ done: WOB_DONE_GLOBAL, raw: WOB_RAW_REWARD_GLOBAL, env: WOB_REWARD_GLOBAL, reason: WOB_REWARD_REASON == null ? null : String(WOB_REWARD_REASON) })).catch((e) => ({ error: e.message }));
 

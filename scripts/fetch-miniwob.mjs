@@ -25,6 +25,8 @@ export function listFiles(dir, base = dir) {
     return d.isDirectory() ? listFiles(p, base) : [path.relative(base, p).split(path.sep).join('/')];
   }).sort();
 }
+/** Every registered environment id (miniwob/<id>-v1) in registration.py, in order. */
+export const registryIds = (src) => [...src.matchAll(/id="miniwob\/([^"]+)-v1"/g)].map((m) => m[1]);
 export const sha256File = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {

@@ -65,7 +65,7 @@ npm run build                 # dist/extension
 npm run serve:model           # 127.0.0.1:17891, defaults to youxai-dom-2b (override with XARVIS_MODEL_DIR / XARVIS_MTP_FILE)
 ```
 
-Load `dist/extension` as an unpacked extension, open the side panel from the toolbar icon, and press "Load local model". The default checkpoint in `scripts/lib/paths.mjs` is the local `youxai-dom-2b` v1 build (`youxai-apply-2b` is kept as `BASELINE_MODEL_DIR` for comparison runs via `XARVIS_MODEL_DIR`). The first load caches the files in the browser profile's OPFS (keyed by the model server's ETag, so switching checkpoints re-fetches changed files and drops removed optional files), and later loads read them from there.
+Load `dist/extension` as an unpacked extension, open the side panel from the toolbar icon, and press "Load local model". The default checkpoint in `scripts/lib/paths.mjs` is the local `youxai-dom-2b` v3.1 build. `BASELINE_MODEL_DIR` (`youxai-apply-2b`) and `BASE_QWEN_DIR` (base Qwen3.5-2B) are there for comparison runs through `XARVIS_MODEL_DIR`. The first load caches the files in the browser profile's OPFS (keyed by the model server's ETag, so switching checkpoints re-fetches changed files and drops removed optional files), and later loads read them from there.
 
 For agents, add the bridge as an MCP server (Claude Code):
 
@@ -91,7 +91,7 @@ Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ### MiniWoB++
 
-`eval/miniwob/` runs the official MiniWoB++ tasks on the same live loop. The task pages are fetched at a pinned commit and checked file by file against a manifest before each run. Each episode is scored by the task's own JavaScript reward, so no model grades anything. The list covers 94 of the 125 registry tasks. The other 31 need content drawn as canvas or SVG graphics, or a pointer gesture other than a click, and each one is listed in `eval/miniwob/tasks.json` with its reason.
+`eval/miniwob/` runs the official MiniWoB++ tasks on the same live loop. The task pages are fetched at a pinned commit and checked file by file against a manifest before each run. Each episode is scored by the task's own JavaScript reward, so no model grades anything. The list covers 92 of the 128 registry entries. 33 tasks are left out because they need content shown only as graphics (canvas, SVG or an image) or a pointer gesture other than a click. The other 3 are FlightWoB environments, which wrap a saved airline site in an iframe that Xarvis doesn't snapshot. Every one is listed in `eval/miniwob/tasks.json` with its reason, and `node eval/miniwob/build-tasks.mjs` rebuilds that file from the registry.
 
 ```sh
 npm run miniwob:fetch

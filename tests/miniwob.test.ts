@@ -8,16 +8,18 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/miniwob/tasks.json'), 'utf8'));
 
-test('MiniWoB++ task list: 125 registry tasks, exclusions only for drawn content or pointer gestures, each with a reason', () => {
+test('MiniWoB++ task list: all 128 registry entries, exclusions only for graphics, pointer gestures or FlightWoB, each with a reason', () => {
   const names = list.tasks.map((t: any) => t.task);
-  assert.equal(names.length, 125);
-  assert.equal(new Set(names).size, 125);
-  assert.equal(list.registryTasks, 125);
+  assert.equal(names.length, 128);
+  assert.equal(new Set(names).size, 128);
+  assert.equal(list.registryTasks, 128);
   const ex = list.tasks.filter((t: any) => !t.included);
   assert.equal(list.excluded, ex.length);
-  assert.equal(list.included, 125 - ex.length);
-  for (const t of ex) assert.match(t.excludedBecause, /canvas|SVG|drag|drawing|slider|resize|mouse|selection/i, t.task);
+  assert.equal(list.included, 128 - ex.length);
+  for (const t of ex) assert.match(t.excludedBecause, /canvas|SVG|PNG|drag|drawing|slider|resize|mouse|selection|FlightWoB/i, t.task);
   for (const t of list.tasks.filter((x: any) => x.included)) assert.equal(t.excludedBecause, undefined, t.task);
   const reg = path.join(ROOT, 'eval/miniwob/vendor/registration.py');
-  if (fs.existsSync(reg)) assert.deepEqual([...fs.readFileSync(reg, 'utf8').matchAll(/id="miniwob\/([a-z0-9-]+)-v1"/g)].map((m) => m[1]), names);
+  if (fs.existsSync(reg)) assert.deepEqual([...fs.readFileSync(reg, 'utf8').matchAll(/id="miniwob\/([^"]+)-v1"/g)].map((m) => m[1]), names);
+  for (const t of ['flight.Alaska', 'flight.Alaska-auto', 'flight.AA', 'click-pie', 'number-checkboxes']) assert.equal(list.tasks.find((x: any) => x.task === t).included, false, t);
+  assert.equal(list.tasks.find((x: any) => x.task === 'stock-market').included, true);
 });

@@ -42,12 +42,16 @@ export async function startLive({ label, statics = [], log }) {
       engineCommit: fs.readFileSync(path.join(ROOT, 'extension/vendor/youxai-webgpu/VENDORED.md'), 'utf8').match(/commit ([0-9a-f]{7,40})/)[1].slice(0, 7),
       gitHead: execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim(),
       gitDirty: execSync('git status --porcelain', { cwd: ROOT }).toString().trim().split('\n').filter(Boolean).length,
+      gitDirtyFiles: execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean),
+      fileSha256: Object.fromEntries(files.map((f) => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(EXT, f))).digest('hex')])),
     },
-    machine: { cpu: execSync('sysctl -n machdep.cpu.brand_string').toString().trim(), os: execSync('sw_vers -productVersion').toString().trim(), chrome: execSync(`"${CFT}" --version`).toString().trim(), node: process.version, power: execSync('pmset -g batt | head -1').toString().trim() },
+    machine: { cpu: execSync('sysctl -n machdep.cpu.brand_string').toString().trim(), os: execSync('sw_vers -productVersion').toString().trim(), chrome: execSync(`"${CFT}" --version`).toString().trim(), node: process.version, power: execSync('pmset -g batt | head -1').toString().trim(), loadAverage: os.loadavg().map((x) => +x.toFixed(2)) },
     model: { dir: MODEL_DIR, name: modelNameOf(MODEL_DIR), mtp: MTP_FILE, mtpSha256: crypto.createHash('sha256').update(fs.readFileSync(MTP_FILE)).digest('hex') },
     mcp: {}, network: {},
   };
   if (info.model.mtpSha256 !== MTP_SHA256) throw Error('MTP drafter SHA-256 mismatch on disk');
+  // The weights' own hash, streamed (about 1 GB), so the receipt names the exact file that was served.
+  info.model.modelSha256 = await new Promise((res, rej) => { const h = crypto.createHash('sha256'); fs.createReadStream(path.join(MODEL_DIR, 'model.safetensors')).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
 
   // GPU lock: a lock left by an earlier run of a Xarvis suite whose process is gone is stale; other owners are waited for.
   let lockHeld = false;

@@ -1,15 +1,15 @@
 {
- "source": "miniwob/registration.py at the pinned MiniWoB++ commit (see scripts/fetch-miniwob.mjs)",
- "rule": "Every task in the official registry is included unless finishing it needs content drawn as canvas/SVG graphics or a pointer gesture other than a click (drag, draw, slider, resize, mouse movement, text selection). Tasks that need a keyboard key Xarvis does not send, a hover, or a color Xarvis does not read stay included and count as failures. Excluded tasks are listed with the reason; nothing else is filtered.",
- "registryTasks": 125,
- "included": 94,
- "excluded": 31,
+ "source": "miniwob/registration.py at the pinned MiniWoB++ commit (see scripts/fetch-miniwob.mjs); every registered environment, in registry order",
+ "rule": "A MiniWoB task is included unless finishing it needs content shown only as graphics (canvas, SVG or an image) or a pointer gesture other than a click (drag, draw, slider, resize, mouse movement, text selection). Tasks that need a keyboard key Xarvis does not send, a hover, or an icon, color or class name Xarvis does not read stay included and count as failures. The 3 FlightWoB environments in the same registry are a separate environment around an iframe and are not run. Every excluded task is listed with its reason; nothing else is filtered.",
+ "registryTasks": 128,
+ "included": 92,
+ "excluded": 36,
  "notInRegistry": "button-delay, chase-circle, hover-shape, moving-items and simon-says have pages in miniwob/html but no registry entry, so they are not official tasks and are not run",
  "tasks": [
   {
    "task": "bisect-angle",
    "included": false,
-   "excludedBecause": "needs clicking a point on an SVG angle; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "needs clicking a point on an SVG angle; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "book-flight",
@@ -48,7 +48,7 @@
   {
    "task": "circle-center",
    "included": false,
-   "excludedBecause": "needs clicking the center of an SVG circle; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "needs clicking the center of an SVG circle; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "click-button",
@@ -122,12 +122,14 @@
   },
   {
    "task": "click-pie",
-   "included": true,
+   "included": false,
+   "excludedBecause": "the pie menu and every slice label are drawn as SVG by raphael.js and wheelnav.js; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry",
    "registryNondeterministic": true
   },
   {
    "task": "click-pie-nodelay",
-   "included": true,
+   "included": false,
+   "excludedBecause": "the pie menu and every slice label are drawn as SVG by raphael.js and wheelnav.js; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry",
    "registryNondeterministic": true
   },
   {
@@ -142,7 +144,7 @@
   {
    "task": "click-shape",
    "included": false,
-   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "click-tab",
@@ -191,7 +193,7 @@
   {
    "task": "count-shape",
    "included": false,
-   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "count-sides",
@@ -301,7 +303,7 @@
   {
    "task": "find-midpoint",
    "included": false,
-   "excludedBecause": "needs clicking a pixel midpoint between SVG points; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "needs clicking a pixel midpoint between SVG points; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "find-word",
@@ -318,7 +320,7 @@
   {
    "task": "grid-coordinate",
    "included": false,
-   "excludedBecause": "needs clicking a coordinate on an SVG grid; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "needs clicking a coordinate on an SVG grid; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "guess-number",
@@ -337,7 +339,7 @@
   {
    "task": "identify-shape",
    "included": false,
-   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "login-user",
@@ -361,7 +363,8 @@
   },
   {
    "task": "number-checkboxes",
-   "included": true
+   "included": false,
+   "excludedBecause": "the checkbox pattern to copy is given only as a PNG picture of a digit (common/special/checkbox-numbers), so the content is in image pixels"
   },
   {
    "task": "read-table",
@@ -379,7 +382,7 @@
   {
    "task": "right-angle",
    "included": false,
-   "excludedBecause": "needs clicking a pixel point on SVG geometry; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "needs clicking a pixel point on SVG geometry; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "scroll-text",
@@ -435,7 +438,8 @@
   },
   {
    "task": "tic-tac-toe",
-   "included": true
+   "included": true,
+   "note": "X and O marks are CSS images; the board state is only in class names, which Xarvis does not read; included"
   },
   {
    "task": "unicode-test",
@@ -476,9 +480,27 @@
    "included": true
   },
   {
+   "task": "flight.Alaska",
+   "included": false,
+   "excludedBecause": "a FlightWoB environment (miniwob.envs.flightwob_envs), not a MiniWoB task page: it wraps a saved airline website in an iframe, and Xarvis snapshots do not enter iframes, so the agent would see no page at all; running it would also need that environment ported",
+   "registryNondeterministic": true
+  },
+  {
+   "task": "flight.Alaska-auto",
+   "included": false,
+   "excludedBecause": "a FlightWoB environment (miniwob.envs.flightwob_envs), not a MiniWoB task page: it wraps a saved airline website in an iframe, and Xarvis snapshots do not enter iframes, so the agent would see no page at all; running it would also need that environment ported",
+   "registryNondeterministic": true
+  },
+  {
+   "task": "flight.AA",
+   "included": false,
+   "excludedBecause": "a FlightWoB environment (miniwob.envs.flightwob_envs), not a MiniWoB task page: it wraps a saved airline website in an iframe, and Xarvis snapshots do not enter iframes, so the agent would see no page at all; running it would also need that environment ported",
+   "registryNondeterministic": true
+  },
+  {
    "task": "ascending-numbers",
    "included": false,
-   "excludedBecause": "the numbers are placed inside an SVG drawing area; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry"
+   "excludedBecause": "the numbers are placed inside an SVG drawing area; the task content is drawn as SVG graphics (shapes, positions, angles or a menu) that a DOM snapshot of text and controls does not carry"
   },
   {
    "task": "buy-ticket",
@@ -542,6 +564,7 @@
   {
    "task": "order-food",
    "included": true,
+   "note": "one of its two task variants names the food type only by an icon image; the other names items in text; included",
    "registryNondeterministic": true
   },
   {
@@ -555,8 +578,8 @@
   },
   {
    "task": "stock-market",
-   "included": false,
-   "excludedBecause": "the price is drawn into an SVG chart; the task content is drawn as SVG graphics (shapes, positions, angles or a chart) that a DOM snapshot of text and controls does not carry",
+   "included": true,
+   "note": "an SVG chart is drawn, but the current price is also plain text in #stock-price, which the task's scorer reads; included",
    "registryNondeterministic": true
   }
  ]
