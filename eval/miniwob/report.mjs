@@ -81,7 +81,9 @@ for (const [S, side] of [[SA, 'a'], [SB, 'b']]) { S.tasksSolvedAny = perTask.fil
 // ------------------------------------------------------------------ keep receipts
 const day = A.startedAt.slice(0, 10);
 const keepName = (r) => `${day}-miniwob-${name(r).replace(/[^A-Za-z0-9._-]+/g, '_')}.json`;
-for (const r of [A, B]) fs.writeFileSync(path.join(ROOT, 'eval/receipts', keepName(r)), JSON.stringify(r, null, 1));
+// Model replies can contain en or em dashes; the repo keeps none, so they are stored as JSON escapes (same data).
+const noDash = (j) => j.replace(/[\u2013\u2014]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+for (const r of [A, B]) fs.writeFileSync(path.join(ROOT, 'eval/receipts', keepName(r)), noDash(JSON.stringify(r, null, 1)));
 
 // ------------------------------------------------------------------ page
 const s0 = A.sessions[0];
