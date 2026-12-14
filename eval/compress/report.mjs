@@ -18,7 +18,8 @@ const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(
 const files = ['eval/compress/tier0.js', 'eval/compress/rank.mjs', 'eval/compress/bench.mjs', 'eval/compress/bench-model.mjs', 'eval/compress/goals.json', ...fs.readdirSync(path.join(ROOT, 'eval/compress/fixtures')).sort().map((f) => `eval/compress/fixtures/${f}`)];
 const hashes = Object.fromEntries(files.map((f) => [f, sha(f)]));
 const head = execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim();
-const dirty = execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean);
+// This script's own outputs do not count as uncommitted code.
+const dirty = execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean).filter((l) => !/eval\/COMPRESS\.md|eval\/receipts\/[\d-]+-compress\.json/.test(l));
 
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
 const n = C.goals.length;
