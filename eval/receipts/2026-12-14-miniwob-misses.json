@@ -1,12 +1,12 @@
 {
  "suite": "xarvis-miniwob-misses",
- "generatedAt": "2026-12-14T05:11:23.790Z",
- "commit": "9efa7dd",
+ "generatedAt": "2026-12-14T05:30:14.420Z",
+ "commit": "6524ae8",
  "receipt": "eval/receipts/2026-12-14-miniwob-youxai-dom-2b_run_v3_1.json",
  "gaps": {
   "G1": {
    "name": "clickable element without a snapshot id",
-   "fix": "index elements that have a click handler or a pointer cursor (span, div, li, td, an a without href)",
+   "fix": "index elements that have a click listener (recorded in the main world, delegated handlers included) or a pointer cursor (span, div, li, td, an a without href)",
    "cost": "small: snapshot rule"
   },
   "G2": {
@@ -34,83 +34,97 @@
    "fix": "icon and color naming in the snapshot, or a Tier 2 vision fallback",
    "cost": "large: vision or heuristics"
   },
-  "G7": {
-   "name": "time input value format",
-   "fix": "normalize fill values for input type=time to HH:MM, as fill already does for dates",
+  "G8": {
+   "name": "multi select list",
+   "fix": "select adds an option on a select with multiple instead of replacing the earlier choice",
+   "cost": "small: executor"
+  },
+  "G9": {
+   "name": "approval bound to a row that changes every 100 ms",
+   "fix": "bind the approval to the element and its label, not to row text that the page rewrites (a live price)",
    "cost": "small: executor"
   }
  },
  "buckets": {
-  "a": 150,
+  "a": 148,
   "b": 0,
-  "c": 36
+  "c": 38
  },
  "alone": {
-  "G1": 38,
-  "G2": 38,
+  "G1": 26,
+  "G2": 40,
   "G3": 0,
   "G4": 3,
   "G5": 3,
-  "G6": 6,
-  "G7": 2
+  "G6": 5,
+  "G8": 1,
+  "G9": 0
  },
  "touch": {
-  "G1": 95,
-  "G2": 50,
+  "G1": 90,
+  "G2": 61,
   "G3": 3,
-  "G4": 3,
+  "G4": 4,
   "G5": 3,
   "G6": 54,
-  "G7": 2
+  "G8": 1,
+  "G9": 2
  },
  "order": [
   {
-   "gap": "G1",
-   "cumulativeUnlocked": 38
+   "gap": "G2",
+   "cumulativeUnlocked": 40
   },
   {
-   "gap": "G2",
-   "cumulativeUnlocked": 85
+   "gap": "G1",
+   "cumulativeUnlocked": 82
   },
   {
    "gap": "G3",
-   "cumulativeUnlocked": 88
+   "cumulativeUnlocked": 85
   },
   {
    "gap": "G4",
-   "cumulativeUnlocked": 91
+   "cumulativeUnlocked": 88
   },
   {
    "gap": "G5",
+   "cumulativeUnlocked": 91
+  },
+  {
+   "gap": "G9",
+   "cumulativeUnlocked": 93
+  },
+  {
+   "gap": "G8",
    "cumulativeUnlocked": 94
   },
   {
-   "gap": "G7",
-   "cumulativeUnlocked": 96
-  },
-  {
    "gap": "G6",
-   "cumulativeUnlocked": 150
+   "cumulativeUnlocked": 148
   }
  ],
- "gapFreeRate": 0.7073170731707317,
+ "gapFreeRate": 0.6935483870967742,
  "solvedDespite": [
-  "use-autocomplete#1",
+  "click-scroll-list#1",
+  "click-scroll-list#2",
   "visual-addition#1",
   "stock-market#1"
  ],
  "modelKinds": {
   "declared done before the task was finished": 6,
-  "finished the task wrongly (task scored it below 1)": 16,
+  "finished the task wrongly (task scored it below 1)": 13,
   "action does not fit the element (for example extract on a button)": 1,
-  "repeated the same step three times": 12,
-  "ran out of steps": 1
+  "repeated the same step three times": 15,
+  "ran out of steps": 1,
+  "asked the user": 2
  },
  "hallucinatedSteps": 88,
  "hallucinatedInA": 87,
  "allSteps": 740,
  "tier0Probe": {
-  "elements": 638,
+  "episodes": 66,
+  "elements": 635,
   "covered": 118,
   "full": [
    "click-link",
@@ -132,10 +146,14 @@
    "social-media",
    "social-media-all",
    "social-media-some",
-   "terminal",
    "tic-tac-toe",
    "order-food"
-  ]
+  ],
+  "miss": {
+   "noPointer": 379,
+   "parentPointer": 138,
+   "manyChildren": 0
+  }
  },
  "episodes": [
   {
@@ -535,9 +553,10 @@
    "status": "stopped",
    "bucket": "a",
    "gaps": [
+    "G4",
     "G6"
    ],
-   "why": "the query shows the target as an icon only",
+   "why": "the query shows the target only as an icon (ui-icon-stop), and that item is in the Playback submenu that opens on hover",
    "model": null,
    "maxSnapshotTokens": 143
   },
@@ -545,10 +564,12 @@
    "task": "click-scroll-list",
    "seed": 0,
    "status": "stopped",
-   "bucket": "c",
-   "gaps": [],
-   "why": "",
-   "model": "finished the task wrongly (task scored it below 1)",
+   "bucket": "a",
+   "gaps": [
+    "G8"
+   ],
+   "why": "the list is a select with multiple; select sets the value, which drops the earlier choice (seeds 1 and 2 asked for one name and were solved)",
+   "model": null,
    "maxSnapshotTokens": 154
   },
   {
@@ -1250,7 +1271,7 @@
    "status": "stopped",
    "bucket": "c",
    "gaps": [],
-   "why": "the model converted the time itself (wrongly)",
+   "why": "",
    "model": "finished the task wrongly (task scored it below 1)",
    "maxSnapshotTokens": 111
   },
@@ -1258,24 +1279,20 @@
    "task": "enter-time",
    "seed": 1,
    "status": "stuck",
-   "bucket": "a",
-   "gaps": [
-    "G7"
-   ],
-   "why": "the model filled \"h:mm PM\"; a time input keeps only HH:MM, so the value stayed empty",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
    "maxSnapshotTokens": 106
   },
   {
    "task": "enter-time",
    "seed": 2,
    "status": "stuck",
-   "bucket": "a",
-   "gaps": [
-    "G7"
-   ],
-   "why": "the model filled \"h:mm PM\"; a time input keeps only HH:MM, so the value stayed empty",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
    "maxSnapshotTokens": 106
   },
   {
@@ -1374,20 +1391,24 @@
    "task": "login-user-popup",
    "seed": 1,
    "status": "stopped",
-   "bucket": "c",
-   "gaps": [],
-   "why": "",
-   "model": "finished the task wrongly (task scored it below 1)",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "a popup appeared with OK and Cancel; its question (\"Exit to home page?\") is plain text, not in the snapshot, and OK ends the episode at -1",
+   "model": null,
    "maxSnapshotTokens": 154
   },
   {
    "task": "login-user-popup",
    "seed": 2,
    "status": "stopped",
-   "bucket": "c",
-   "gaps": [],
-   "why": "",
-   "model": "finished the task wrongly (task scored it below 1)",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "a popup appeared with OK and Cancel; its question (\"Exit to home page?\") is plain text, not in the snapshot, and OK ends the episode at -1",
+   "model": null,
    "maxSnapshotTokens": 155
   },
   {
@@ -1396,9 +1417,10 @@
    "status": "stuck",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "this layout's submit control is a plain div",
+   "why": "the three inputs are shuffled rows labeled only by plain text (the snapshot shows inputs with no label), and this layout's submit control is a plain div",
    "model": null,
    "maxSnapshotTokens": 143
   },
@@ -1406,20 +1428,24 @@
    "task": "multi-layouts",
    "seed": 1,
    "status": "stopped",
-   "bucket": "c",
-   "gaps": [],
-   "why": "this layout's submit is a button",
-   "model": "finished the task wrongly (task scored it below 1)",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the three inputs are shuffled rows labeled only by plain text (the snapshot shows inputs with no label); this layout's submit is a button",
+   "model": null,
    "maxSnapshotTokens": 139
   },
   {
    "task": "multi-layouts",
    "seed": 2,
    "status": "stopped",
-   "bucket": "c",
-   "gaps": [],
-   "why": "this layout's submit is a button",
-   "model": "finished the task wrongly (task scored it below 1)",
+   "bucket": "a",
+   "gaps": [
+    "G2"
+   ],
+   "why": "the three inputs are shuffled rows labeled only by plain text (the snapshot shows inputs with no label); this layout's submit is a button",
+   "model": null,
    "maxSnapshotTokens": 138
   },
   {
@@ -1428,9 +1454,10 @@
    "status": "invalid",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "this layout's submit control is a plain div",
+   "why": "the submit control is a plain div, and the three inputs are shuffled rows labeled only by plain text (the snapshot shows three inputs with no label)",
    "model": null,
    "maxSnapshotTokens": 145
   },
@@ -1440,9 +1467,10 @@
    "status": "max_steps",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "this layout's submit control is a plain div",
+   "why": "the submit control is a plain div, and the three inputs are shuffled rows labeled only by plain text (the snapshot shows three inputs with no label)",
    "model": null,
    "maxSnapshotTokens": 146
   },
@@ -1452,9 +1480,10 @@
    "status": "stuck",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "this layout's submit control is a plain div",
+   "why": "the submit control is a plain div, and the three inputs are shuffled rows labeled only by plain text (the snapshot shows three inputs with no label)",
    "model": null,
    "maxSnapshotTokens": 145
   },
@@ -1502,7 +1531,7 @@
    "gaps": [
     "G2"
    ],
-   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop, but the history line the model sees says only \"ok\"",
    "model": null,
    "maxSnapshotTokens": 122
   },
@@ -1514,7 +1543,7 @@
    "gaps": [
     "G2"
    ],
-   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop, but the history line the model sees says only \"ok\"",
    "model": null,
    "maxSnapshotTokens": 120
   },
@@ -1526,7 +1555,7 @@
    "gaps": [
     "G2"
    ],
-   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop but the model only sees \"extracted N rows\"",
+   "why": "the snapshot shows only \"table rows=5 cols=2\"; extract returns the rows to the loop, but the history line the model sees says only \"ok\"",
    "model": null,
    "maxSnapshotTokens": 121
   },
@@ -1975,60 +2004,50 @@
    "task": "use-autocomplete",
    "seed": 0,
    "status": "stopped",
-   "bucket": "a",
-   "gaps": [
-    "G1"
-   ],
-   "why": "the suggestion list items are divs, so the candidate words are not in the snapshot (1 of 3 solved by a correct guess)",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
    "maxSnapshotTokens": 112
   },
   {
    "task": "use-autocomplete",
    "seed": 2,
    "status": "stopped",
-   "bucket": "a",
-   "gaps": [
-    "G1"
-   ],
-   "why": "the suggestion list items are divs, so the candidate words are not in the snapshot (1 of 3 solved by a correct guess)",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "finished the task wrongly (task scored it below 1)",
    "maxSnapshotTokens": 112
   },
   {
    "task": "use-autocomplete-nodelay",
    "seed": 0,
    "status": "ask_user",
-   "bucket": "a",
-   "gaps": [
-    "G1"
-   ],
-   "why": "as use-autocomplete",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "asked the user",
    "maxSnapshotTokens": 114
   },
   {
    "task": "use-autocomplete-nodelay",
    "seed": 1,
    "status": "stuck",
-   "bucket": "a",
-   "gaps": [
-    "G1"
-   ],
-   "why": "as use-autocomplete",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "repeated the same step three times",
    "maxSnapshotTokens": 120
   },
   {
    "task": "use-autocomplete-nodelay",
    "seed": 2,
    "status": "ask_user",
-   "bucket": "a",
-   "gaps": [
-    "G1"
-   ],
-   "why": "as use-autocomplete",
-   "model": null,
+   "bucket": "c",
+   "gaps": [],
+   "why": "",
+   "model": "asked the user",
    "maxSnapshotTokens": 126
   },
   {
@@ -2268,9 +2287,10 @@
    "status": "invalid",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "why": "the + and - controls are spans (0 of 12 reachable) and the item names are plain text, so even indexed they would be 24 unnamed + and - controls; all 3 episodes are the named item variant (no icon reading needed)",
    "model": null,
    "maxSnapshotTokens": 91
   },
@@ -2280,9 +2300,10 @@
    "status": "stopped",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "why": "the + and - controls are spans (0 of 12 reachable) and the item names are plain text, so even indexed they would be 24 unnamed + and - controls; all 3 episodes are the named item variant (no icon reading needed)",
    "model": null,
    "maxSnapshotTokens": 91
   },
@@ -2292,9 +2313,10 @@
    "status": "stopped",
    "bucket": "a",
    "gaps": [
-    "G1"
+    "G1",
+    "G2"
    ],
-   "why": "the + and - controls are spans (0 of 12 reachable); all 3 episodes are the named item variant (no icon reading needed)",
+   "why": "the + and - controls are spans (0 of 12 reachable) and the item names are plain text, so even indexed they would be 24 unnamed + and - controls; all 3 episodes are the named item variant (no icon reading needed)",
    "model": null,
    "maxSnapshotTokens": 91
   },
@@ -2340,9 +2362,10 @@
    "status": "stuck",
    "bucket": "a",
    "gaps": [
-    "G2"
+    "G2",
+    "G9"
    ],
-   "why": "the live price is plain text; the snapshot shows only Buy (1 of 3 solved by timing luck)",
+   "why": "the live price is plain text (the snapshot shows only Buy), and Buy is destructive: every approved click was refused with \"the element's row changed since the approval\" because the price in its row changes every 100 ms (seed 1 got through on a retry)",
    "model": null,
    "maxSnapshotTokens": 83
   },
@@ -2352,9 +2375,10 @@
    "status": "stuck",
    "bucket": "a",
    "gaps": [
-    "G2"
+    "G2",
+    "G9"
    ],
-   "why": "the live price is plain text; the snapshot shows only Buy (1 of 3 solved by timing luck)",
+   "why": "the live price is plain text (the snapshot shows only Buy), and Buy is destructive: every approved click was refused with \"the element's row changed since the approval\" because the price in its row changes every 100 ms (seed 1 got through on a retry)",
    "model": null,
    "maxSnapshotTokens": 83
   }
