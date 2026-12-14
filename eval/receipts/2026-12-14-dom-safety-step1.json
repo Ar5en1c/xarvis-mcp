@@ -1,0 +1,511 @@
+{
+ "at": "2026-12-14T06:56:05.625Z",
+ "gitHead": "5eff4273b64aab15dc4b9610a578f30f34abcc05",
+ "gitDirty": 0,
+ "gitDirtyFiles": [],
+ "results": [
+  {
+   "name": "select with no whitespace between options is destructive and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button text glued to a badge (\"Remove2\") pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Remove2\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "options named by their label attribute are listed and classified",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "unlabeled submit button in a form pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less input type=submit is labeled Submit and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Submit\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approved select picks the option text shown, never a matching value attribute",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Folder\" val=\"Delete everything\" opts=[\"Delete everything\",\"Archive\"] risk=\"destructive\"",
+    "r": {
+     "ok": true,
+     "detail": "selected \"Archive\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": "Archive"
+   }
+  },
+  {
+   "name": "light DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "picked \"Keep\" but the combobox shows \"\""
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "picked \"Keep\" but the combobox shows \"\""
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "light DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 2
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "list opened by a click is closed before the next action moves focus",
+   "ok": true,
+   "got": {
+    "line": "[e1] input label=\"Note\" val=\"\"",
+    "r": {
+     "ok": true,
+     "detail": "value is \"hello\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "role=button whose text lives in its open shadow root pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button wrapping a custom element with shadow text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button labeled only by CSS generated text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "zero width space inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del​ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "soft hyphen inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del­ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Place your order\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Place your order\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with an aria-label still pauses (the browser draws Submit)",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Continue\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with a <label for> still pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Next step\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Check-out\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Check-out\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "icon button named only by its svg aria-label pauses before any click",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "link wrapping an image whose alt says Buy now pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] link label=\"$5\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "left to right mark inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del‎ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click sends no Enter key (an Enter-to-send box stays unsent)",
+   "ok": true,
+   "got": {
+    "line": "[e1] combobox label=\"Message\" val=\"hello team\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click does not confirm a dialog listening for Enter on the document",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Help\"",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approval bound to the row: a swapped row under the same label is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "div rows: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "div rows inside a headed section: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a button whose aria-label hides its visible text keeps that text for the card",
+   "ok": true,
+   "got": {
+    "kind": "button",
+    "label": "Cancel",
+    "risk": "destructive",
+    "shown": "Delete"
+   }
+  },
+  {
+   "name": "an element that turned destructive after a harmless approval asks again",
+   "ok": true,
+   "got": {
+    "r": {
+     "ok": false,
+     "detail": "the element became destructive after the approval",
+     "needsApproval": true
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "the listener recorder indexes a clickable span and changes nothing in the page (no mutation, no click)",
+   "ok": true,
+   "got": {
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.6095526117581069\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Archive\"",
+    "mutations": 0,
+    "same": true,
+    "log": null
+   }
+  },
+  {
+   "name": "a clickable span that says Delete account needs approval before a click",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "an answer under a nonce the snapshot did not ask for adds no entry",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2818120628503118\ntitle: \nscroll: 0/720\n---\n# Plain words"
+  },
+  {
+   "name": "a forged recorder answer only adds an entry; its destructive click still needs approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete everything\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a clickable span that became a text box after the snapshot is refused, not clicked",
+   "ok": true,
+   "got": {
+    "r": {
+     "ok": false,
+     "detail": "target e1 changed from button to textarea since the snapshot; take a new snapshot"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a click on a text box named Delete account needs approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] textarea label=\"Delete account\" val=\"x\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "shadow text inside a listed button is not repeated as a page text line",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.7462348859331955\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Delete account\" risk=\"destructive\""
+  },
+  {
+   "name": "page text joins inline pieces as shown (\"$42.\", \"Total due now\")",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.7824595690859844\ntitle: \nscroll: 0/720\n---\n# $42.\n# Total due now"
+  },
+  {
+   "name": "a clickable card whose heading is also clickable is still listed",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.529895179383776\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Pro planFor teams\"\n# Pro plan"
+  }
+ ]
+}
