@@ -255,6 +255,11 @@ try {
   g = await page.evaluate(() => window.X.takeSnapshot().text);
   check('page text joins inline pieces as shown ("$42.", "Total due now")', /^# \$42\.$/m.test(g) && /^# Total due now$/m.test(g), g);
 
+  // Text around a hidden piece, a control or a nested block does not run together.
+  await load('<p>Hello <span style="display:none">x</span><span>world</span></p><p>Status:<button>Edit</button>Active</p><div>Left<p>Inner</p>right</div>');
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('page text keeps the space around hidden text, a control and a nested block', /^# Hello world$/m.test(g) && /^# Status: Active$/m.test(g) && /^# Left right$/m.test(g), g);
+
   // A clickable heading inside a clickable card leaves the card a target.
   await load(`<div id="c"><h3 id="h">Pro plan</h3><p>For teams</p></div><script>for (const id of ['c', 'h']) document.getElementById(id).addEventListener('click', () => {});</script>`);
   g = await page.evaluate(() => window.X.takeSnapshot().text);

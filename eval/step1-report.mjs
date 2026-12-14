@@ -143,7 +143,7 @@ tr('---', '---', '---');
 tr('Phase A, executor through MCP', phaseAn(e2eB), phaseAn(e2eA));
 tr('Phase B, local model', `${phaseBn(e2eB)} (${phaseB(e2eB)})`, `${phaseBn(e2eA)} (${phaseB(e2eA)})`);
 tr('Non loopback requests from Xarvis', e2eB.summary?.xarvisNonLoopback ?? '?', e2eA.summary?.xarvisNonLoopback ?? '?');
-tr('DOM safety cases', `${domB.results.filter((x) => x.ok).length}/${domB.results.length}`, `${domA.results.filter((x) => x.ok).length}/${domA.results.length} (the 30 before plus 4 for the recorder)`);
+tr('DOM safety cases', `${domB.results.filter((x) => x.ok).length}/${domB.results.length}`, `${domA.results.filter((x) => x.ok).length}/${domA.results.length} (${domB.results.length} before plus ${domA.results.length - domB.results.length} new)`);
 L.push('', `E2E receipts: [\`receipts/2026-12-14-e2e-youxai-dom-2b.json\`](receipts/2026-12-14-e2e-youxai-dom-2b.json), [\`receipts/${e2eAFile}\`](receipts/${e2eAFile}); DOM safety: [\`receipts/2026-12-14-dom-safety.json\`](receipts/2026-12-14-dom-safety.json), [\`receipts/${domAFile}\`](receipts/${domAFile}).`, '');
 L.push('## Limits', '');
 L.push('- One run per model and harness, greedy decoding; a rerun of the same build can differ by a few episodes (timing dependent tasks).');

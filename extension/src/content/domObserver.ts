@@ -9,10 +9,10 @@ import { SNAPSHOT_MAX_TOKENS } from '../contract/contract.ts';
 
 const INTERACTIVE = [
   'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
-  '[role=button]', '[role=link]', '[role=checkbox]', '[role=radio]', '[role=switch]', '[role=combobox]',
-  '[role=menuitem]', '[role=menuitemcheckbox]', '[role=menuitemradio]', '[role=tab]', '[role=option]', '[role=textbox]',
-  '[contenteditable=""]', '[contenteditable=true]', '[contenteditable=plaintext-only]', '[aria-haspopup=listbox]',
-  'table', '[role=grid]', '[role=table]',
+  '[role=button i]', '[role=link i]', '[role=checkbox i]', '[role=radio i]', '[role=switch i]', '[role=combobox i]',
+  '[role=menuitem i]', '[role=menuitemcheckbox i]', '[role=menuitemradio i]', '[role=tab i]', '[role=option i]', '[role=textbox i]',
+  '[contenteditable="" i]', '[contenteditable=true i]', '[contenteditable=plaintext-only i]', '[aria-haspopup=listbox i]',
+  'table', '[role=grid i]', '[role=table i]',
 ].join(',');
 const CONTEXT = 'h1,h2,h3,legend,[role=heading],[role=alert],[role=status],dialog[open] > h2';
 const ANY = `${INTERACTIVE},${CONTEXT}`;
@@ -149,7 +149,7 @@ export function kindOf(el: Element): Kind | null {
   const role = (el.getAttribute('role') ?? '').toLowerCase();
   if (tag === 'table' || role === 'grid' || role === 'table') return 'table';
   if (role === 'combobox' || (tag === 'input' && (el.hasAttribute('list') || el.getAttribute('aria-autocomplete') === 'list'))) return 'combobox';
-  if (el.getAttribute('aria-haspopup') === 'listbox') return 'combobox';
+  if ((el.getAttribute('aria-haspopup') ?? '').toLowerCase() === 'listbox') return 'combobox';
   if (tag === 'select') return 'select';
   if (tag === 'textarea' || role === 'textbox' || (el as HTMLElement).isContentEditable && el.getAttribute('contenteditable') !== null) return 'textarea';
   if (tag === 'input') {
@@ -349,7 +349,7 @@ export function probeClickables(nodes: Element[] = collect(document, '*')): Set<
 }
 
 /** Text inside these is not free page text: it belongs to a control, a heading line, or is not shown. */
-const NOT_TEXT = 'head,script,style,template,noscript,option,select,textarea,button,a[href],summary,[role=button],[role=link],[role=option],[role=listbox],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[role=combobox],[aria-hidden=true],[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only],' + CONTEXT;
+const NOT_TEXT = 'head,script,style,template,noscript,option,select,textarea,button,a[href],summary,[role=button i],[role=link i],[role=option i],[role=listbox i],[role=tab i],[role=menuitem i],[role=checkbox i],[role=radio i],[role=switch i],[role=combobox i],[aria-hidden=true],[contenteditable="" i],[contenteditable=true i],[contenteditable=plaintext-only i],' + CONTEXT;
 
 const displayCache = new Map<Element, string>();
 const displayOf = (el: Element): string => { let d = displayCache.get(el); if (d === undefined) { d = getComputedStyle(el).display; displayCache.set(el, d); } return d; };
@@ -357,7 +357,14 @@ const displayOf = (el: Element): string => { let d = displayCache.get(el); if (d
 /** The nearest ancestor (or el) that lays out as a block: text nodes are grouped into lines by it. */
 function blockOf(el: Element): Element {
   let b: Element = el;
-  while (b.parentElement && b !== document.body && /^(inline|contents)/.test(displayOf(b))) b = b.parentElement;
+  // Up through inline ancestors, across a shadow root to its host (text right under a shadow root is in the host's line).
+  for (;;) {
+    if (b === document.body || !/^(inline|contents)/.test(displayOf(b))) break;
+    const r = b.getRootNode();
+    const up = b.parentElement ?? (r instanceof ShadowRoot ? r.host : null);
+    if (!up) break;
+    b = up;
+  }
   return b;
 }
 
@@ -373,12 +380,14 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
   const shown = new Map<Element, boolean>();
   // Whitespace (or a line break) since the last text: inline pieces with none between them join with no space ("$42").
   let gap = true;
+  let lastBlk: Element | null = null;
   // Subtrees that are not free text are skipped whole, so their text is never visited. An open shadow root is walked
   // where its host is, so a control's shadow text stays the control's.
   const skip = (el: Element): boolean => el.matches(NOT_TEXT) || (kept.has(el) && kindOf(el) !== 'table') || (el instanceof HTMLLabelElement && !!el.control);
   const walk = (root: Document | ShadowRoot, host: Element | null): void => {
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => n instanceof Element && skip(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      // A skipped control stands between the texts around it, so they do not run together.
+      acceptNode: (n) => { if (n instanceof Element && skip(n)) { gap = true; return NodeFilter.FILTER_REJECT; } return NodeFilter.FILTER_ACCEPT; },
     });
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       if (n instanceof Element) {
@@ -388,14 +397,17 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
       }
       const v = n.nodeValue ?? '';
       if (!v.trim()) { gap = true; continue; }
-      const sp = gap || /^\s/.test(v);
-      gap = /\s$/.test(v);
       const p = n.parentElement ?? host;
       if (!p) continue;
       let vis = shown.get(p);
       if (vis === undefined) { vis = isVisible(p); shown.set(p, vis); }
+      // Hidden text is not shown, so it changes nothing about the spacing of what is.
       if (!vis) continue;
       const blk = blockOf(p);
+      // A nested block in between (text, <p>inner</p>, text) also separates the pieces of the outer block.
+      const sp = gap || /^\s/.test(v) || (lastBlk !== null && lastBlk !== blk);
+      gap = /\s$/.test(v);
+      lastBlk = blk;
       let b = blk;
       let key = blk;
       const cell = p.closest(CELL);
@@ -439,7 +451,7 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   // children are listed instead. Unnamed icons inside a row (a trash or star icon) do not make the row a container.
   const holder = new Set<Element>();
   const mark = (el: Element): void => { for (let p = el.parentElement; p && !holder.has(p); p = p.parentElement) holder.add(p); };
-  for (const el of nodes) if (el.matches(INTERACTIVE) && !el.matches('table,[role=grid],[role=table]') && isVisible(el)) mark(el);
+  for (const el of nodes) if (el.matches(INTERACTIVE) && !el.matches('table,[role=grid i],[role=table i]') && isVisible(el)) mark(el);
   // A heading is listed as a heading line, so a clickable heading inside a clickable card leaves the card a target.
   // An element already marked has every ancestor marked too, so it adds nothing.
   for (const c of clickable) if (!holder.has(c) && !c.matches(INTERACTIVE) && !c.matches(CONTEXT) && isVisible(c) && labelFor(c, 'button')) mark(c);
