@@ -49,12 +49,14 @@ const key = (e) => `${e.task}#${e.seed}`;
 const mw = {};
 for (const [file, label] of MODELS) {
   const before = load(REC(`2026-12-14-miniwob-${file}.json`));
-  const afterFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).find((f) => f.endsWith(`-miniwob-${file}-${TAG}.json`));
+  const afterFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).filter((f) => f.endsWith(`-miniwob-${file}-${TAG}.json`)).sort().at(-1);
   if (!afterFile) throw Error(`no ${TAG} receipt for ${file}; run eval/miniwob/report.mjs --tag ${TAG} first`);
   const after = load(REC(afterFile));
   for (const k of ['seeds', 'maxSteps', 'episodeMaxTimeMs', 'dataMode']) if (JSON.stringify(before.protocol[k]) !== JSON.stringify(after.protocol[k])) throw Error(`protocol differs: ${k}`);
   if (before.protocol.miniwob.manifestSha256 !== after.protocol.miniwob.manifestSha256) throw Error('task files differ');
-  if (before.sessions[0].model.dir !== after.sessions[0].model.dir) throw Error('weights differ');
+  const mb = before.sessions[0].model, ma = after.sessions[0].model;
+  if (mb.dir !== ma.dir) throw Error('weights differ');
+  for (const h of ['modelSha256', 'mtpSha256']) if (mb[h] && ma[h] && mb[h] !== ma[h]) throw Error(`weights differ: ${h}`);
   const b = new Map(before.episodes.map((e) => [key(e), e])), a = new Map(after.episodes.map((e) => [key(e), e]));
   if (b.size !== a.size || [...b.keys()].some((k) => !a.has(k))) throw Error('episode sets differ');
   const ks = [...b.keys()];
@@ -71,19 +73,22 @@ const cross = (side) => { const w = V.ks.filter((k) => V[side].get(k).success &&
 const audit = load(REC('2026-12-14-miniwob-misses.json'));
 const gapRows = {};
 for (const r of audit.episodes) {
-  const g = r.bucket === 'a' ? r.gaps.join('+') : r.bucket === 'c' ? 'model error (c)' : 'budget (b)';
+  const g = r.bucket === 'a' ? [...r.gaps].sort().join('+') : r.bucket === 'c' ? 'model error (c)' : 'budget (b)';
   const x = (gapRows[g] ??= { n: 0, solved: 0 });
   x.n++; if (V.a.get(`${r.task}#${r.seed}`)?.success) x.solved++;
 }
 
 // ------------------------------------------------------------------ E2E and DOM safety
 const e2eB = load(REC('2026-12-14-e2e-youxai-dom-2b.json'));
-const e2eAFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).find((f) => /-e2e-youxai-dom-2b-step1\.json$/.test(f));
-const domAFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).find((f) => /-dom-safety-step1\.json$/.test(f));
+const e2eAFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).filter((f) => /-e2e-youxai-dom-2b-step1\.json$/.test(f)).sort().at(-1);
+const domAFile = fs.readdirSync(path.join(ROOT, 'eval/receipts')).filter((f) => /-dom-safety-step1\.json$/.test(f)).sort().at(-1);
 if (!e2eAFile || !domAFile) throw Error('run eval/report.mjs --tag step1 first');
 const e2eA = load(REC(e2eAFile)), domB = load(REC('2026-12-14-dom-safety.json')), domA = load(REC(domAFile));
-const phaseB = (r) => r.phaseB.map((x) => `${x.fixture} ${x.ok ? 'pass' : 'fail'}`).join(', ');
-const phaseBn = (r) => `${r.phaseB.filter((x) => x.ok).length}/${r.phaseB.length}`;
+// Same rule as eval/report.mjs: the page is right AND the agent ended in the expected status.
+const expectedStatus = (b) => b.expectedStatus ?? (b.fixture === 'shop' ? 'rejected' : 'done');
+const passB = (x) => x.ok && x.status === expectedStatus(x);
+const phaseB = (r) => r.phaseB.map((x) => `${x.fixture} ${passB(x) ? 'pass' : 'fail'}`).join(', ');
+const phaseBn = (r) => `${r.phaseB.filter(passB).length}/${r.phaseB.length}`;
 const phaseAn = (r) => r.summary?.phaseA ?? `${r.phaseA.filter((x) => x.ok).length}/${r.phaseA.length}`;
 
 // ------------------------------------------------------------------ compression (production snapshot)

@@ -227,6 +227,38 @@ try {
   await load(`<div id="d">Delete everything</div><script>document.addEventListener('xarvis:probe', (e) => { document.getElementById('d').dispatchEvent(new Event(e.detail, { bubbles: true, composed: true })); }, true);</script>`);
   g = await actOn('button', 'click', '');
   check('a forged recorder answer only adds an entry; its destructive click still needs approval', /label="Delete everything" risk="destructive"/.test(g.line ?? '') && g.r.needsApproval, g);
+
+  // Review fixes. A clickable span that turns into a text box saying Delete account after the snapshot is not clicked:
+  // the kind the model saw is gone, so the executor refuses instead of classifying it as a text box (no risk kinds).
+  await load(`<span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => { window.log = 1; });</script>`);
+  g = await page.evaluate(async () => {
+    const snap = window.X.takeSnapshot();
+    const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
+    const s = document.getElementById('s'); s.setAttribute('contenteditable', 'true'); s.textContent = 'Delete account';
+    const r = await window.X.execute({ thought: '', action: 'click', target: id, value: '', requires_approval: false }, false, { gen: window.X.snapshotGen() });
+    return { r, log: window.log ?? null };
+  });
+  check('a clickable span that became a text box after the snapshot is refused, not clicked', !g.r.ok && /changed from button to textarea/.test(g.r.detail) && g.log === null, g);
+
+  // A click on a text box whose name is destructive still needs approval (a click is classified as a button click).
+  await load('<div role="textbox" aria-label="Delete account" onclick="window.log=1">x</div>');
+  g = await actOn('textarea', 'click', '');
+  check('a click on a text box named Delete account needs approval', g.r.needsApproval && g.log === null, g);
+
+  // Text in a kept control's open shadow root is the control's label, not a free text line.
+  await load(`<button><x-lbl id="l"></x-lbl></button><script>document.getElementById('l').attachShadow({ mode: 'open' }).innerHTML = '<span>Delete account</span>';</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('shadow text inside a listed button is not repeated as a page text line', /\[e1\] button label="Delete account"/.test(g) && !/^# Delete account/m.test(g), g);
+
+  // Inline pieces with no space between them read as one word.
+  await load('<p><span>$</span><span>42</span>.</p><p>Total <b>due</b> now</p>');
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('page text joins inline pieces as shown ("$42.", "Total due now")', /^# \$42\.$/m.test(g) && /^# Total due now$/m.test(g), g);
+
+  // A clickable heading inside a clickable card leaves the card a target.
+  await load(`<div id="c"><h3 id="h">Pro plan</h3><p>For teams</p></div><script>for (const id of ['c', 'h']) document.getElementById(id).addEventListener('click', () => {});</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('a clickable card whose heading is also clickable is still listed', /\[e1\] button label="Pro plan For teams"|\[e1\] button label="Pro planFor teams"/.test(g), g);
 } finally {
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });

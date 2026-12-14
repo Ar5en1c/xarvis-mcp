@@ -4,7 +4,7 @@
 import type { Action, Kind } from '../contract/contract.ts';
 import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
 import { clip, LABEL_MAX } from '../contract/snapshot.ts';
-import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, snapKindOf, valueOf } from './domObserver.ts';
+import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, snapKindOf, listedKindOf, valueOf } from './domObserver.ts';
 import { toTime24 } from './values.ts';
 
 export interface ExecResult {
@@ -242,7 +242,8 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
    */
   const click = (node: Element): void => {
     const k = kindOf(node);
-    const kk = !k || k === 'table' ? 'button' : k;
+    // Anything clicked is classified as a button: a text box or table taking a click is still a click target.
+    const kk = !k || k === 'table' || k === 'textarea' ? 'button' : k;
     const text = txt(k ? labelFor(node, k) : node.textContent) || shownText(node);
     if (classifyRisk(kk, riskTexts(node, text))) {
       const named = bind.option !== undefined && normText(text) === normText(bind.option);
@@ -273,6 +274,10 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   if (!el.isConnected) return { ok: false, detail: `target ${a.target} left the page; take a new snapshot` };
   const kind = snapKindOf(el);
   if (!kind) return { ok: false, detail: `target ${a.target} is no longer an interactive element` };
+  // The model (and any approval card) saw the kind the snapshot listed; a target that turned into something else is a
+  // different element as far as they know.
+  const listed = listedKindOf(el);
+  if (listed && listed !== kind) return { ok: false, detail: `target ${a.target} changed from ${listed} to ${kind} since the snapshot; take a new snapshot` };
   self = [el, clickTarget(el), ...Array.from((el as HTMLInputElement).labels ?? [])];
 
   // Hard gate, recomputed from the live element: no destructive click without a human approval.
@@ -283,7 +288,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   // Same label, different row (a list re-rendered under the card): the container text must match too.
   if (approved && bind.ctx !== undefined && normText(contextOf(el)) !== normText(bind.ctx))
     return { ok: false, detail: `the element's row changed since the approval ("${contextOf(el).slice(0, 40)}" is not "${bind.ctx.slice(0, 40)}"); not run` };
-  const risk = classifyRisk(kind, riskTexts(el, liveLabel));
+  const risk = classifyRisk(kind === 'textarea' || kind === 'table' ? 'button' : kind, riskTexts(el, liveLabel));
   // Approved as harmless but destructive now: the human never saw that, so ask again instead.
   if (approved && bind.destructive === false && needsApproval(a.action, risk)) return { ok: false, detail: 'the element became destructive after the approval', needsApproval: true };
   if (needsApproval(a.action, risk) && !approved) return { ok: false, detail: 'destructive element: needs human approval', needsApproval: true };

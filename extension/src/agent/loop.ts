@@ -139,7 +139,8 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     rec.outcome = r.ok ? (approved ? 'ok (approved)' : 'ok') : `failed: ${r.detail}`;
     if (r.data !== undefined) { rec.data = r.data; extracted.push(r.data); }
     // What extract read goes back to the model in HISTORY (the page may not show it in the snapshot).
-    const seen = r.ok && r.data !== undefined ? `${rec.outcome}: ${dataText(r.data)}` : rec.outcome;
+    const dt = r.ok && r.data !== undefined ? dataText(r.data) : '';
+    const seen = dt ? `${rec.outcome}: ${dt}` : rec.outcome;
     history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
     steps.push(rec); deps.onStep?.(rec);
   }

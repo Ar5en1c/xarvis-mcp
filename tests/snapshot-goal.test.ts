@@ -85,3 +85,17 @@ test('runTask: what extract read is in the next prompt', async () => {
   assert.equal(r.status, 'done');
   assert.match(prompts[1], /1\. extract e1 "" -> ok: Last name \| Reynolds/);
 });
+
+test('scoreForGoal: a disabled match stays above items with no word in common', () => {
+  const s = scoreForGoal('delete the draft', [
+    { name: 'Delete draft', kind: 'button', disabled: true, inViewport: false },
+    { name: 'Settings', kind: 'link', inViewport: true },
+  ]);
+  assert.ok(s[0] > 0 && s[1] === 0, JSON.stringify(s));
+});
+
+test('toTime24: an hour with one digit is padded, seconds kept', () => {
+  assert.equal(toTime24('7:15:30'), '07:15:30');
+  assert.equal(toTime24('7:15'), '07:15');
+  assert.equal(toTime24('17:15'), '17:15');
+});

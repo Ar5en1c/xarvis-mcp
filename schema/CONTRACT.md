@@ -31,7 +31,7 @@ Body lines, in document order:
 
 | prefix | meaning |
 |---|---|
-| `# text` | heading (h1 to h3, fieldset legend, dialog title) |
+| `# text` | heading (h1 to h3, fieldset legend, dialog title), or a block of visible page text that is not part of a control (a paragraph, a table row with cells joined by ` \| `, the text next to an unlabeled input) |
 | `! text` | alert or status message (`role=alert`, `role=status`) |
 | `[eN] kind ...` | an interactive element |
 
@@ -59,9 +59,11 @@ Quoted values escape `\` as `\\` and `"` as `\"`, collapse whitespace, and end w
 
 Ids are `e1..eN` in document order over the elements kept in this snapshot. They are valid for that snapshot only.
 
-The url line is clipped to 120 characters, the title to 80 and each `#` or `!` line to 100 (`meta_clip` in the JSON).
+The url line is clipped to 120 characters, the title to 80, each heading or `!` line to 100 and each page text block to 200 (`meta_clip` in the JSON).
 
-Budget: 800 tokens and 3,200 characters, whichever binds first. Tokens are counted with a conservative upper bound (`estimateTokens`): 1 per ASCII digit, 1 per ASCII punctuation mark or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space. A plain chars per token rule is not safe here: Qwen3.5 splits digits one per token, and a digit heavy checkout page measured 2.2 characters per token. `tests/tokens.test.ts` checks the bound against the real tokenizer. When the page does not fit, alerts come first, then what is in the viewport, then the rest in document order, and the snapshot ends with `... N more elements (scroll to see)`.
+Elements with a click listener and no role (a plain `span`, `div` or list item) are listed as `button` (`link` for an `a` without href) when they have a name. A recorder script in the page's main world notes which elements get click listeners; it never changes the DOM, and what it reports only adds candidates. The destructive check (section 4) runs on them like on any other element.
+
+Budget: 800 tokens and 3,200 characters, whichever binds first. Tokens are counted with a conservative upper bound (`estimateTokens`): 1 per ASCII digit, 1 per ASCII punctuation mark or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space. A plain chars per token rule is not safe here: Qwen3.5 splits digits one per token, and a digit heavy checkout page measured 2.2 characters per token. `tests/tokens.test.ts` checks the bound against the real tokenizer. When the page does not fit, alerts come first, then what is in the viewport (elements and headings before text blocks), then the rest (text blocks last), in document order within each group. With a goal (`xarvis_snapshot({ goal })`, and the agent's own task), alerts come first and then items by BM25 score against the goal, ties in that same order; `maxTokens` (200 to 4,000) sets the budget, with 4 characters per token. The snapshot ends with `... N more elements (scroll to see)`.
 
 ## 2. Action grammar
 
@@ -109,7 +111,7 @@ PAGE:
 <snapshot>
 ```
 
-History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars and then escaped like a snapshot value (`\` to `\\`, `"` to `\"`), and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. A step whose reply failed verification twice is shown as `3. ? - "" -> invalid: <first error>`. An empty history is `(none)`.
+History shows the last 8 steps, numbered from the start of the run. `target` is `-` when null, `value` is cut to 40 chars and then escaped like a snapshot value (`\` to `\\`, `"` to `\"`), and the outcome is one of `ok`, `ok (approved)`, `failed: <reason>`, `rejected by user`, `invalid: <verifier error>`. After an extract that read data, `ok` is followed by a colon and the data (table rows as cell texts joined by ` | `, rows by `; `, cut to 300 characters). A step whose reply failed verification twice is shown as `3. ? - "" -> invalid: <first error>`. An empty history is `(none)`.
 
 The assistant turn is the canonical action and nothing else.
 

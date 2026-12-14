@@ -38,7 +38,7 @@ export interface ElementDesc {
 export type SnapItem = { t: 'ctx'; prefix: '#' | '!'; text: string; inViewport: boolean; isText?: boolean } | { t: 'el'; el: ElementDesc };
 
 /** Visible text blocks are clipped to this many characters (headings keep meta_clip.context_line). */
-export const TEXT_MAX = 200;
+export const TEXT_MAX: number = CLIP.text_block;
 
 export interface PageMeta { url: string; title: string; scrollY: number; scrollHeight: number }
 

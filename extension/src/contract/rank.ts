@@ -50,6 +50,8 @@ export function scoreForGoal(goal: string, docs: RankDoc[], k1 = 1.2, b = 0.75):
       if (d.kind && fit.has(d.kind)) s += 0.5;
       if (d.disabled) s -= 1;
       if (!d.inViewport) s -= 0.1;
+      // Still above every item with no word in common.
+      s = Math.max(0.01, s);
     }
     return s;
   });

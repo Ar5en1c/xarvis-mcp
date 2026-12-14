@@ -105,11 +105,10 @@ const keepName = (r) => `${day}-miniwob-${name(r).replace(/[^A-Za-z0-9._-]+/g, '
 const PAGE = TAG ? `MINIWOB-${TAG}.md` : 'MINIWOB.md';
 // Model replies can contain en or em dashes; the repo keeps none, so they are stored as JSON escapes (same data).
 const noDash = (j) => j.replace(/[\u2013\u2014]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-for (const r of [A, B]) {
-  const f = path.join(ROOT, 'eval/receipts', keepName(r)), body = noDash(JSON.stringify(r, null, 1));
-  if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') !== body) throw Error(`${keepName(r)} exists with other content; kept receipts are never overwritten`);
-  fs.writeFileSync(f, body);
-}
+// Every file this script writes (both kept receipts and the page) is queued and checked first: if any exists with
+// other content nothing is written, so a later run never replaces the baseline receipts or MINIWOB.md.
+const queued = [];
+for (const r of [A, B]) queued.push([path.join(ROOT, 'eval/receipts', keepName(r)), noDash(JSON.stringify(r, null, 1))]);
 
 // ------------------------------------------------------------------ page
 const L = [];
@@ -174,5 +173,7 @@ L.push('- One run of each model, on one machine, with other work running on it. 
 L.push(`## Excluded tasks (${tasks.excluded})`, '');
 for (const t of tasks.tasks.filter((x) => !x.included)) L.push(`- ${t.task}: ${t.excludedBecause}`);
 L.push('', `Not run because they are not registry tasks: ${tasks.notInRegistry}.`);
-fs.writeFileSync(path.join(ROOT, 'eval', PAGE), L.join('\n') + '\n');
+queued.push([path.join(ROOT, 'eval', PAGE), L.join('\n') + '\n']);
+for (const [f, body] of queued) if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') !== body) throw Error(`${path.relative(ROOT, f)} exists with other content; kept files are never overwritten (use --tag, or remove an untracked file first)`);
+for (const [f, body] of queued) fs.writeFileSync(f, body);
 console.log(JSON.stringify({ A: { model: name(A), ok: SA.ok, n: SA.n, rate: SA.rate, ci: SA.ci }, B: { model: name(B), ok: SB.ok, n: SB.n, rate: SB.rate, ci: SB.ci }, w, l, p, aOnly: w, bOnly: l }));

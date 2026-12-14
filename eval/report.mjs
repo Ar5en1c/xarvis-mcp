@@ -15,8 +15,14 @@ const ti = process.argv.indexOf('--tag');
 const TAG = ti >= 0 ? process.argv[ti + 1] : null;
 if (TAG !== null && !/^[a-z0-9-]+$/.test(TAG ?? '')) throw Error('--tag takes lower case letters, digits and -');
 const SFX = TAG ? `-${TAG}` : '';
-/** Write a kept receipt, refusing to replace one that holds something else. */
-const keepWrite = (f, body) => { if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') !== body) throw Error(`${path.basename(f)} exists with other content; kept receipts are never overwritten`); fs.writeFileSync(f, body); };
+// Every file this script writes (kept receipts and the page) is queued and checked first: if any exists with other
+// content nothing is written, so a run on a later day or for another model never replaces the baseline page.
+const queued = [];
+const keepWrite = (f, body) => queued.push([f, body]);
+const flush = () => {
+  for (const [f, body] of queued) if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') !== body) throw Error(`${path.relative(ROOT, f)} exists with other content; kept files are never overwritten (use --tag, or remove an untracked file first)`);
+  for (const [f, body] of queued) fs.writeFileSync(f, body);
+};
 fs.mkdirSync(path.join(ROOT, 'eval/receipts'), { recursive: true });
 const modelName = (r.model.dir.match(/(youxai-[a-z0-9-]+)\/receipts\//) ?? [, path.basename(r.model.dir)])[1];
 const BASELINE = 'youxai-apply-2b';
@@ -145,5 +151,6 @@ for (const f of others) {
     ? 'Both checkpoints share the architecture and the MTP head (trained for youxai-apply-2b), so read the speed rows as two single runs, not as a model difference.'
     : 'Read the speed rows as two single runs, not as a controlled benchmark.'), '');
 }
-fs.writeFileSync(path.join(ROOT, `eval/RESULTS${SFX}.md`), L.join('\n') + '\n');
+keepWrite(path.join(ROOT, `eval/RESULTS${SFX}.md`), L.join('\n') + '\n');
+flush();
 console.log(`wrote eval/RESULTS${SFX}.md and ${path.relative(ROOT, keep)}`);

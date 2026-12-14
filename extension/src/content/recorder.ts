@@ -29,7 +29,7 @@ if (!window.__xarvisRecorder) {
     refs.add(new WeakRef(el));
   };
   const orig = EventTarget.prototype.addEventListener;
-  // A Proxy keeps the native function's name, length and toString.
+  // A Proxy keeps the native function's name and length; its toString reads as native code, without the name.
   EventTarget.prototype.addEventListener = new Proxy(orig, {
     apply(target, self, args: Parameters<EventTarget['addEventListener']>) {
       try { if (args[1] && CLICKY.has(String(args[0])) && self instanceof Element) note(self); } catch { /* never break the page */ }
@@ -52,15 +52,20 @@ if (!window.__xarvisRecorder) {
         for (const h of ev[type]) if (h.selector) { try { for (const m of Array.from(jq!(node).find(h.selector))) out.add(m); } catch { /* bad selector */ } }
       }
     };
-    if (typeof jq === 'function' && typeof jq._data === 'function') { try { jqScan(document); } catch { /* ignore */ } }
-    let reactKey: string | undefined;
+    const hasJq = typeof jq === 'function' && typeof jq._data === 'function';
+    // Delegated handlers on the page roots name their targets by selector: those targets count, the roots do not.
+    if (hasJq) for (const root of [document, document.documentElement, document.body]) { try { if (root) jqScan(root); } catch { /* ignore */ } }
     for (let i = 0; i < n; i++) {
       const el = all[i];
       if (el === document.documentElement || el === document.body) continue;
       if (typeof (el as HTMLElement).onclick === 'function') out.add(el);
-      if (reactKey === undefined) reactKey = Object.keys(el).find((k) => k.startsWith('__reactProps$'));
-      if (reactKey) { const p = (el as unknown as Record<string, { onClick?: unknown } | undefined>)[reactKey]; if (p && typeof p.onClick === 'function') out.add(el); }
-      if (typeof jq === 'function' && typeof jq._data === 'function') { try { jqScan(el); } catch { /* ignore */ } }
+      // Each React root has its own random suffix, so every element's own keys are read (a plain element has none).
+      for (const k of Object.keys(el)) {
+        if (!k.startsWith('__reactProps$')) continue;
+        const p = (el as unknown as Record<string, { onClick?: unknown } | undefined>)[k];
+        if (p && typeof p.onClick === 'function') out.add(el);
+      }
+      if (hasJq) { try { jqScan(el); } catch { /* ignore */ } }
     }
   }
 
@@ -70,7 +75,7 @@ if (!window.__xarvisRecorder) {
     const out = new Set<Element>();
     for (const r of refs) { const el = r.deref(); if (!el) refs.delete(r); else if (el.isConnected) out.add(el); }
     try { delegated(out); } catch { /* the recorded set still answers */ }
-    for (const el of out) el.dispatchEvent(new Event(nonce, { bubbles: true, composed: true }));
+    for (const el of out) { try { el.dispatchEvent(new Event(nonce, { bubbles: true, composed: true })); } catch { /* one element failing does not stop the rest */ } }
   }, true);
 }
 

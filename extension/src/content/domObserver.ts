@@ -11,7 +11,8 @@ const INTERACTIVE = [
   'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
   '[role=button]', '[role=link]', '[role=checkbox]', '[role=radio]', '[role=switch]', '[role=combobox]',
   '[role=menuitem]', '[role=menuitemcheckbox]', '[role=menuitemradio]', '[role=tab]', '[role=option]', '[role=textbox]',
-  '[contenteditable=""]', '[contenteditable=true]', 'table', '[role=grid]', '[role=table]',
+  '[contenteditable=""]', '[contenteditable=true]', '[contenteditable=plaintext-only]', '[aria-haspopup=listbox]',
+  'table', '[role=grid]', '[role=table]',
 ].join(',');
 const CONTEXT = 'h1,h2,h3,legend,[role=heading],[role=alert],[role=status],dialog[open] > h2';
 const ANY = `${INTERACTIVE},${CONTEXT}`;
@@ -21,16 +22,18 @@ const WRAPS = 'a[href],button,[role=button],[role=link],[role=tab],[role=menuite
 const BUTTON_INPUTS = new Set(['submit', 'button', 'reset', 'image']);
 
 /** The latest snapshot: id -> element. Ids from an older snapshot are gone. */
-let current: { byId: Map<string, Element>; result: SnapshotResult; gen: string; clickables: WeakSet<Element> } | null = null;
+let current: { byId: Map<string, Element>; result: SnapshotResult; gen: string; clickables: WeakSet<Element>; kinds: WeakMap<Element, Kind> } | null = null;
 /** A fresh token per snapshot: an action carries the token of the snapshot its ids came from. */
 export const snapshotGen = (): string | null => current?.gen ?? null;
 export const elementFor = (id: string): Element | undefined => current?.byId.get(id);
 export const lastSnapshot = (): SnapshotResult | null => current?.result ?? null;
 /**
- * The kind the latest snapshot gave el: its own kind, or button for an element indexed only because it has a click
- * listener (a span, div or list item with no role).
+ * The live kind of el: its own kind, or button for an element indexed only because it has a click listener (a span, div
+ * or list item with no role).
  */
 export const snapKindOf = (el: Element): Kind | null => kindOf(el) ?? (current?.clickables.has(el) ? 'button' : null);
+/** The kind the latest snapshot listed el as (what the model and an approval card saw). */
+export const listedKindOf = (el: Element): Kind | undefined => current?.kinds.get(el);
 
 const txt = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -110,10 +113,15 @@ export function contextOf(el: Element): string {
  * that shows clearly more than the element's own name (its row or card, if at most 200 characters), and the nearest
  * heading or legend before it. The same rule as the measured Tier 0 prototype (eval/compress/tier0.js).
  */
-export function rankContext(el: Element, own: string): string {
+export function rankContext(el: Element, own: string, memo: Map<Element, string> = new Map()): string {
   let row = '';
   for (let p = el.parentElement, up = 0; p && p !== document.body && up < 6; p = p.parentElement, up++) {
-    const t = txt((p as HTMLElement).innerText ?? p.textContent);
+    let t = memo.get(p);
+    if (t === undefined) {
+      // A container with this much raw text cannot be a row; skip its layout text (innerText) altogether.
+      t = (p.textContent?.length ?? 0) > 5000 ? ' '.repeat(201) : txt((p as HTMLElement).innerText ?? p.textContent);
+      memo.set(p, t);
+    }
     if (t.length > own.length + 2) { row = t.length <= 200 ? t : ''; break; }
   }
   let head = '';
@@ -330,18 +338,18 @@ function ownedByCombobox(el: Element, owned: Set<Element>): boolean {
  * elements with an onclick attribute. Without the recorder (a page opened before the extension loaded) only the
  * attribute counts.
  */
-export function probeClickables(): Set<Element> {
+export function probeClickables(nodes: Element[] = collect(document, '*')): Set<Element> {
   const found = new Set<Element>();
   const nonce = `xarvis-${crypto.randomUUID()}`;
   const on = (e: Event): void => { const t = e.composedPath()[0]; if (t instanceof Element) found.add(t); };
   document.addEventListener(nonce, on, true);
   try { document.dispatchEvent(new CustomEvent('xarvis:probe', { detail: nonce })); } finally { document.removeEventListener(nonce, on, true); }
-  for (const el of collect(document, '[onclick]')) found.add(el);
+  for (const el of nodes) if (el.hasAttribute('onclick')) found.add(el);
   return found;
 }
 
 /** Text inside these is not free page text: it belongs to a control, a heading line, or is not shown. */
-const NOT_TEXT = 'script,style,template,noscript,option,select,textarea,button,a[href],summary,[role=button],[role=link],[role=option],[role=listbox],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[role=combobox],[aria-hidden=true],[contenteditable=""],[contenteditable=true],' + CONTEXT;
+const NOT_TEXT = 'head,script,style,template,noscript,option,select,textarea,button,a[href],summary,[role=button],[role=link],[role=option],[role=listbox],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[role=combobox],[aria-hidden=true],[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only],' + CONTEXT;
 
 const displayCache = new Map<Element, string>();
 const displayOf = (el: Element): string => { let d = displayCache.get(el); if (d === undefined) { d = getComputedStyle(el).display; displayCache.set(el, d); } return d; };
@@ -361,34 +369,51 @@ function blockOf(el: Element): Element {
 function textBlocks(kept: Set<Element>): Map<Element, string> {
   // A table row is one line, its cells joined by " | ".
   const CELL = 'td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]';
-  const parts = new Map<Element, { key: Element; v: string }[]>();
-  const walk = (root: Document | ShadowRoot): void => {
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const parts = new Map<Element, { key: Element; blk: Element; v: string; sp: boolean }[]>();
+  const shown = new Map<Element, boolean>();
+  // Whitespace (or a line break) since the last text: inline pieces with none between them join with no space ("$42").
+  let gap = true;
+  // Subtrees that are not free text are skipped whole, so their text is never visited. An open shadow root is walked
+  // where its host is, so a control's shadow text stays the control's.
+  const skip = (el: Element): boolean => el.matches(NOT_TEXT) || (kept.has(el) && kindOf(el) !== 'table') || (el instanceof HTMLLabelElement && !!el.control);
+  const walk = (root: Document | ShadowRoot, host: Element | null): void => {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n instanceof Element && skip(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      if (n instanceof Element) {
+        if (n.tagName === 'BR') gap = true;
+        if (n.shadowRoot) walk(n.shadowRoot, n);
+        continue;
+      }
       const v = n.nodeValue ?? '';
-      if (!v.trim()) continue;
-      const p = n.parentElement;
-      if (!p || p.closest(NOT_TEXT)) continue;
-      const lab = p.closest('label');
-      if (lab && (lab as HTMLLabelElement).control) continue;
-      let inKept = false;
-      for (let a: Element | null = p; a; a = a.parentElement) if (kept.has(a) && kindOf(a) !== 'table') { inKept = true; break; }
-      if (inKept) continue;
-      if (!isVisible(p)) continue;
-      let b = blockOf(p);
-      let key = b;
+      if (!v.trim()) { gap = true; continue; }
+      const sp = gap || /^\s/.test(v);
+      gap = /\s$/.test(v);
+      const p = n.parentElement ?? host;
+      if (!p) continue;
+      let vis = shown.get(p);
+      if (vis === undefined) { vis = isVisible(p); shown.set(p, vis); }
+      if (!vis) continue;
+      const blk = blockOf(p);
+      let b = blk;
+      let key = blk;
       const cell = p.closest(CELL);
-      if (cell && (b === cell || cell.contains(b)) && cell.parentElement) { key = cell; b = cell.parentElement; }
+      if (cell && (blk === cell || cell.contains(blk)) && cell.parentElement) { key = cell; b = cell.parentElement; }
       let arr = parts.get(b);
       if (!arr) { arr = []; parts.set(b, arr); }
-      arr.push({ key, v });
+      arr.push({ key, blk, v, sp });
     }
   };
-  walk(document);
-  for (const el of collect(document, '*')) if (el.shadowRoot) walk(el.shadowRoot);
+  walk(document, null);
   const out = new Map<Element, string>();
   for (const [b, arr] of parts) {
-    const t = txt(arr.map((x, i) => (i && x.key !== arr[i - 1].key && x.key.matches(CELL) ? ' | ' : ' ') + x.v).join(''));
+    const t = txt(arr.map((x, i) => {
+      if (!i) return x.v;
+      const prev = arr[i - 1];
+      if (x.key !== prev.key && x.key.matches(CELL)) return ' | ' + x.v;
+      return (x.blk !== prev.blk || x.sp ? ' ' : '') + x.v;
+    }).join(''));
     if (t) out.set(b, t);
   }
   return out;
@@ -402,21 +427,27 @@ export interface SnapshotOptions {
 }
 
 export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
-  displayCache.clear();
-  const clickable = probeClickables();
+  try { return snapshotOnce(opts); } finally { displayCache.clear(); }
+}
+
+function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const nodes = collect(document, '*');
+  const clickable = probeClickables(nodes);
   const owned = new Set<Element>();
   for (const el of nodes) if (el.matches(ANY) && kindOf(el) === 'combobox') { const lb = listboxOf(el); if (lb) owned.add(lb); }
   // A clickable that holds a visible control or a named visible clickable is a container (a list, a card grid): its
   // children are listed instead. Unnamed icons inside a row (a trash or star icon) do not make the row a container.
   const holder = new Set<Element>();
   const mark = (el: Element): void => { for (let p = el.parentElement; p && !holder.has(p); p = p.parentElement) holder.add(p); };
-  for (const c of clickable) if (!c.matches(INTERACTIVE) && isVisible(c) && labelFor(c, 'button')) mark(c);
   for (const el of nodes) if (el.matches(INTERACTIVE) && !el.matches('table,[role=grid],[role=table]') && isVisible(el)) mark(el);
+  // A heading is listed as a heading line, so a clickable heading inside a clickable card leaves the card a target.
+  // An element already marked has every ancestor marked too, so it adds nothing.
+  for (const c of clickable) if (!holder.has(c) && !c.matches(INTERACTIVE) && !c.matches(CONTEXT) && isVisible(c) && labelFor(c, 'button')) mark(c);
   const items: SnapItem[] = [];
   const els: Element[] = [];
   const kept = new Set<Element>();
   const clickKept = new WeakSet<Element>();
+  const kinds = new WeakMap<Element, Kind>();
   const order: { el: Element; item: SnapItem }[] = [];
   for (const el of nodes) {
     if (el.matches(CONTEXT) && !el.matches(INTERACTIVE)) {
@@ -446,12 +477,13 @@ export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
     // An ARIA tab, menu item or option that wraps one native button or link with the same name is listed as that
     // control, which is what takes the click (a jQuery UI tab and its link were two entries with one name).
     if (el.matches(ARIA_WRAP) && !el.matches('a[href],button')) {
-      const inner = el.querySelectorAll('a[href],button');
+      const inner = Array.from(el.querySelectorAll('a[href],button')).filter(isVisible);
       if (inner.length === 1 && normText(labelFor(inner[0], kindOf(inner[0]) ?? 'button')) === normText(labelFor(el, kind))) continue;
     }
     if (viaListener && !labelFor(el, kind)) continue; // an unnamed icon says nothing the model can use
     els.push(el); kept.add(el);
     if (viaListener) clickKept.add(el);
+    kinds.set(el, kind);
     order.push({ el, item: { t: 'el', el: describe(el, kind, els.length - 1) } });
   }
   // Free text blocks, placed in document order among the items (a block comes before the elements inside it).
@@ -463,18 +495,20 @@ export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
   withText.sort((a, b) => a.at - b.at);
   for (const w of withText) items.push(w.item);
   const meta = { url: location.href, title: document.title, scrollY: scrollY, scrollHeight: document.documentElement.scrollHeight };
-  const maxTokens = Math.max(200, Math.min(4000, Math.round(opts.maxTokens ?? SNAPSHOT_MAX_TOKENS)));
+  const want = typeof opts.maxTokens === 'number' && Number.isFinite(opts.maxTokens) ? opts.maxTokens : SNAPSHOT_MAX_TOKENS;
+  const maxTokens = Math.max(200, Math.min(4000, Math.round(want)));
   let scores: number[] | undefined;
   if (opts.goal && opts.goal.trim()) {
+    const memo = new Map<Element, string>();
     const docs: RankDoc[] = items.map((it) => it.t === 'ctx'
       ? { name: it.text, inViewport: it.inViewport }
-      : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
+      : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label, memo), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
     scores = scoreForGoal(opts.goal, docs);
   }
   const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, scores);
   const byId = new Map<string, Element>();
   for (const [id, ref] of Object.entries(result.refs)) byId.set(id, els[ref]);
-  current = { byId, result, gen: crypto.randomUUID(), clickables: clickKept };
+  current = { byId, result, gen: crypto.randomUUID(), clickables: clickKept, kinds };
   return result;
 }
 

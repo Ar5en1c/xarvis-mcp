@@ -10,7 +10,7 @@
     "max_tokens": 800,
     "max_chars": 3200,
     "token_estimate": "upper bound used for the budget: 1 per ASCII digit, 1 per ASCII punctuation or newline, 3 per non ASCII character, 0.6 per ASCII capital letter, 0.25 per lower case ASCII letter or space, summed and rounded up. Qwen3.5 splits digits one per token, so a plain chars per token rule undercounts; tests/tokens.test.ts checks the bound against the real tokenizer.",
-    "meta_clip": { "url": 120, "title": 80, "context_line": 100 },
+    "meta_clip": { "url": 120, "title": 80, "context_line": 100, "text_block": 200 },
     "meta_lines": ["url", "title", "scroll"],
     "separator": "---",
     "context_line_prefixes": {
@@ -110,7 +110,7 @@
     "history_line": "{n}. {action} {target} \"{value}\" -> {outcome}",
     "history_empty": "(none)",
     "history_max_lines": 8,
-    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars, then backslash becomes \\\\ and double quote becomes \\\"; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>; after an extract, ok is followed by a colon and the data read (table rows as cell texts joined by \" | \", rows by \"; \", cut to 300 characters). A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
+    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars, then backslash becomes \\\\ and double quote becomes \\\"; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>; after an extract that read data, ok is followed by a colon and the data read (table rows as cell texts joined by \" | \", rows by \"; \", cut to 300 characters). A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
     "assistant": "the canonical one line JSON action and nothing else"
   },
 
