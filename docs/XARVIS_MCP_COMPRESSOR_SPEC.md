@@ -42,7 +42,8 @@ MCP client (stdio)
    |
 bridge/mcp-server.mjs   tools, snapshot formats, approval policy, audit log
    |
-Driver interface        snapshot(tab, goal, maxTokens) / act(action) / extract / status / tabs
+Driver interface        snapshot(tab, goal, maxTokens, format) / act(tab, action) / extract(tab, target)
+                        status(tab, load, unload) / tabs() / runTask(tab, task, maxSteps)
    |                                   |
 ExtensionDriver (today)            CdpDriver (new)
 WebSocket 127.0.0.1:17890,         playwright-core, Chrome for Testing,
@@ -53,8 +54,8 @@ side panel approvals               approvals through MCP elicitation
           domObserver.ts + actionExecutor.ts (contract v1), tier0, tier1 (rank)
 ```
 
-- **Driver interface.** `createBridge` today talks only to the extension. It becomes `createBridge({ driver })` with a driver object of five async methods: `snapshot`, `act`, `extract`, `status`, `tabs`. `ExtensionDriver` wraps the current WebSocket code unchanged. `CdpDriver` is new.
-- **One page bundle.** The content script code (snapshot, executor, risk classifier) plus Tier 0 and Tier 1 is built once by esbuild into a single IIFE. The extension injects it as today's content script; `CdpDriver` injects the same file into a CDP isolated world (`Page.createIsolatedWorld`), so page scripts cannot see or patch it, and so both modes behave identically. A parity test asserts identical snapshot text for the same page in both modes.
+- **Driver interface.** `createBridge` today talks only to the extension. It becomes `createBridge({ driver })` with a driver object of six async methods: `snapshot`, `act`, `extract`, `status`, `tabs`, `runTask`. `status({ load, unload })` keeps today's behavior: the driver loads or unloads the local model first (today the bridge sends `load_model` and `unload_model` to the extension), then reports. `ExtensionDriver` wraps the current WebSocket transport and message names (`snapshot`, `act`, `extract`, `status`, `run_task`, `load_model`, `unload_model`); the extension worker (`background.ts`) gains a `tabs` message and passes `goal`, `maxTokens` and `format` through to the page bundle, which returns the new snapshot fields. `CdpDriver` is new; until step 4 its `runTask` and model loading return an error that says the local model needs extension mode.
+- **One page bundle.** The content script code (snapshot, executor, risk classifier) plus Tier 0 and Tier 1 is built once by esbuild into a single IIFE. The extension injects it as today's content script; `CdpDriver` injects the same file into a CDP isolated world (`Page.createIsolatedWorld`), so page scripts cannot see or patch it, and so both modes behave identically. Today `content/index.ts` calls `chrome.runtime.onMessage` at load, which does not exist in a CDP isolated world; the bundle registers that listener only when `chrome.runtime?.onMessage` exists, and always exposes one dispatch function on the isolated world's global (`globalThis.__xarvis(request)`, the same request and reply shapes as the extension messages) that `CdpDriver` calls through `Runtime.evaluate` with that world's `contextId`. A parity test asserts identical snapshot text for the same page in both modes.
 - **Tier 0 in production** adds listener aware indexing and visible text blocks (section 9) and replaces the candidate pass of `domObserver.ts` (it already walks open shadow roots); it adds the occlusion flag and keeps everything the contract needs (kind, label, state, value, options, risk). Its output feeds the existing formatter, so the model contract stays v1 when no goal is given.
 - **Tier 1** runs in the page bundle (pure JavaScript, no model): rank by goal, then fill the budget. Always kept regardless of rank: open dialogs and their controls, alerts and status lines, the focused element, and covered elements are marked `covered` (and ranked down) rather than hidden.
 
@@ -66,7 +67,7 @@ Existing tools keep their names and arguments. Changes:
 // xarvis_snapshot
 { "tab": "substring of the URL (optional)",
   "goal": "what the agent is about to do (optional)",
-  "maxTokens": 800,            // 200 to 4000
+  "maxTokens": 800,            // 200 to 4000; the char cap scales with it (4 chars a token, so 3200 at 800 as in contract v1)
   "format": "text" }           // "text" (contract v1 lines, today's format) or "json" (one object per element)
 // returns
 { "url": "...", "title": "...", "text": "...", "elements": 23, "total": 352,
@@ -82,7 +83,7 @@ Existing tools keep their names and arguments. Changes:
 
 - The destructive classifier (`risk.ts`, contract v1 rules) runs in the page in both modes, the same code.
 - **Extension mode:** unchanged. A destructive step waits for the human in the side panel; nothing on the MCP side can approve it.
-- **CDP mode:** there is no side panel. A destructive step is sent to the MCP client as an elicitation request (`elicitation/create`, MCP 2025-06-18) that shows the element label, its row context and the page URL, and waits for the human's answer. This needs the server to send requests to the client over the same stdio connection, so the bridge's JSON-RPC layer becomes bidirectional (server initiated requests with their own ids, responses matched to them, a timeout that counts as "declined"), and it is used only when the client declared the `elicitation` capability in `initialize`. If the client did not declare it, destructive steps are refused, unless the server was started with `--allow-destructive`, which is printed at startup and recorded in every result. The server never approves on its own.
+- **CDP mode:** there is no side panel. A destructive step is sent to the MCP client as an elicitation request (`elicitation/create`, MCP 2025-06-18) that shows what the side panel card shows today (`ApprovalCard` in `agent/loop.ts`): the element label, its visible text or the destructive option when they differ from the label (`option`; a button with `aria-label="Cancel"` that reads Delete shows Delete), its row context and the page URL, and waits for the human's answer. This needs the server to send requests to the client over the same stdio connection, so the bridge's JSON-RPC layer becomes bidirectional (server initiated requests with their own ids, responses matched to them, a timeout that counts as "declined"; when stdin closes, every pending request is declined at once), and it is used only when the client declared the `elicitation` capability in `initialize`. If the client did not declare it, destructive steps are refused, unless the server was started with `--allow-destructive`, which is printed at startup and recorded in every result. The server never approves on its own.
 - CDP mode never attaches to the user's everyday Chrome by default. `--cdp-url ws://127.0.0.1:...` (attach to a browser the user started with remote debugging) is an explicit flag, loopback only, refused for any non loopback address.
 
 ## 6. Privacy and network
@@ -94,7 +95,8 @@ Existing tools keep their names and arguments. Changes:
 ## 7. Packaging: `npx xarvis-mcp`
 
 - `package.json` gains `"bin": { "xarvis-mcp": "bridge/cli.mjs" }`. `cli.mjs` parses `--mode auto|cdp|extension` (default `auto`. The extension has no backoff: it tries the bridge at browser startup, at install, and then on a fixed 30 s `chrome.alarms` tick, so a Chrome that is already open finds a freshly started server only at its next tick, up to 30 s later. `auto` therefore waits up to 35 s for the extension when a pairing token exists on this machine (the extension was paired before), and starts CDP mode at once when none exists. It prints which mode it chose and why. `--mode extension` waits without a limit; `--mode cdp` never waits), `--headless`, `--user-data-dir`, `--cdp-url`, `--allow-destructive`, `--print-token`.
-- `playwright-core` (pinned; 11 MB in node_modules today, no browser inside) is used only by CDP mode. It is not listed in `optionalDependencies`, which npm installs by default; it is an optional peer dependency (`peerDependenciesMeta: { "playwright-core": { "optional": true } }`) loaded with a dynamic `import()` when CDP mode starts, and a missing package ends with one line telling the user to run `npm i playwright-core`. The browser comes from an existing Chrome for Testing install or `npx playwright-core install chromium`, which the user runs once (the Chrome for Testing 147 app used for these benchmarks is 336 MB on disk). The extension mode keeps its single dependency (`ws`).
+- `npx xarvis-mcp` resolves by package name, so the CLI is its own package named `xarvis-mcp` (built from this repo into `dist/xarvis-mcp/` with its own `package.json`: `bin`, a `files` list of the bridge, the built page bundle and the contract schema, and no eval, tests or docs). The repo's root `package.json` stays private.
+- In that package `playwright-core` (pinned; 11 MB in node_modules today, no browser inside) is a normal dependency next to `ws`, so `npx xarvis-mcp` and `npm i <tarball>` run CDP mode with no second install step. It is loaded with a dynamic `import()` only when CDP mode starts, so extension mode pays 11 MB of disk but no start time. The browser comes from an existing Chrome for Testing install or `npx playwright-core install chromium`, which the user runs once (the Chrome for Testing 147 app used for these benchmarks is 336 MB on disk). If no browser is found, CDP mode exits with one line naming both options.
 - No publish happens as part of this work. Publishing to npm needs the founder's approval.
 
 ## 8. Plan and gates
@@ -102,9 +104,9 @@ Existing tools keep their names and arguments. Changes:
 Each step ships only when its gate passes on a clean commit, with a receipt in `eval/receipts/`.
 
 1. **Goal aware snapshot in extension mode.** Tier 0 + Tier 1 in the content script, `goal` and `maxTokens` on `xarvis_snapshot`, the agent loop passes its task as the goal. Gates: `eval/compress` recall within 400 tokens at least 36/48 with the production code; DOM safety 30/30; unit tests pass; MiniWoB++ rerun on the same 92 tasks and seeds with no drop in solved episodes (90/276 for v3.1); E2E Phase A 5/5.
-2. **Driver split and CdpDriver.** Gates: parity test (identical snapshot text, both modes, all 8 compression fixtures and the 5 E2E fixtures); DOM safety 30/30 in CDP mode; destructive click without approval refused in CDP mode (test with a client that lacks elicitation); 0 requests from the bridge to anything but 127.0.0.1.
-3. **`npx xarvis-mcp` CLI** (local tarball install test only, no publish). Gate: a fresh directory, `npm i <tarball>`, then an MCP client lists tools and snapshots a fixture in CDP mode.
-4. **Local model in CDP mode** (`xarvis_run_local_task` without the extension). Gate: E2E Phase A 5/5 in CDP mode, 0 WASM, 0 non loopback requests from the model page.
+2. **Driver split and CdpDriver.** Gates: parity test (identical snapshot text, both modes, all 8 compression fixtures and the 5 E2E fixtures); DOM safety 30/30 in CDP mode; destructive click without approval refused in CDP mode (test with a client that lacks elicitation); 0 requests from the bridge to anything but 127.0.0.1; E2E Phase A (scripted actions through MCP) 5/5 in CDP mode.
+3. **`npx xarvis-mcp` CLI** (local tarball install test only, no publish). Gate: a fresh directory, `npm i <tarball>` of the `xarvis-mcp` package, then an MCP client lists tools and snapshots a fixture in CDP mode; the tarball holds the page bundle and no eval, tests or docs; with no browser installed the CLI prints the one line message.
+4. **Local model in CDP mode** (`xarvis_run_local_task` without the extension). Gate: E2E Phase B (the local model suite, `xarvis_run_local_task` on each fixture) in CDP mode at least what extension mode scores on the same build (3/5 for v3.1 today), 0 WASM, 0 non loopback requests from the model page.
 5. **Trained Tier 1 (research).** Only with relevance labels from real interaction data; must beat BM25 on `eval/compress` paraphrase goals (BM25: 12/16 at K=40) at under 50 ms per page with cached element vectors.
 
 ## 9. Evidence from the MiniWoB++ miss audit
