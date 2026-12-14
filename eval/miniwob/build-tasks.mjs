@@ -39,11 +39,20 @@ const EXCLUDED = {
 };
 const NOTES = {
   'stock-market': 'an SVG chart is drawn, but the current price is also plain text in #stock-price, which the task\'s scorer reads; included',
-  'order-food': 'one of its two task variants names the food type only by an icon image; the other names items in text; included',
+  'order-food': 'one of its two task variants names the food type only in the alt and title attributes of icon images, which Xarvis snapshots do not read; the other names items in text; included',
   'tic-tac-toe': 'X and O marks are CSS images; the board state is only in class names, which Xarvis does not read; included',
 };
 for (const k of [...Object.keys(EXCLUDED), ...Object.keys(NOTES)]) if (!ids.includes(k)) throw Error('not in registry: ' + k);
-const tasks = ids.map((t) => ({ task: t, included: !EXCLUDED[t], ...(EXCLUDED[t] ? { excludedBecause: EXCLUDED[t] } : {}), ...(NOTES[t] ? { note: NOTES[t] } : {}), ...(nondet.has(t) ? { registryNondeterministic: true } : {}) }));
+// Each page's own time limit: core.js sets 10 s and some pages override it at load. Kept here so the report does not
+// need the vendored pages to count solves within the native limit.
+const nativeLimitMs = (t) => {
+  const f = path.join(VENDOR, 'html/miniwob', `${t}.html`);
+  if (!fs.existsSync(f)) return null;
+  const m = fs.readFileSync(f, 'utf8').match(/core\.EPISODE_MAX_TIME\s*=\s*(\d+)/);
+  return m ? Number(m[1]) : 10000;
+};
+const tasks = ids.map((t) => ({ task: t, included: !EXCLUDED[t], ...(EXCLUDED[t] ? { excludedBecause: EXCLUDED[t] } : { nativeLimitMs: nativeLimitMs(t) }), ...(NOTES[t] ? { note: NOTES[t] } : {}), ...(nondet.has(t) ? { registryNondeterministic: true } : {}) }));
+for (const t of tasks) if (t.included && !t.nativeLimitMs) throw Error('no task page for ' + t.task);
 const out = {
   source: 'miniwob/registration.py at the pinned MiniWoB++ commit (see scripts/fetch-miniwob.mjs); every registered environment, in registry order',
   rule: 'A MiniWoB task is included unless finishing it needs content shown only as graphics (canvas, SVG or an image) or a pointer gesture other than a click (drag, draw, slider, resize, mouse movement, text selection). Tasks that need a keyboard key Xarvis does not send, a hover, or an icon, color or class name Xarvis does not read stay included and count as failures. The 3 FlightWoB environments in the same registry are a separate environment around an iframe and are not run. Every excluded task is listed with its reason; nothing else is filtered.',

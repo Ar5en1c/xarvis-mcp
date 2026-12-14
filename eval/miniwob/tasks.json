@@ -14,36 +14,43 @@
   {
    "task": "book-flight",
    "included": true,
+   "nativeLimitMs": 30000,
    "registryNondeterministic": true
   },
   {
    "task": "book-flight-nodelay",
    "included": true,
+   "nativeLimitMs": 30000,
    "registryNondeterministic": true
   },
   {
    "task": "choose-date",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "choose-date-easy",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "choose-date-medium",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "choose-date-nodelay",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "choose-list",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "circle-center",
@@ -52,73 +59,90 @@
   },
   {
    "task": "click-button",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-button-sequence",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-checkboxes",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-checkboxes-large",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "click-checkboxes-soft",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-checkboxes-transfer",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-collapsible",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-collapsible-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-collapsible-2-nodelay",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-collapsible-nodelay",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-color",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-dialog",
    "included": true,
+   "nativeLimitMs": 10000,
    "registryNondeterministic": true
   },
   {
    "task": "click-dialog-2",
    "included": true,
+   "nativeLimitMs": 10000,
    "registryNondeterministic": true
   },
   {
    "task": "click-link",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-menu",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-menu-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-option",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-pie",
@@ -135,11 +159,13 @@
   {
    "task": "click-scroll-list",
    "included": true,
+   "nativeLimitMs": 15000,
    "registryNondeterministic": true
   },
   {
    "task": "click-shades",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "click-shape",
@@ -148,47 +174,58 @@
   },
   {
    "task": "click-tab",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-tab-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-tab-2-easy",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-tab-2-hard",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "click-tab-2-medium",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-test",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-test-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-test-transfer",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "click-widget",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "copy-paste",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "copy-paste-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "count-shape",
@@ -238,67 +275,83 @@
   },
   {
    "task": "email-inbox",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-delete",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-forward",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-forward-nl",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-forward-nl-turk",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-important",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-nl-turk",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-noscroll",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-reply",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "email-inbox-star-reply",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 30000
   },
   {
    "task": "enter-date",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "enter-password",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "enter-text",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "enter-text-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "enter-text-dynamic",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "enter-time",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "find-midpoint",
@@ -307,15 +360,18 @@
   },
   {
    "task": "find-word",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "focus-text",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "focus-text-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "grid-coordinate",
@@ -324,7 +380,8 @@
   },
   {
    "task": "guess-number",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "highlight-text",
@@ -343,23 +400,28 @@
   },
   {
    "task": "login-user",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "login-user-popup",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "multi-layouts",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "multi-orderings",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "navigate-tree",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "number-checkboxes",
@@ -368,11 +430,13 @@
   },
   {
    "task": "read-table",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "read-table-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 20000
   },
   {
    "task": "resize-textarea",
@@ -387,44 +451,53 @@
   {
    "task": "scroll-text",
    "included": true,
+   "nativeLimitMs": 10000,
    "registryNondeterministic": true
   },
   {
    "task": "scroll-text-2",
    "included": true,
+   "nativeLimitMs": 10000,
    "registryNondeterministic": true
   },
   {
    "task": "search-engine",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "simple-algebra",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "simple-arithmetic",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "social-media",
    "included": true,
+   "nativeLimitMs": 15000,
    "registryNondeterministic": true
   },
   {
    "task": "social-media-all",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "social-media-some",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
    "task": "terminal",
    "included": true,
+   "nativeLimitMs": 20000,
    "registryNondeterministic": true
   },
   {
@@ -434,32 +507,39 @@
   },
   {
    "task": "text-transform",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "tic-tac-toe",
    "included": true,
+   "nativeLimitMs": 10000,
    "note": "X and O marks are CSS images; the board state is only in class names, which Xarvis does not read; included"
   },
   {
    "task": "unicode-test",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "use-autocomplete",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "use-autocomplete-nodelay",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "use-colorwheel",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 7000
   },
   {
    "task": "use-colorwheel-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 7000
   },
   {
    "task": "use-slider",
@@ -473,11 +553,13 @@
   },
   {
    "task": "use-spinner",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "visual-addition",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "flight.Alaska",
@@ -504,7 +586,8 @@
   },
   {
    "task": "buy-ticket",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "daily-calendar",
@@ -533,7 +616,8 @@
   },
   {
    "task": "find-greatest",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "form-sequence",
@@ -542,15 +626,18 @@
   },
   {
    "task": "form-sequence-2",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "form-sequence-3",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "generate-number",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "hot-cold",
@@ -559,26 +646,31 @@
   },
   {
    "task": "odd-or-even",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 15000
   },
   {
    "task": "order-food",
    "included": true,
-   "note": "one of its two task variants names the food type only by an icon image; the other names items in text; included",
+   "nativeLimitMs": 20000,
+   "note": "one of its two task variants names the food type only in the alt and title attributes of icon images, which Xarvis snapshots do not read; the other names items in text; included",
    "registryNondeterministic": true
   },
   {
    "task": "phone-book",
    "included": true,
+   "nativeLimitMs": 15000,
    "registryNondeterministic": true
   },
   {
    "task": "sign-agreement",
-   "included": true
+   "included": true,
+   "nativeLimitMs": 10000
   },
   {
    "task": "stock-market",
    "included": true,
+   "nativeLimitMs": 10000,
    "note": "an SVG chart is drawn, but the current price is also plain text in #stock-price, which the task's scorer reads; included",
    "registryNondeterministic": true
   }
