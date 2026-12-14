@@ -62,15 +62,17 @@ await ctx.route('**/*', (r) => (r.request().url().startsWith(BASE + '/') ? r.con
 await ctx.addInitScript(() => { window.__dq = (sel) => { const walk = (root) => { const f = root.querySelector(sel); if (f) return f; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) { const r = walk(el.shadowRoot); if (r) return r; } return null; }; return walk(document); }; });
 // One gold mapping rule for every arm: a gold element maps to at most one entry of an arm's list (els), so a goal is
 // never credited for a different control. 1) the entry that is the gold element; 2) when the gold element is not a
-// control itself (an icon or text inside a button), the nearest entry that contains it; 3) when exactly one entry is
-// inside it and covers at least half its box (a wrapper around one input). Else the arm did not list it.
+// control itself (an icon or text inside a button), the nearest entry that contains it; 3) when it is not a control and
+// exactly one entry is inside it and covers at least half its box (a wrapper around one input). Else the arm did not list it.
 await ctx.addInitScript(() => {
   const CONTROL = 'a[href],button,input,select,textarea,summary,[role],[tabindex],[onclick],[contenteditable="true"]';
   window.__goldPick = (g, els) => {
     if (!g) return -1;
     const exact = els.indexOf(g);
     if (exact >= 0) return exact;
-    if (!g.matches(CONTROL)) for (let a = g.parentNode ?? g.host; a; a = a.parentNode ?? a.host) { const i = els.indexOf(a); if (i >= 0) return i; }
+    // A gold element that is a control matches only itself.
+    if (g.matches(CONTROL)) return -1;
+    for (let a = g.parentNode ?? g.host; a; a = a.parentNode ?? a.host) { const i = els.indexOf(a); if (i >= 0) return i; }
     const inner = els.map((e, i) => [e, i]).filter(([e]) => e && e !== g && g.contains(e));
     if (inner.length === 1) {
       const gb = g.getBoundingClientRect(), eb = inner[0][0].getBoundingClientRect();

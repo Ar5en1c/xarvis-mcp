@@ -43,14 +43,15 @@ for (const e of REPLAY.episodes) {
     return sels.map((sel) => {
       const els = [...document.querySelectorAll(sel)];
       const hit = els.map((el) => cand.find((c) => c.kind === 'act' && (c.el === el || el.contains(c.el))));
-      // Why an element got no entry, by the pointer cursor rule in tier0.js: no pointer cursor, a parent with a pointer
-      // cursor (the rule keeps only the outermost), or 4 or more children.
-      const miss = { noPointer: 0, parentPointer: 0, manyChildren: 0 };
+      // Why an element got no entry, by the pointer cursor rule in tier0.js: no pointer cursor, 4 or more children, a
+      // parent with a pointer cursor (the rule keeps only the outermost), else other (hidden, or inside a kept control).
+      const miss = { noPointer: 0, parentPointer: 0, manyChildren: 0, other: 0 };
       els.forEach((el, i) => {
         if (hit[i]) return;
         if (getComputedStyle(el).cursor !== 'pointer') miss.noPointer++;
         else if (el.children.length >= 4) miss.manyChildren++;
-        else miss.parentPointer++;
+        else if (el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') miss.parentPointer++;
+        else miss.other++;
       });
       return { selector: sel, matches: els.length, covered: hit.filter(Boolean).length, named: hit.filter((c) => c && c.name).length, miss, sample: hit.filter(Boolean).slice(0, 3).map((c) => `${c.role} "${c.name}"`) };
     });
