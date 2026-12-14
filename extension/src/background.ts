@@ -95,9 +95,9 @@ async function waitForLoad(tabId: number, ms = 8000): Promise<void> {
   }
 }
 
-async function snapshot(tabId: number, forBridge = false): Promise<SnapshotReply> {
+async function snapshot(tabId: number, forBridge = false, opts: { goal?: string; maxTokens?: number } = {}): Promise<SnapshotReply> {
   await waitForLoad(tabId);
-  const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot' });
+  const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot', goal: opts.goal, maxTokens: opts.maxTokens });
   if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
   // A new snapshot renumbers the page, so whatever ids the bridge agent holds are void unless this is its own.
   if (forBridge) bridgeSnap = { tabId, index: r.index, gen: r.gen }; else bridgeSnap = null;
@@ -217,7 +217,8 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
   let result: RunResult;
   try {
     result = await runTask(task, {
-      snapshot: async () => { const r = await snapshot(tabId); gen = r.gen; return { text: r.text, index: r.index }; },
+      // The task is the goal: when the page does not fit the budget, the snapshot keeps what matches the task.
+      snapshot: async () => { const r = await snapshot(tabId, false, { goal: task }); gen = r.gen; return { text: r.text, index: r.index }; },
       generate: async (m, o) => { const g = await generate(m, o); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
       execute: (a, approved, card) => executeOn(tabId, a, approved, card && { ...card, url: approvedUrl }, gen),
       requestApproval: async (a, card) => { approvedUrl = (await chrome.tabs.get(tabId)).url; return requestApproval(id, a, card, approvedUrl ?? '', source); },
@@ -365,7 +366,7 @@ async function connectBridge(): Promise<void> {
         }
         case 'load_model': result = await loadModel(); break;
         case 'unload_model': await unloadModel(); result = model; break;
-        case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const r = await snapshot(t.id!, true); return { url: t.url, tabId: t.id, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens }; }); break;
+        case 'snapshot': result = await exclusive('snapshot', async () => { const t = await targetTab(tab); const goal = typeof p.goal === 'string' && p.goal.trim() ? p.goal : undefined; const r = await snapshot(t.id!, true, { goal, maxTokens: typeof p.maxTokens === 'number' ? p.maxTokens : undefined }); return { url: t.url, tabId: t.id, text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens, ranked: !!goal }; }); break;
         case 'act': result = await actOnTab(p.action, tab); break;
         case 'extract': result = await actOnTab({ thought: 'Extract the table.', action: 'extract', target: typeof p.target === 'string' ? p.target : null, value: String(p.value ?? ''), requires_approval: false }, tab); break;
         case 'run_task':

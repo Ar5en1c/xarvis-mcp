@@ -18,9 +18,13 @@ import { execute } from ${JSON.stringify(path.join(ROOT, 'extension/src/content/
 (window as any).X = { takeSnapshot, snapshotGen, execute };`);
 await build({ entryPoints: [entry], bundle: true, format: 'iife', outfile: path.join(dir, 'x.js'), logLevel: 'error' });
 const X = fs.readFileSync(path.join(dir, 'x.js'), 'utf8');
+// The MAIN world listener recorder, as the extension registers it at document_start (manifest world MAIN).
+await build({ entryPoints: [path.join(ROOT, 'extension/src/content/recorder.ts')], bundle: true, format: 'iife', outfile: path.join(dir, 'r.js'), logLevel: 'error' });
+const REC = fs.readFileSync(path.join(dir, 'r.js'), 'utf8');
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
+await page.addInitScript({ content: REC });
 await page.route('**/*', (rt) => rt.fulfill({ contentType: 'text/html', body: current }));
 let current = '';
 
@@ -193,6 +197,36 @@ try {
     return { r, log: window.log ?? null };
   });
   check('an element that turned destructive after a harmless approval asks again', g.r.needsApproval && g.log === null, g);
+
+  // The listener recorder (G1): a span with a click listener becomes an entry, without the page changing at all.
+  await load(`<span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => { window.log = 1; });</script>`);
+  g = await page.evaluate(() => {
+    const muts = [];
+    const mo = new MutationObserver((m) => muts.push(...m));
+    mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    const before = document.documentElement.outerHTML;
+    const snap = window.X.takeSnapshot();
+    const after = document.documentElement.outerHTML;
+    mo.takeRecords().forEach((m) => muts.push(m)); mo.disconnect();
+    return { text: snap.text, mutations: muts.length, same: before === after, log: window.log ?? null };
+  });
+  check('the listener recorder indexes a clickable span and changes nothing in the page (no mutation, no click)', /\[e1\] button label="Archive"/.test(g.text) && g.mutations === 0 && g.same && g.log === null, g);
+
+  // A clickable span whose text is destructive is gated like a button.
+  await load(`<span id="s">Delete account</span><script>document.getElementById('s').addEventListener('click', () => { window.log = 1; });</script>`);
+  g = await actOn('button', 'click', '');
+  check('a clickable span that says Delete account needs approval before a click', /risk="destructive"/.test(g.line ?? '') && g.r.needsApproval && g.log === null, g);
+
+  // Only the snapshot's own nonce counts: an event with another name adds nothing.
+  await load(`<div id="d">Plain words</div><script>document.addEventListener('xarvis:probe', () => { document.getElementById('d').dispatchEvent(new Event('xarvis-00000000-0000-4000-8000-000000000000', { bubbles: true, composed: true })); }, true);</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('an answer under a nonce the snapshot did not ask for adds no entry', !/\[e\d+\]/.test(g), g);
+
+  // A page that reads the nonce can forge an answer. That only adds an entry, which is still named by its own text and
+  // classified like any other: no approval is skipped.
+  await load(`<div id="d">Delete everything</div><script>document.addEventListener('xarvis:probe', (e) => { document.getElementById('d').dispatchEvent(new Event(e.detail, { bubbles: true, composed: true })); }, true);</script>`);
+  g = await actOn('button', 'click', '');
+  check('a forged recorder answer only adds an entry; its destructive click still needs approval', /label="Delete everything" risk="destructive"/.test(g.line ?? '') && g.r.needsApproval, g);
 } finally {
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });

@@ -3,12 +3,20 @@
 // Turn eval/out/e2e-receipt.json into eval/receipts/<date>-e2e-<model>.json (kept) and eval/RESULTS.md, so every
 // number in the results page is copied by code from the run, not typed. If a kept receipt for another model exists,
 // RESULTS.md also compares the two.
+// node eval/report.mjs [--tag name]: with a tag the kept receipts and the page carry it (RESULTS-<tag>.md), so the
+// receipts of an earlier version are never overwritten. A kept receipt that exists with other content is refused.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../scripts/lib/paths.mjs';
 
 const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/out/e2e-receipt.json'), 'utf8'));
 const day = r.startedAt.slice(0, 10);
+const ti = process.argv.indexOf('--tag');
+const TAG = ti >= 0 ? process.argv[ti + 1] : null;
+if (TAG !== null && !/^[a-z0-9-]+$/.test(TAG ?? '')) throw Error('--tag takes lower case letters, digits and -');
+const SFX = TAG ? `-${TAG}` : '';
+/** Write a kept receipt, refusing to replace one that holds something else. */
+const keepWrite = (f, body) => { if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') !== body) throw Error(`${path.basename(f)} exists with other content; kept receipts are never overwritten`); fs.writeFileSync(f, body); };
 fs.mkdirSync(path.join(ROOT, 'eval/receipts'), { recursive: true });
 const modelName = (r.model.dir.match(/(youxai-[a-z0-9-]+)\/receipts\//) ?? [, path.basename(r.model.dir)])[1];
 const BASELINE = 'youxai-apply-2b';
@@ -17,10 +25,10 @@ const KNOWN_FAMILY = ['youxai-dom-2b', 'youxai-apply-2b'];
 const trained = TRAINED.includes(modelName);
 const isBaseline = modelName === BASELINE;
 const expectedStatus = (b) => b.expectedStatus ?? (b.fixture === 'shop' ? 'rejected' : 'done');
-const keepName = `${day}-e2e-${modelName}.json`;
+const keepName = `${day}-e2e-${modelName}${SFX}.json`;
 const keep = path.join(ROOT, 'eval/receipts', keepName);
-fs.writeFileSync(keep, JSON.stringify(r, null, 1));
-const others = fs.readdirSync(path.join(ROOT, 'eval/receipts')).filter((f) => /-e2e-.+\.json$/.test(f) && f !== keepName && !f.endsWith(`-${modelName}.json`)).sort();
+keepWrite(keep, JSON.stringify(r, null, 1));
+const others = fs.readdirSync(path.join(ROOT, 'eval/receipts')).filter((f) => /-e2e-.+\.json$/.test(f) && f !== keepName && !f.includes(`-${modelName}`)).sort();
 
 const yes = (b) => (b ? 'yes' : 'no');
 // Counts derived from per step records, so a kept receipt is read the same way by every version of this script.
@@ -71,9 +79,9 @@ L.push('The test profile turns off or blackholes Chrome\'s own Google services (
 const domFile = path.join(ROOT, 'eval/out/dom-safety.json');
 if (fs.existsSync(domFile)) {
   const d = JSON.parse(fs.readFileSync(domFile, 'utf8'));
-  fs.writeFileSync(path.join(ROOT, `eval/receipts/${day}-dom-safety.json`), JSON.stringify(d, null, 1));
+  keepWrite(path.join(ROOT, `eval/receipts/${day}-dom-safety${SFX}.json`), JSON.stringify(d, null, 1));
   L.push('## DOM safety cases', '');
-  L.push(`\`npm run test:dom\` (${d.at}, commit \`${d.gitHead?.slice(0, 7)}\`${d.gitDirty ? ` plus uncommitted ${(d.gitDirtyFiles ?? []).join(', ') || `${d.gitDirty} files`}` : ''}), receipt [\`receipts/${day}-dom-safety.json\`](receipts/${day}-dom-safety.json): ${d.results.filter((x) => x.ok).length}/${d.results.length} pass.`, '');
+  L.push(`\`npm run test:dom\` (${d.at}, commit \`${d.gitHead?.slice(0, 7)}\`${d.gitDirty ? ` plus uncommitted ${(d.gitDirtyFiles ?? []).join(', ') || `${d.gitDirty} files`}` : ''}), receipt [\`receipts/${day}-dom-safety${SFX}.json\`](receipts/${day}-dom-safety${SFX}.json): ${d.results.filter((x) => x.ok).length}/${d.results.length} pass.`, '');
   for (const x of d.results) L.push(`- ${x.ok ? 'pass' : 'FAIL'}: ${x.name}`);
   L.push('');
 }
@@ -137,5 +145,5 @@ for (const f of others) {
     ? 'Both checkpoints share the architecture and the MTP head (trained for youxai-apply-2b), so read the speed rows as two single runs, not as a model difference.'
     : 'Read the speed rows as two single runs, not as a controlled benchmark.'), '');
 }
-fs.writeFileSync(path.join(ROOT, 'eval/RESULTS.md'), L.join('\n') + '\n');
-console.log(`wrote eval/RESULTS.md and ${path.relative(ROOT, keep)}`);
+fs.writeFileSync(path.join(ROOT, `eval/RESULTS${SFX}.md`), L.join('\n') + '\n');
+console.log(`wrote eval/RESULTS${SFX}.md and ${path.relative(ROOT, keep)}`);

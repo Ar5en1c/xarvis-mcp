@@ -12,12 +12,14 @@
 // xarvis_run_local_task, the same path an outside agent uses. Approval cards are approved by the runner (these are
 // throwaway task pages); every card is recorded. When the task reports done, the runner presses Stop in the panel.
 //
-// node eval/miniwob/run-miniwob.mjs [--seeds 0,1,2] [--tasks a,b] [--max-steps 10] [--resume] [--probe 10]
-// Weights: XARVIS_MODEL_DIR (default youxai-dom-2b v3.1). Output: eval/out/miniwob-<model>.json, written after
-// every episode so an interrupted run continues with --resume.
+// node eval/miniwob/run-miniwob.mjs [--seeds 0,1,2] [--tasks a,b] [--max-steps 10] [--resume] [--probe 10] [--tag name]
+// Weights: XARVIS_MODEL_DIR (default youxai-dom-2b v3.1). Output: eval/out/miniwob-<model>[-<tag>].json, written after
+// every episode so an interrupted run continues with --resume. --tag names a harness version, so a rerun on a changed
+// extension never overwrites the receipts of an earlier one.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { ROOT, PORTS, MODEL_DIR } from '../../scripts/lib/paths.mjs';
 import { VENDOR, MINIWOB_COMMIT, MINIWOB_HTML_TREE, listFiles, sha256File, registryIds } from '../../scripts/fetch-miniwob.mjs';
 import { startLive, OUT, sleep, modelNameOf } from '../lib/live.mjs';
@@ -29,6 +31,8 @@ const SEEDS = opt('seeds', '0,1,2').split(',').map(Number);
 const MAX_STEPS = Number(opt('max-steps', '10'));
 const PROBE = Number(opt('probe', '10'));
 const RESUME = argv.includes('--resume');
+const TAG = opt('tag', null);
+if (TAG !== null && !/^[a-z0-9-]+$/.test(TAG)) throw Error('--tag takes lower case letters, digits and -');
 const EPISODE_MS = 10 * 60_000;
 const HARD_MS = 4 * 60_000; // per episode wall cap: Stop is pressed after this
 const DATA_MODE = 'train'; // the Python environment's default data_mode
@@ -55,7 +59,7 @@ const only = opt('tasks', null)?.split(',');
 const TASKS = taskList.tasks.filter((t) => t.included && (!only || only.includes(t.task))).map((t) => t.task);
 
 const modelName = modelNameOf(MODEL_DIR);
-const outFile = path.join(OUT, `miniwob-${modelName.replace(/[^A-Za-z0-9._-]+/g, '_')}.json`);
+const outFile = path.join(OUT, `miniwob-${modelName.replace(/[^A-Za-z0-9._-]+/g, '_')}${TAG ? `-${TAG}` : ''}.json`);
 fs.mkdirSync(OUT, { recursive: true });
 const prev = RESUME && fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : null;
 const receipt = prev ?? {
@@ -63,12 +67,12 @@ const receipt = prev ?? {
   protocol: {
     miniwob: { repo: manifest.repo, commit: MINIWOB_COMMIT, htmlTree: MINIWOB_HTML_TREE, manifestSha256, files: Object.keys(manifest.files).length },
     taskList: 'eval/miniwob/tasks.json', registryTasks: taskList.registryTasks, includedTasks: taskList.included, seeds: SEEDS, maxSteps: MAX_STEPS,
-    dataMode: DATA_MODE, episodeMaxTimeMs: EPISODE_MS, defaultEpisodeMaxTimeMs: 10000, hardWallMsPerEpisode: HARD_MS,
+    harness: TAG, dataMode: DATA_MODE, episodeMaxTimeMs: EPISODE_MS, defaultEpisodeMaxTimeMs: 10000, hardWallMsPerEpisode: HARD_MS,
     success: 'WOB_RAW_REWARD_GLOBAL >= 1 once WOB_DONE_GLOBAL is true (the task\'s own JavaScript verifier)',
     decoding: 'greedy, plain decode (turbo off) for the episodes; MTP only in the speed probe', approvals: 'every approval card approved by the runner and recorded',
   },
 };
-if (prev && (JSON.stringify(prev.protocol.seeds) !== JSON.stringify(SEEDS) || prev.protocol.maxSteps !== MAX_STEPS)) throw Error('--resume with different seeds or max steps');
+if (prev && (JSON.stringify(prev.protocol.seeds) !== JSON.stringify(SEEDS) || prev.protocol.maxSteps !== MAX_STEPS || (prev.protocol.harness ?? null) !== TAG)) throw Error('--resume with different seeds, max steps or tag');
 const save = () => fs.writeFileSync(outFile, JSON.stringify(receipt, null, 1));
 const doneKey = new Set(receipt.episodes.map((e) => `${e.task}#${e.seed}`));
 
@@ -77,7 +81,9 @@ const L = await startLive({ label: 'miniwob', statics: [{ port: MW_PORT, root: p
 const { panel, page, tool, model } = L;
 receipt.model ??= L.info.model;
 if (receipt.model.dir !== L.info.model.dir) throw Error(`--resume with another model (${receipt.model.dir})`);
-const session = { startedAt: new Date().toISOString(), ...L.info };
+// The code the run used: commit and any uncommitted files (the extension is built from the working tree).
+const git = { head: execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim(), dirty: execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean) };
+const session = { startedAt: new Date().toISOString(), git, ...L.info };
 receipt.sessions.push(session);
 let fatal = null;
 try {

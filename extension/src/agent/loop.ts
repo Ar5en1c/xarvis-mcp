@@ -5,6 +5,7 @@ import type { Action, SnapshotIndex } from '../contract/contract.ts';
 import { buildMessages, repairMessages, type ChatMsg, type HistoryStep } from '../contract/prompt.ts';
 import { verifyAction } from '../contract/verify.ts';
 import { needsApproval } from '../contract/risk.ts';
+import { clip } from '../contract/snapshot.ts';
 
 export interface PageSnapshot { text: string; index: SnapshotIndex }
 export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number; tau?: number | null }
@@ -56,6 +57,13 @@ export interface RunResult {
 export function gateNeeded(a: Action, index: SnapshotIndex): boolean {
   const e = a.target ? index[a.target] : undefined;
   return a.requires_approval || needsApproval(a.action, e?.risk);
+}
+
+/** Extracted data as one short line: table rows as cell texts joined by " | ", rows by "; ", cut to 300 characters. */
+export function dataText(data: unknown): string {
+  const rows = (data as { rows?: unknown })?.rows;
+  const t = Array.isArray(rows) ? rows.map((r) => Object.values(r as Record<string, unknown>).map(String).join(' | ')).join('; ') : JSON.stringify(data) ?? '';
+  return clip(t, 300);
 }
 
 export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Promise<RunResult> {
@@ -130,7 +138,9 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     rec.repaired = rec.repaired || !!r.repaired;
     rec.outcome = r.ok ? (approved ? 'ok (approved)' : 'ok') : `failed: ${r.detail}`;
     if (r.data !== undefined) { rec.data = r.data; extracted.push(r.data); }
-    history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
+    // What extract read goes back to the model in HISTORY (the page may not show it in the snapshot).
+    const seen = r.ok && r.data !== undefined ? `${rec.outcome}: ${dataText(r.data)}` : rec.outcome;
+    history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
     steps.push(rec); deps.onStep?.(rec);
   }
   return end('max_steps', `reached ${maxSteps} steps`);

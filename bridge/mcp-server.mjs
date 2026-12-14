@@ -30,8 +30,8 @@ export const proofOf = (token, label, nonce) => crypto.createHmac('sha256', toke
 export const TOOLS = [
   {
     name: 'xarvis_snapshot',
-    description: 'Compact text snapshot of a browser tab (xarvis.dom_action.v1): numbered interactive elements like [e3] button label="Submit" risk="destructive". At most 800 tokens. No screenshot leaves the machine.',
-    inputSchema: { type: 'object', properties: { tab: { type: 'string', description: 'Substring of the tab URL. Default: the last active web tab.' } }, additionalProperties: false },
+    description: 'Compact text snapshot of a browser tab (xarvis.dom_action.v1): numbered interactive elements like [e3] button label="Submit" risk="destructive", headings, and short blocks of visible page text (# lines). With a goal, a page that does not fit the budget keeps what matches the goal best. 800 tokens unless maxTokens says otherwise. No screenshot leaves the machine.',
+    inputSchema: { type: 'object', properties: { tab: { type: 'string', description: 'Substring of the tab URL. Default: the last active web tab.' }, goal: { type: 'string', description: 'What you are about to do on the page, in plain words (optional).' }, maxTokens: { type: 'integer', minimum: 200, maximum: 4000, description: 'Token budget, default 800.' } }, additionalProperties: false },
   },
   {
     name: 'xarvis_act',

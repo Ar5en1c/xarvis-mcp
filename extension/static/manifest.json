@@ -34,6 +34,19 @@
         "file:///*"
       ],
       "js": [
+        "recorder.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
         "content.js"
       ],
       "run_at": "document_idle",

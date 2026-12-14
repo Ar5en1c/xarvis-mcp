@@ -31,7 +31,14 @@ export interface ElementDesc {
   ref: number;
 }
 
-export type SnapItem = { t: 'ctx'; prefix: '#' | '!'; text: string; inViewport: boolean } | { t: 'el'; el: ElementDesc };
+/**
+ * ctx: a heading or alert line. text: a block of visible page text that is not part of a control (rendered like a
+ * heading line, with the # prefix, but kept after the elements when the budget is short).
+ */
+export type SnapItem = { t: 'ctx'; prefix: '#' | '!'; text: string; inViewport: boolean; isText?: boolean } | { t: 'el'; el: ElementDesc };
+
+/** Visible text blocks are clipped to this many characters (headings keep meta_clip.context_line). */
+export const TEXT_MAX = 200;
 
 export interface PageMeta { url: string; title: string; scrollY: number; scrollHeight: number }
 
@@ -108,24 +115,30 @@ const header = (m: PageMeta): string[] => [
   CONTRACT.snapshot.separator,
 ];
 
+const ctxLine = (it: Extract<SnapItem, { t: 'ctx' }>): string => `${it.prefix} ${clip(it.text, it.isText ? TEXT_MAX : CLIP.context_line)}`;
+
 /**
- * Render items (document order) into a snapshot that fits the budget. Priority when cutting: alerts,
- * then items in the viewport, then the rest in document order. Output keeps document order and ids
- * are 1..N over the elements kept.
+ * Render items (document order) into a snapshot that fits the budget. Priority when cutting: alerts, then items in the
+ * viewport (elements and headings before text blocks), then the rest (again text blocks last). With scores (a goal
+ * aware snapshot, one score per item), alerts still come first, then higher scores; items that tie keep that order.
+ * Output keeps document order and ids are 1..N over the elements kept.
  */
-export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNAPSHOT_MAX_CHARS, maxTokens = SNAPSHOT_MAX_TOKENS): SnapshotResult {
+export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNAPSHOT_MAX_CHARS, maxTokens = SNAPSHOT_MAX_TOKENS, scores?: number[]): SnapshotResult {
   const head = header(meta).join('\n');
   const FOOTER = '\n... 9999 more elements (scroll to see)';
-  const lineOf = (it: SnapItem): string => '\n' + (it.t === 'ctx' ? `${it.prefix} ${clip(it.text, CLIP.context_line)}` : `[e9999] ${elementBody(it.el)}`);
+  const lineOf = (it: SnapItem): string => '\n' + (it.t === 'ctx' ? ctxLine(it) : `[e9999] ${elementBody(it.el)}`);
   const cost = items.map((it) => { const l = lineOf(it); return { c: l.length, t: estimateTokens(l) }; });
   const order = items.map((_, i) => i);
   const rank = (i: number): number => {
     const it = items[i];
     if (it.t === 'ctx' && it.prefix === '!') return 0;
     const inView = it.t === 'ctx' ? it.inViewport : it.el.inViewport;
-    return inView ? 1 : 2;
+    const text = it.t === 'ctx' && it.isText ? 1 : 0;
+    return inView ? 1 + text : 3 + text;
   };
-  order.sort((a, b) => rank(a) - rank(b) || a - b);
+  const alert = (i: number): number => (rank(i) === 0 ? 0 : 1);
+  const sc = (i: number): number => scores?.[i] ?? 0;
+  order.sort((a, b) => alert(a) - alert(b) || sc(b) - sc(a) || rank(a) - rank(b) || a - b);
   const keep = new Set<number>();
   // Line estimates add up to at least the estimate of the joined text: every character is counted once and each line rounds up.
   let usedC = head.length, usedT = estimateTokens(head);
@@ -142,7 +155,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
   let n = 0, omitted = 0;
   items.forEach((it, i) => {
     if (!keep.has(i)) { if (it.t === 'el') omitted++; return; }
-    if (it.t === 'ctx') { lines.push(`${it.prefix} ${clip(it.text, CLIP.context_line)}`); return; }
+    if (it.t === 'ctx') { lines.push(ctxLine(it)); return; }
     const id = `e${++n}`;
     lines.push(`[${id}] ${elementBody(it.el)}`);
     const entry: IndexEntry = { kind: it.el.kind, label: clip(it.el.label || '', LABEL_MAX) };

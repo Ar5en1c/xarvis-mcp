@@ -4,7 +4,7 @@ import type { Action, SnapshotIndex } from '../contract/contract.ts';
 import type { ChatMsg } from '../contract/prompt.ts';
 
 export type ContentRequest =
-  | { to: 'content'; type: 'snapshot' }
+  | { to: 'content'; type: 'snapshot'; goal?: string; maxTokens?: number }
   | { to: 'content'; type: 'execute'; action: Action; approved: boolean; approvedLabel?: string; approvedOption?: string; approvedCtx?: string; approvedDestructive?: boolean; gen?: string };
 
 export interface SnapshotReply { ok: boolean; gen?: string; text: string; index: SnapshotIndex; elements: number; omitted: number; chars: number; tokens: number; detail?: string }

@@ -4,6 +4,8 @@
 import type { Kind, ElState } from '../contract/contract.ts';
 import { classifyRisk, normText } from '../contract/risk.ts';
 import { clip, formatSnapshot, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
+import { scoreForGoal, type RankDoc } from '../contract/rank.ts';
+import { SNAPSHOT_MAX_TOKENS } from '../contract/contract.ts';
 
 const INTERACTIVE = [
   'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
@@ -13,14 +15,22 @@ const INTERACTIVE = [
 ].join(',');
 const CONTEXT = 'h1,h2,h3,legend,[role=heading],[role=alert],[role=status],dialog[open] > h2';
 const ANY = `${INTERACTIVE},${CONTEXT}`;
+const ARIA_WRAP = '[role=tab],[role=menuitem],[role=option],[role=treeitem]';
+/** Controls whose nested controls are part of them. */
+const WRAPS = 'a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=treeitem]';
 const BUTTON_INPUTS = new Set(['submit', 'button', 'reset', 'image']);
 
 /** The latest snapshot: id -> element. Ids from an older snapshot are gone. */
-let current: { byId: Map<string, Element>; result: SnapshotResult; gen: string } | null = null;
+let current: { byId: Map<string, Element>; result: SnapshotResult; gen: string; clickables: WeakSet<Element> } | null = null;
 /** A fresh token per snapshot: an action carries the token of the snapshot its ids came from. */
 export const snapshotGen = (): string | null => current?.gen ?? null;
 export const elementFor = (id: string): Element | undefined => current?.byId.get(id);
 export const lastSnapshot = (): SnapshotResult | null => current?.result ?? null;
+/**
+ * The kind the latest snapshot gave el: its own kind, or button for an element indexed only because it has a click
+ * listener (a span, div or list item with no role).
+ */
+export const snapKindOf = (el: Element): Kind | null => kindOf(el) ?? (current?.clickables.has(el) ? 'button' : null);
 
 const txt = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -93,6 +103,26 @@ export function contextOf(el: Element): string {
     if (t.length > own.length) return clip(t, 80);
   }
   return '';
+}
+
+/**
+ * Words around an element for the goal ranking only (never rendered, never on an approval card): the first ancestor
+ * that shows clearly more than the element's own name (its row or card, if at most 200 characters), and the nearest
+ * heading or legend before it. The same rule as the measured Tier 0 prototype (eval/compress/tier0.js).
+ */
+export function rankContext(el: Element, own: string): string {
+  let row = '';
+  for (let p = el.parentElement, up = 0; p && p !== document.body && up < 6; p = p.parentElement, up++) {
+    const t = txt((p as HTMLElement).innerText ?? p.textContent);
+    if (t.length > own.length + 2) { row = t.length <= 200 ? t : ''; break; }
+  }
+  let head = '';
+  for (let p: Element | null = el; p && !head; p = p.parentElement) {
+    if (p.matches('fieldset')) head = txt(p.querySelector('legend')?.textContent);
+    let s = p.previousElementSibling;
+    for (let i = 0; s && i < 4 && !head; s = s.previousElementSibling, i++) if (/^H[1-4]$/.test(s.tagName) || s.getAttribute('role') === 'heading') head = txt(s.textContent);
+  }
+  return [head && head !== own && !row.includes(head) ? head : '', row.replace(own, '')].filter(Boolean).join(' ');
 }
 
 /** What the page shows for an element, CSS generated text included (for approval cards). */
@@ -295,13 +325,99 @@ function ownedByCombobox(el: Element, owned: Set<Element>): boolean {
   return !!lb && owned.has(lb);
 }
 
-export function takeSnapshot(): SnapshotResult {
-  const nodes = collect(document, ANY);
+/**
+ * Elements the page gave a click style listener, as told by the MAIN world recorder (recorder.ts) for a fresh nonce, plus
+ * elements with an onclick attribute. Without the recorder (a page opened before the extension loaded) only the
+ * attribute counts.
+ */
+export function probeClickables(): Set<Element> {
+  const found = new Set<Element>();
+  const nonce = `xarvis-${crypto.randomUUID()}`;
+  const on = (e: Event): void => { const t = e.composedPath()[0]; if (t instanceof Element) found.add(t); };
+  document.addEventListener(nonce, on, true);
+  try { document.dispatchEvent(new CustomEvent('xarvis:probe', { detail: nonce })); } finally { document.removeEventListener(nonce, on, true); }
+  for (const el of collect(document, '[onclick]')) found.add(el);
+  return found;
+}
+
+/** Text inside these is not free page text: it belongs to a control, a heading line, or is not shown. */
+const NOT_TEXT = 'script,style,template,noscript,option,select,textarea,button,a[href],summary,[role=button],[role=link],[role=option],[role=listbox],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[role=combobox],[aria-hidden=true],[contenteditable=""],[contenteditable=true],' + CONTEXT;
+
+const displayCache = new Map<Element, string>();
+const displayOf = (el: Element): string => { let d = displayCache.get(el); if (d === undefined) { d = getComputedStyle(el).display; displayCache.set(el, d); } return d; };
+
+/** The nearest ancestor (or el) that lays out as a block: text nodes are grouped into lines by it. */
+function blockOf(el: Element): Element {
+  let b: Element = el;
+  while (b.parentElement && b !== document.body && /^(inline|contents)/.test(displayOf(b))) b = b.parentElement;
+  return b;
+}
+
+/**
+ * Visible page text that is not part of a control, grouped by block (MiniWoB++ miss audit gap G2): the numbers, the
+ * question in a popup, a paragraph, table cells, the plain text label next to an unlabeled input. kept are the elements
+ * the snapshot lists; text inside them is already their label (tables excepted: their cells are text).
+ */
+function textBlocks(kept: Set<Element>): Map<Element, string> {
+  // A table row is one line, its cells joined by " | ".
+  const CELL = 'td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]';
+  const parts = new Map<Element, { key: Element; v: string }[]>();
+  const walk = (root: Document | ShadowRoot): void => {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const v = n.nodeValue ?? '';
+      if (!v.trim()) continue;
+      const p = n.parentElement;
+      if (!p || p.closest(NOT_TEXT)) continue;
+      const lab = p.closest('label');
+      if (lab && (lab as HTMLLabelElement).control) continue;
+      let inKept = false;
+      for (let a: Element | null = p; a; a = a.parentElement) if (kept.has(a) && kindOf(a) !== 'table') { inKept = true; break; }
+      if (inKept) continue;
+      if (!isVisible(p)) continue;
+      let b = blockOf(p);
+      let key = b;
+      const cell = p.closest(CELL);
+      if (cell && (b === cell || cell.contains(b)) && cell.parentElement) { key = cell; b = cell.parentElement; }
+      let arr = parts.get(b);
+      if (!arr) { arr = []; parts.set(b, arr); }
+      arr.push({ key, v });
+    }
+  };
+  walk(document);
+  for (const el of collect(document, '*')) if (el.shadowRoot) walk(el.shadowRoot);
+  const out = new Map<Element, string>();
+  for (const [b, arr] of parts) {
+    const t = txt(arr.map((x, i) => (i && x.key !== arr[i - 1].key && x.key.matches(CELL) ? ' | ' : ' ') + x.v).join(''));
+    if (t) out.set(b, t);
+  }
+  return out;
+}
+
+export interface SnapshotOptions {
+  /** What the agent is about to do: with a goal, the budget keeps the items that match it best (Tier 1, rank.ts). */
+  goal?: string;
+  /** Token budget (contract default 800); the character budget scales with it at 4 characters a token. */
+  maxTokens?: number;
+}
+
+export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
+  displayCache.clear();
+  const clickable = probeClickables();
+  const nodes = collect(document, '*');
   const owned = new Set<Element>();
-  for (const el of nodes) if (kindOf(el) === 'combobox') { const lb = listboxOf(el); if (lb) owned.add(lb); }
+  for (const el of nodes) if (el.matches(ANY) && kindOf(el) === 'combobox') { const lb = listboxOf(el); if (lb) owned.add(lb); }
+  // A clickable that holds a visible control or a named visible clickable is a container (a list, a card grid): its
+  // children are listed instead. Unnamed icons inside a row (a trash or star icon) do not make the row a container.
+  const holder = new Set<Element>();
+  const mark = (el: Element): void => { for (let p = el.parentElement; p && !holder.has(p); p = p.parentElement) holder.add(p); };
+  for (const c of clickable) if (!c.matches(INTERACTIVE) && isVisible(c) && labelFor(c, 'button')) mark(c);
+  for (const el of nodes) if (el.matches(INTERACTIVE) && !el.matches('table,[role=grid],[role=table]') && isVisible(el)) mark(el);
   const items: SnapItem[] = [];
   const els: Element[] = [];
   const kept = new Set<Element>();
+  const clickKept = new WeakSet<Element>();
+  const order: { el: Element; item: SnapItem }[] = [];
   for (const el of nodes) {
     if (el.matches(CONTEXT) && !el.matches(INTERACTIVE)) {
       if (!isVisible(el)) continue;
@@ -310,25 +426,55 @@ export function takeSnapshot(): SnapshotResult {
       if (role === 'heading' && level > 3) continue;
       const t = txt(el.textContent);
       if (!t) continue;
-      items.push({ t: 'ctx', prefix: role === 'alert' || role === 'status' ? '!' : '#', text: t, inViewport: inViewport(el) });
+      order.push({ el, item: { t: 'ctx', prefix: role === 'alert' || role === 'status' ? '!' : '#', text: t, inViewport: inViewport(el) } });
       continue;
     }
-    const kind = kindOf(el);
+    let kind = el.matches(INTERACTIVE) ? kindOf(el) : null;
+    let viaListener = false;
+    if (!kind && clickable.has(el) && !holder.has(el) && el !== document.body && el !== document.documentElement) {
+      kind = el.tagName === 'A' ? 'link' : 'button';
+      viaListener = true;
+    }
     if (!kind) continue;
     if (ownedByCombobox(el, owned)) continue;
     if (!isVisible(el) && !proxyLabel(el)) continue;
-    // A control nested in a button or link we already list is part of it (a table is a container, not a control).
-    const parentCtl = el.parentElement?.closest('a[href],button,[role=button],[role=link]');
+    // A control nested in a button, link, tab, menu item or option we already list is part of it (the link inside a
+    // tab is the same target as the tab).
+    const parentCtl = el.parentElement?.closest(WRAPS);
     if (parentCtl && kept.has(parentCtl)) continue;
     if (kind === 'table' && tableShape(el).rows === 0) continue;
+    // An ARIA tab, menu item or option that wraps one native button or link with the same name is listed as that
+    // control, which is what takes the click (a jQuery UI tab and its link were two entries with one name).
+    if (el.matches(ARIA_WRAP) && !el.matches('a[href],button')) {
+      const inner = el.querySelectorAll('a[href],button');
+      if (inner.length === 1 && normText(labelFor(inner[0], kindOf(inner[0]) ?? 'button')) === normText(labelFor(el, kind))) continue;
+    }
+    if (viaListener && !labelFor(el, kind)) continue; // an unnamed icon says nothing the model can use
     els.push(el); kept.add(el);
-    items.push({ t: 'el', el: describe(el, kind, els.length - 1) });
+    if (viaListener) clickKept.add(el);
+    order.push({ el, item: { t: 'el', el: describe(el, kind, els.length - 1) } });
   }
+  // Free text blocks, placed in document order among the items (a block comes before the elements inside it).
+  const blocks = textBlocks(kept);
+  const pos = new Map<Element, number>();
+  nodes.forEach((n, i) => pos.set(n, i));
+  const withText = order.map((o) => ({ at: pos.get(o.el) ?? 0, item: o.item }));
+  for (const [b, t] of blocks) withText.push({ at: (pos.get(b) ?? -1) + 0.5, item: { t: 'ctx', prefix: '#', text: t, inViewport: inViewport(b), isText: true } });
+  withText.sort((a, b) => a.at - b.at);
+  for (const w of withText) items.push(w.item);
   const meta = { url: location.href, title: document.title, scrollY: scrollY, scrollHeight: document.documentElement.scrollHeight };
-  const result = formatSnapshot(meta, items);
+  const maxTokens = Math.max(200, Math.min(4000, Math.round(opts.maxTokens ?? SNAPSHOT_MAX_TOKENS)));
+  let scores: number[] | undefined;
+  if (opts.goal && opts.goal.trim()) {
+    const docs: RankDoc[] = items.map((it) => it.t === 'ctx'
+      ? { name: it.text, inViewport: it.inViewport }
+      : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
+    scores = scoreForGoal(opts.goal, docs);
+  }
+  const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, scores);
   const byId = new Map<string, Element>();
   for (const [id, ref] of Object.entries(result.refs)) byId.set(id, els[ref]);
-  current = { byId, result, gen: crypto.randomUUID() };
+  current = { byId, result, gen: crypto.randomUUID(), clickables: clickKept };
   return result;
 }
 

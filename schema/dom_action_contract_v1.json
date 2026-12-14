@@ -14,7 +14,7 @@
     "meta_lines": ["url", "title", "scroll"],
     "separator": "---",
     "context_line_prefixes": {
-      "#": "heading (h1 to h3, legend, dialog title)",
+      "#": "heading (h1 to h3, legend, dialog title), or a block of visible page text that is not part of a control (up to 200 characters; kept after elements and headings when the budget is short)",
       "!": "alert or status message (role=alert, role=status)"
     },
     "element_line": "[e<N>] <kind>[<qualifier>] <attributes>",
@@ -40,7 +40,7 @@
       "risk": { "form": "risk=\"destructive\"", "rule": "set by code from safety.destructive_patterns; the only risk value in v1" }
     },
     "escaping": "Inside quoted values, backslash becomes \\\\ and double quote becomes \\\". Newlines and runs of whitespace collapse to one space. Values longer than their limit are cut and end with ...",
-    "truncation": "The budget is max_tokens by token_estimate and max_chars, whichever binds first. When it is reached, alert lines (!) come first, then lines inside the viewport, then the rest in document order; the snapshot then ends with the line: ... <N> more elements (scroll to see)",
+    "truncation": "The budget is max_tokens by token_estimate and max_chars, whichever binds first. When it is reached, alert lines (!) come first, then lines inside the viewport (elements and headings before text blocks), then the rest (text blocks last), in document order within each group; with a goal (Tier 1), alert lines first, then items by BM25 score against the goal, ties in that same order; the snapshot then ends with the line: ... <N> more elements (scroll to see)",
     "example": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:17892/onboarding.html\ntitle: Acme Cloud signup\nscroll: 0/1480\n---\n# Create your workspace\n! Work email is required\n[e1] input[type=email] label=\"Work Email\" val=\"\" req\n[e2] select label=\"Country\" val=\"Choose...\" opts=[\"Choose...\",\"US\",\"CA\",\"UK\"]\n[e3] combobox label=\"Team size\" val=\"\" state=collapsed\n[e4] checkbox label=\"I agree to the Terms\" state=unchecked req\n[e5] button label=\"Submit Application\" risk=\"destructive\""
   },
 
@@ -110,7 +110,7 @@
     "history_line": "{n}. {action} {target} \"{value}\" -> {outcome}",
     "history_empty": "(none)",
     "history_max_lines": 8,
-    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars, then backslash becomes \\\\ and double quote becomes \\\"; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>. A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
+    "history_rules": "target is the id the step used, or - when null; value is cut to 40 chars, then backslash becomes \\\\ and double quote becomes \\\"; outcome is one of: ok, ok (approved), failed: <reason>, rejected by user, invalid: <verifier error>; after an extract, ok is followed by a colon and the data read (table rows as cell texts joined by \" | \", rows by \"; \", cut to 300 characters). A step whose reply failed verification twice is shown as: {n}. ? - \"\" -> invalid: <first error>",
     "assistant": "the canonical one line JSON action and nothing else"
   },
 

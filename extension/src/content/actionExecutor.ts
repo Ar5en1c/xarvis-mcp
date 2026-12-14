@@ -4,7 +4,8 @@
 import type { Action, Kind } from '../contract/contract.ts';
 import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
 import { clip, LABEL_MAX } from '../contract/snapshot.ts';
-import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, valueOf } from './domObserver.ts';
+import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, snapKindOf, valueOf } from './domObserver.ts';
+import { toTime24 } from './values.ts';
 
 export interface ExecResult {
   ok: boolean;
@@ -89,6 +90,9 @@ export function toIsoDate(v: string): string {
   return s;
 }
 
+/** The value a fill should set: dates and times in the format their input takes, anything else as given. */
+const fillValue = (el: Element, v: string): string => el instanceof HTMLInputElement ? (el.type === 'date' ? toIsoDate(v) : el.type === 'time' ? toTime24(v) : v) : v;
+
 /** fill: one shot with the native setter. */
 function fillOnce(el: Element, value: string): void {
   const h = el as HTMLElement;
@@ -131,7 +135,7 @@ async function fillTyped(el: Element, value: string): Promise<void> {
 function currentValue(el: Element, kind: Kind): string { return valueOf(el, kind) ?? ''; }
 function fillOk(el: Element, kind: Kind, want: string): boolean {
   const got = currentValue(el, kind);
-  return el instanceof HTMLInputElement && el.type === 'date' ? got === toIsoDate(want) : txt(got) === txt(want);
+  return el instanceof HTMLInputElement && (el.type === 'date' || el.type === 'time') ? got === fillValue(el, want) : txt(got) === txt(want);
 }
 
 /** Visible options of a combobox's listbox, or of any listbox that is open on the page. */
@@ -267,7 +271,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   const el = a.target ? elementFor(a.target) : undefined;
   if (!el) return { ok: false, detail: `target ${a.target} is not in the latest snapshot` };
   if (!el.isConnected) return { ok: false, detail: `target ${a.target} left the page; take a new snapshot` };
-  const kind = kindOf(el);
+  const kind = snapKindOf(el);
   if (!kind) return { ok: false, detail: `target ${a.target} is no longer an interactive element` };
   self = [el, clickTarget(el), ...Array.from((el as HTMLInputElement).labels ?? [])];
 
@@ -295,7 +299,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       return { ok: true, detail: `extracted ${data.rows.length} rows`, data };
     }
     case 'fill': {
-      const value = el instanceof HTMLInputElement && el.type === 'date' ? toIsoDate(a.value) : a.value;
+      const value = fillValue(el, a.value);
       const w = await watch(() => fillOnce(el, value), 600);
       if (fillOk(el, kind, value)) return { ok: true, detail: `value is "${txt(currentValue(el, kind)).slice(0, 40)}"`, mutations: w.mutations };
       const w2 = await watch(() => fillTyped(el, value), 900);
