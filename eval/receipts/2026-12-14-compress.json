@@ -1,12 +1,12 @@
 {
  "suite": "xarvis-compress",
- "generatedAt": "2026-12-14T05:30:30.842Z",
- "commit": "7450f3d",
+ "generatedAt": "2026-12-14T05:40:05.285Z",
+ "commit": "255dca4",
  "uncommitted": [],
  "fileSha256": {
   "eval/compress/tier0.js": "509934f4caec1271e573a331890eb37e677d230044a6716845f7ebd3704163af",
   "eval/compress/rank.mjs": "097f0036d7539a75e6526a2dd71acc7f51eed646a30147dae659894dba9b98ed",
-  "eval/compress/bench.mjs": "4efebcf9851d5a795fd48c051e7b70fffbc14bf688fbcc7b87833a1f1c1df03d",
+  "eval/compress/bench.mjs": "5d03de5a5a5fa01b405d639b0d2329d3a5a615c6576a867dfabf004773f462cd",
   "eval/compress/bench-model.mjs": "5bdcfc01aa45c515445366ee680dab03be0e0644a9db5f1b0b18800e169f8c4d",
   "eval/compress/goals.json": "0216f100a949087374618103c6aeaa4c93f6667da44be843fca9fa6b0231c593",
   "eval/compress/fixtures/flight-results.html": "fae45337bc993aa791523d1cd3c0e65a9b0558bd4d3237a252ac69a1abd1b665",
@@ -20,7 +20,7 @@
   "eval/compress/fixtures/store-catalog.html": "d26de758f8e8790f59f3e5a0b245d0994508a3943e56ecc2866eedba71806626"
  },
  "cpu": {
-  "at": "2026-12-14T05:25:59.534Z",
+  "at": "2026-12-14T05:37:43.188Z",
   "viewport": "1280x800",
   "tokenizer": "Qwen3.5 (tokenizer.json of qwen3.5-2b-g32-d8-v140k)",
   "ks": [
@@ -40,27 +40,27 @@
     "pw": {
      "chars": 30799,
      "tokens": 8890,
-     "msMedian": 12.519833999999719,
+     "msMedian": 11.968499999999949,
      "refs": 468,
      "actionableRefs": 129
     },
     "xarvis": {
      "chars": 1588,
      "tokens": 489,
-     "msMedian": 15.299999997019768,
+     "msMedian": 11.200000002980232,
      "elements": 23,
      "omitted": 115
     },
     "t0": {
      "chars": 21577,
      "tokens": 6578,
-     "msMedian": 4.5,
+     "msMedian": 3.600000001490116,
      "msAll": [
-      7.9,
-      4.5,
-      4.4,
       5.5,
-      4
+      3.6,
+      3.5,
+      3.5,
+      4.2
      ],
      "candidates": 169,
      "actionable": 139,
@@ -75,27 +75,27 @@
     "pw": {
      "chars": 136445,
      "tokens": 44679,
-     "msMedian": 69.56787499999973,
+     "msMedian": 43.550500000000284,
      "refs": 2153,
      "actionableRefs": 352
     },
     "xarvis": {
      "chars": 1667,
      "tokens": 548,
-     "msMedian": 42.19999999552965,
+     "msMedian": 39.19999999552965,
      "elements": 34,
      "omitted": 324
     },
     "t0": {
      "chars": 38858,
      "tokens": 14172,
-     "msMedian": 14.899999998509884,
+     "msMedian": 13,
      "msAll": [
-      18.4,
-      15.8,
-      14.9,
-      14.7,
-      14.3
+      15.7,
+      13.1,
+      12.8,
+      13,
+      12.6
      ],
      "candidates": 360,
      "actionable": 352,
@@ -110,27 +110,27 @@
     "pw": {
      "chars": 35555,
      "tokens": 12056,
-     "msMedian": 8.385375000001659,
+     "msMedian": 8.376916999999594,
      "refs": 428,
      "actionableRefs": 237
     },
     "xarvis": {
      "chars": 1512,
      "tokens": 573,
-     "msMedian": 12.199999995529652,
+     "msMedian": 12.100000001490116,
      "elements": 41,
      "omitted": 207
     },
     "t0": {
      "chars": 26352,
      "tokens": 9954,
-     "msMedian": 6.5,
+     "msMedian": 6.600000001490116,
      "msAll": [
-      7.4,
+      7.5,
       6.6,
-      6.5,
-      6.3,
-      6.5
+      6.6,
+      6.6,
+      6.6
      ],
      "candidates": 251,
      "actionable": 248,
@@ -145,25 +145,25 @@
     "pw": {
      "chars": 52702,
      "tokens": 17953,
-     "msMedian": 18.471666999999798,
+     "msMedian": 17.274083000000246,
      "refs": 869,
      "actionableRefs": 211
     },
     "xarvis": {
      "chars": 1646,
      "tokens": 539,
-     "msMedian": 26.600000001490116,
+     "msMedian": 26.399999998509884,
      "elements": 29,
      "omitted": 329
     },
     "t0": {
      "chars": 58641,
      "tokens": 24124,
-     "msMedian": 10.300000004470348,
+     "msMedian": 10,
      "msAll": [
-      11.3,
-      10.7,
-      10.3,
+      10.9,
+      11,
+      10,
       10,
       10
      ],
@@ -180,27 +180,27 @@
     "pw": {
      "chars": 80310,
      "tokens": 26999,
-     "msMedian": 34.134500000000116,
+     "msMedian": 35.02000000000044,
      "refs": 1375,
      "actionableRefs": 325
     },
     "xarvis": {
      "chars": 1488,
      "tokens": 505,
-     "msMedian": 38.899999998509884,
+     "msMedian": 38.30000000447035,
      "elements": 36,
      "omitted": 290
     },
     "t0": {
      "chars": 47809,
      "tokens": 16064,
-     "msMedian": 12,
+     "msMedian": 10.899999998509884,
      "msAll": [
-      12.7,
-      12.1,
-      12,
-      11.5,
-      11.2
+      12.3,
+      11.6,
+      10.9,
+      10.5,
+      10.6
      ],
      "candidates": 359,
      "actionable": 358,
@@ -215,27 +215,27 @@
     "pw": {
      "chars": 41716,
      "tokens": 13412,
-     "msMedian": 11.897166999999172,
+     "msMedian": 11.176250000000437,
      "refs": 535,
      "actionableRefs": 308
     },
     "xarvis": {
      "chars": 1549,
      "tokens": 543,
-     "msMedian": 15,
+     "msMedian": 14.700000002980232,
      "elements": 38,
      "omitted": 273
     },
     "t0": {
      "chars": 38660,
      "tokens": 13449,
-     "msMedian": 6.4000000059604645,
+     "msMedian": 6.399999998509884,
      "msAll": [
       7.5,
+      6.6,
       6.4,
-      6.9,
-      6.3,
-      6.1
+      6.1,
+      6
      ],
      "candidates": 312,
      "actionable": 311,
@@ -250,27 +250,27 @@
     "pw": {
      "chars": 27871,
      "tokens": 8513,
-     "msMedian": 10.133832999999868,
+     "msMedian": 10.193417000000409,
      "refs": 518,
      "actionableRefs": 117
     },
     "xarvis": {
      "chars": 1615,
      "tokens": 517,
-     "msMedian": 7.899999998509884,
+     "msMedian": 7.600000001490116,
      "elements": 28,
      "omitted": 89
     },
     "t0": {
      "chars": 15342,
      "tokens": 4729,
-     "msMedian": 3.0999999940395355,
+     "msMedian": 2.899999998509884,
      "msAll": [
-      4.1,
-      3,
-      3.1,
-      3.1,
-      2.9
+      3.9,
+      2.9,
+      2.9,
+      2.7,
+      2.7
      ],
      "candidates": 133,
      "actionable": 118,
@@ -285,26 +285,26 @@
     "pw": {
      "chars": 29182,
      "tokens": 10796,
-     "msMedian": 11.27862500000083,
+     "msMedian": 10.739791999998488,
      "refs": 621,
      "actionableRefs": 144
     },
     "xarvis": {
      "chars": 1594,
      "tokens": 544,
-     "msMedian": 17.900000005960464,
+     "msMedian": 15.799999997019768,
      "elements": 26,
      "omitted": 118
     },
     "t0": {
      "chars": 11872,
      "tokens": 4669,
-     "msMedian": 3.600000001490116,
+     "msMedian": 3.5,
      "msAll": [
       4.5,
       3.6,
-      3.6,
-      3.4,
+      3.5,
+      3.3,
       3.3
      ],
      "candidates": 149,
@@ -348,7 +348,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 9.785499999999956,
+     "rankMs": 2.0343330000000606,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -404,7 +404,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.8049169999999322,
+     "rankMs": 1.398584000000028,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -460,7 +460,7 @@
     },
     "t1lex": {
      "rank": 67,
-     "rankMs": 1.145499999999629,
+     "rankMs": 1.0710000000003674,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -516,7 +516,7 @@
     },
     "t1lex": {
      "rank": 29,
-     "rankMs": 1.2065840000000208,
+     "rankMs": 1.1612919999997757,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -572,7 +572,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.3177089999999225,
+     "rankMs": 1.1198749999998654,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -628,7 +628,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.1253750000000764,
+     "rankMs": 1.067167000000154,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -684,7 +684,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.9847909999989497,
+     "rankMs": 1.8126659999998083,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -740,7 +740,7 @@
     },
     "t1lex": {
      "rank": 5,
-     "rankMs": 2.151207999999315,
+     "rankMs": 1.7267499999998108,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -796,7 +796,7 @@
     },
     "t1lex": {
      "rank": 6,
-     "rankMs": 1.7519169999995938,
+     "rankMs": 1.6719580000008136,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -852,7 +852,7 @@
     },
     "t1lex": {
      "rank": 51,
-     "rankMs": 2.434041000000434,
+     "rankMs": 1.7119590000002063,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -908,7 +908,7 @@
     },
     "t1lex": {
      "rank": 3,
-     "rankMs": 1.9485839999997552,
+     "rankMs": 2.141958000000159,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -964,7 +964,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.0085830000007263,
+     "rankMs": 1.8954589999993914,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1020,7 +1020,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.486084000000119,
+     "rankMs": 1.4403329999995549,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1076,7 +1076,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.438958000000639,
+     "rankMs": 1.3182079999996859,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1132,7 +1132,7 @@
     },
     "t1lex": {
      "rank": 10,
-     "rankMs": 1.7725829999999405,
+     "rankMs": 1.3662080000003698,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1188,7 +1188,7 @@
     },
     "t1lex": {
      "rank": 14,
-     "rankMs": 1.3828749999993306,
+     "rankMs": 1.3221250000005966,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1244,7 +1244,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.3140839999996388,
+     "rankMs": 3.7405829999997877,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1300,7 +1300,7 @@
     },
     "t1lex": {
      "rank": 12,
-     "rankMs": 1.2596250000005966,
+     "rankMs": 1.297207999999955,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1356,7 +1356,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.0511660000011034,
+     "rankMs": 3.0600420000000668,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1412,7 +1412,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 3.2471669999995356,
+     "rankMs": 3.9567500000002838,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1468,7 +1468,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.821875000001455,
+     "rankMs": 3.3458330000003116,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1524,7 +1524,7 @@
     },
     "t1lex": {
      "rank": 98,
-     "rankMs": 2.5643329999984417,
+     "rankMs": 2.6205419999996593,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -1580,7 +1580,7 @@
     },
     "t1lex": {
      "rank": 3,
-     "rankMs": 2.5548340000004828,
+     "rankMs": 2.596958000000086,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1636,7 +1636,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 3.246500000001106,
+     "rankMs": 2.5941670000011072,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1692,7 +1692,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 2.0772089999991294,
+     "rankMs": 2.051041000000623,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1748,7 +1748,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.130290999999488,
+     "rankMs": 2.1264589999991586,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1804,7 +1804,7 @@
     },
     "t1lex": {
      "rank": 103,
-     "rankMs": 2.012291000000914,
+     "rankMs": 1.8845000000001164,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -1860,7 +1860,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.393500000000131,
+     "rankMs": 1.9821249999986321,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1916,7 +1916,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 1.9777500000000146,
+     "rankMs": 1.9031660000000556,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -1972,7 +1972,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 1.9613339999996242,
+     "rankMs": 1.8671249999988504,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2028,7 +2028,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 2.0700830000005226,
+     "rankMs": 1.7159169999995356,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2084,7 +2084,7 @@
     },
     "t1lex": {
      "rank": 1,
-     "rankMs": 1.8386669999999867,
+     "rankMs": 1.7539580000011483,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2140,7 +2140,7 @@
     },
     "t1lex": {
      "rank": 30,
-     "rankMs": 1.770542000000205,
+     "rankMs": 2.0544579999987036,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -2196,7 +2196,7 @@
     },
     "t1lex": {
      "rank": 17,
-     "rankMs": 1.7614169999997102,
+     "rankMs": 1.680832999998529,
      "recallAtK": {
       "15": false,
       "25": true,
@@ -2252,7 +2252,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.8022080000009737,
+     "rankMs": 1.7417079999995622,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2308,7 +2308,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 1.8302920000005543,
+     "rankMs": 1.7362080000002607,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2364,7 +2364,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6328749999993306,
+     "rankMs": 0.6241669999999431,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2420,7 +2420,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6163749999996071,
+     "rankMs": 0.5902920000007725,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2476,7 +2476,7 @@
     },
     "t1lex": {
      "rank": 8,
-     "rankMs": 0.6512920000004669,
+     "rankMs": 0.6026250000013533,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2532,7 +2532,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6301670000011654,
+     "rankMs": 0.8746250000003783,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2588,7 +2588,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6512080000011338,
+     "rankMs": 0.5888749999994616,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2644,7 +2644,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.607958000000508,
+     "rankMs": 0.5536250000004657,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2700,7 +2700,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.6621660000000702,
+     "rankMs": 0.6248749999995198,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2756,7 +2756,7 @@
     },
     "t1lex": {
      "rank": 0,
-     "rankMs": 0.5864999999994325,
+     "rankMs": 0.5692079999989801,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2812,7 +2812,7 @@
     },
     "t1lex": {
      "rank": 2,
-     "rankMs": 0.5531249999985448,
+     "rankMs": 0.54833299999882,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2868,7 +2868,7 @@
     },
     "t1lex": {
      "rank": 9,
-     "rankMs": 0.5594590000000608,
+     "rankMs": 0.5639159999991534,
      "recallAtK": {
       "15": true,
       "25": true,
@@ -2924,7 +2924,7 @@
     },
     "t1lex": {
      "rank": 61,
-     "rankMs": 0.6236250000001746,
+     "rankMs": 0.5536659999997937,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -2980,7 +2980,7 @@
     },
     "t1lex": {
      "rank": 48,
-     "rankMs": 0.6143750000010186,
+     "rankMs": 0.5618329999997513,
      "recallAtK": {
       "15": false,
       "25": false,
@@ -3007,13 +3007,13 @@
   "blockedRequests": 0
  },
  "model": {
-  "at": "2026-12-14T05:26:28.663Z",
+  "at": "2026-12-14T05:38:05.238Z",
   "model": {
    "name": "youxai-fit-0.8b (16 layer, q4 g32)",
    "dir": "/Users/kuldeepsingh/MyProjects/gemma4-webgpu-engine/.claude/worktrees/consolidate/weights/qwen3.5-0.8b-l16-lora-g32",
    "sha256": "2030282258f23efb3bdb794ee345b0db160364b0ed0915cab748f75bfe532fb1",
    "tap": 16,
-   "loadMs": 1759.7999999970198,
+   "loadMs": 1025.6000000014901,
    "adapter": {
     "vendor": "apple",
     "architecture": "metal-3",
@@ -3028,58 +3028,58 @@
    {
     "page": "job-application.html",
     "candidates": 139,
-    "embedMsTotal": 6335.999999992549,
-    "embedMsMedian": 45.30000000447035,
-    "goalEmbedMsMedian": 45.29999999701977
+    "embedMsTotal": 6822.29999999702,
+    "embedMsMedian": 48.79999999701977,
+    "goalEmbedMsMedian": 46.79999999701977
    },
    {
     "page": "pull-request.html",
     "candidates": 352,
-    "embedMsTotal": 16058.40000000596,
-    "embedMsMedian": 45.29999999701977,
-    "goalEmbedMsMedian": 45.80000000447035
+    "embedMsTotal": 17049.100000038743,
+    "embedMsMedian": 48.80000000447035,
+    "goalEmbedMsMedian": 46
    },
    {
     "page": "news-front.html",
     "candidates": 248,
-    "embedMsTotal": 11543.89999999851,
-    "embedMsMedian": 46.100000001490116,
-    "goalEmbedMsMedian": 48.29999999701977
+    "embedMsTotal": 12201.199999950826,
+    "embedMsMedian": 49.30000000447035,
+    "goalEmbedMsMedian": 46.5
    },
    {
     "page": "store-catalog.html",
     "candidates": 406,
-    "embedMsTotal": 19743.400000050664,
-    "embedMsMedian": 48.19999999552965,
-    "goalEmbedMsMedian": 45.399999998509884
+    "embedMsTotal": 20148.60000012815,
+    "embedMsMedian": 49.80000000447035,
+    "goalEmbedMsMedian": 45.79999999701977
    },
    {
     "page": "saas-table.html",
     "candidates": 358,
-    "embedMsTotal": 16994.500000029802,
-    "embedMsMedian": 47.100000001490116,
-    "goalEmbedMsMedian": 45.5
+    "embedMsTotal": 17538.000000044703,
+    "embedMsMedian": 49.5,
+    "goalEmbedMsMedian": 46.29999999701977
    },
    {
     "page": "issue-list.html",
     "candidates": 311,
-    "embedMsTotal": 14431.699999980628,
-    "embedMsMedian": 46.100000001490116,
-    "goalEmbedMsMedian": 45.5
+    "embedMsTotal": 14917.800000056624,
+    "embedMsMedian": 48.30000000447035,
+    "goalEmbedMsMedian": 46
    },
    {
     "page": "settings-modal.html",
     "candidates": 118,
-    "embedMsTotal": 5498.899999983609,
-    "embedMsMedian": 46.20000000298023,
-    "goalEmbedMsMedian": 45.899999998509884
+    "embedMsTotal": 5605,
+    "embedMsMedian": 48,
+    "goalEmbedMsMedian": 45.20000000298023
    },
    {
     "page": "flight-results.html",
     "candidates": 144,
-    "embedMsTotal": 6671.4000000059605,
-    "embedMsMedian": 46,
-    "goalEmbedMsMedian": 47.600000001490116
+    "embedMsTotal": 6691.599999979138,
+    "embedMsMedian": 46.899999998509884,
+    "goalEmbedMsMedian": 45.29999999701977
    }
   ],
   "goals": [
@@ -3087,8 +3087,8 @@
     "id": "job-1",
     "page": "job-application.html",
     "type": "literal",
-    "goalEmbedMs": 49.69999999552965,
-    "rankMs": 1.4934169999996811,
+    "goalEmbedMs": 50.899999998509884,
+    "rankMs": 1.653874999999971,
     "emb": {
      "rank": 114,
      "recallAtK": {
@@ -3110,8 +3110,8 @@
     "id": "job-2",
     "page": "job-application.html",
     "type": "literal",
-    "goalEmbedMs": 44.399999998509884,
-    "rankMs": 0.23699999999917054,
+    "goalEmbedMs": 46.100000001490116,
+    "rankMs": 0.2564170000005106,
     "emb": {
      "rank": 70,
      "recallAtK": {
@@ -3133,8 +3133,8 @@
     "id": "job-3",
     "page": "job-application.html",
     "type": "paraphrase",
-    "goalEmbedMs": 44.899999998509884,
-    "rankMs": 0.19891699999971024,
+    "goalEmbedMs": 44.600000001490116,
+    "rankMs": 0.22079200000007404,
     "emb": {
      "rank": 30,
      "recallAtK": {
@@ -3156,8 +3156,8 @@
     "id": "job-4",
     "page": "job-application.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.29999999701977,
-    "rankMs": 0.20099999999911233,
+    "goalEmbedMs": 46.29999999701977,
+    "rankMs": 0.2552079999986745,
     "emb": {
      "rank": 29,
      "recallAtK": {
@@ -3179,8 +3179,8 @@
     "id": "job-5",
     "page": "job-application.html",
     "type": "context",
-    "goalEmbedMs": 45.30000000447035,
-    "rankMs": 0.19945800000095915,
+    "goalEmbedMs": 46.79999999701977,
+    "rankMs": 0.24504200000046694,
     "emb": {
      "rank": 44,
      "recallAtK": {
@@ -3202,8 +3202,8 @@
     "id": "job-6",
     "page": "job-application.html",
     "type": "context",
-    "goalEmbedMs": 44.899999998509884,
-    "rankMs": 0.2025419999990845,
+    "goalEmbedMs": 47.900000005960464,
+    "rankMs": 0.21500000000014552,
     "emb": {
      "rank": 9,
      "recallAtK": {
@@ -3225,8 +3225,8 @@
     "id": "pr-1",
     "page": "pull-request.html",
     "type": "literal",
-    "goalEmbedMs": 51.20000000298023,
-    "rankMs": 0.6922089999970922,
+    "goalEmbedMs": 50.100000001490116,
+    "rankMs": 0.7721249999995052,
     "emb": {
      "rank": 37,
      "recallAtK": {
@@ -3248,8 +3248,8 @@
     "id": "pr-2",
     "page": "pull-request.html",
     "type": "literal",
-    "goalEmbedMs": 45.099999994039536,
-    "rankMs": 0.6077499999992142,
+    "goalEmbedMs": 44.600000001490116,
+    "rankMs": 0.629625000001397,
     "emb": {
      "rank": 144,
      "recallAtK": {
@@ -3271,8 +3271,8 @@
     "id": "pr-3",
     "page": "pull-request.html",
     "type": "paraphrase",
-    "goalEmbedMs": 46.400000005960464,
-    "rankMs": 0.5677079999986745,
+    "goalEmbedMs": 45.29999999701977,
+    "rankMs": 0.6503329999977723,
     "emb": {
      "rank": 57,
      "recallAtK": {
@@ -3294,8 +3294,8 @@
     "id": "pr-4",
     "page": "pull-request.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.599999994039536,
-    "rankMs": 0.5479169999998703,
+    "goalEmbedMs": 46,
+    "rankMs": 0.5771249999997963,
     "emb": {
      "rank": 141,
      "recallAtK": {
@@ -3317,8 +3317,8 @@
     "id": "pr-5",
     "page": "pull-request.html",
     "type": "context",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.5310839999983727,
+    "goalEmbedMs": 46.899999998509884,
+    "rankMs": 0.6360419999982696,
     "emb": {
      "rank": 90,
      "recallAtK": {
@@ -3340,8 +3340,8 @@
     "id": "pr-6",
     "page": "pull-request.html",
     "type": "context",
-    "goalEmbedMs": 45.80000000447035,
-    "rankMs": 0.5208750000019791,
+    "goalEmbedMs": 45.899999998509884,
+    "rankMs": 0.5380829999994603,
     "emb": {
      "rank": 234,
      "recallAtK": {
@@ -3363,8 +3363,8 @@
     "id": "news-1",
     "page": "news-front.html",
     "type": "literal",
-    "goalEmbedMs": 50.899999998509884,
-    "rankMs": 0.3991669999959413,
+    "goalEmbedMs": 52.20000000298023,
+    "rankMs": 0.6199999999953434,
     "emb": {
      "rank": 0,
      "recallAtK": {
@@ -3386,8 +3386,8 @@
     "id": "news-2",
     "page": "news-front.html",
     "type": "literal",
-    "goalEmbedMs": 45.30000000447035,
-    "rankMs": 0.42466699999931734,
+    "goalEmbedMs": 44.70000000298023,
+    "rankMs": 0.497125000001688,
     "emb": {
      "rank": 6,
      "recallAtK": {
@@ -3409,8 +3409,8 @@
     "id": "news-3",
     "page": "news-front.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.29999999701977,
-    "rankMs": 0.654500000004191,
+    "goalEmbedMs": 46.100000001490116,
+    "rankMs": 0.41924999999901047,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -3432,8 +3432,8 @@
     "id": "news-4",
     "page": "news-front.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45,
-    "rankMs": 0.2939159999950789,
+    "goalEmbedMs": 46.099999994039536,
+    "rankMs": 0.40195899999525864,
     "emb": {
      "rank": 16,
      "recallAtK": {
@@ -3455,8 +3455,8 @@
     "id": "news-5",
     "page": "news-front.html",
     "type": "context",
-    "goalEmbedMs": 48.29999999701977,
-    "rankMs": 0.3300840000010794,
+    "goalEmbedMs": 47.100000001490116,
+    "rankMs": 0.4167920000036247,
     "emb": {
      "rank": 232,
      "recallAtK": {
@@ -3478,8 +3478,8 @@
     "id": "news-6",
     "page": "news-front.html",
     "type": "context",
-    "goalEmbedMs": 59,
-    "rankMs": 0.3254159999996773,
+    "goalEmbedMs": 46.5,
+    "rankMs": 0.36512499999662396,
     "emb": {
      "rank": 186,
      "recallAtK": {
@@ -3501,8 +3501,8 @@
     "id": "store-1",
     "page": "store-catalog.html",
     "type": "literal",
-    "goalEmbedMs": 55,
-    "rankMs": 0.6171250000043074,
+    "goalEmbedMs": 51,
+    "rankMs": 0.978332999999111,
     "emb": {
      "rank": 209,
      "recallAtK": {
@@ -3524,8 +3524,8 @@
     "id": "store-2",
     "page": "store-catalog.html",
     "type": "literal",
-    "goalEmbedMs": 45.100000001490116,
-    "rankMs": 0.6662920000017039,
+    "goalEmbedMs": 44.399999998509884,
+    "rankMs": 0.8282079999989946,
     "emb": {
      "rank": 3,
      "recallAtK": {
@@ -3548,7 +3548,7 @@
     "page": "store-catalog.html",
     "type": "paraphrase",
     "goalEmbedMs": 44.29999999701977,
-    "rankMs": 0.5311660000006668,
+    "rankMs": 0.737249999998312,
     "emb": {
      "rank": 209,
      "recallAtK": {
@@ -3570,8 +3570,8 @@
     "id": "store-4",
     "page": "store-catalog.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.600000001490116,
-    "rankMs": 0.6459170000016456,
+    "goalEmbedMs": 45.30000000447035,
+    "rankMs": 0.6902090000003227,
     "emb": {
      "rank": 1,
      "recallAtK": {
@@ -3593,8 +3593,8 @@
     "id": "store-5",
     "page": "store-catalog.html",
     "type": "context",
-    "goalEmbedMs": 45.399999998509884,
-    "rankMs": 0.5649999999950523,
+    "goalEmbedMs": 45.79999999701977,
+    "rankMs": 0.6569579999995767,
     "emb": {
      "rank": 362,
      "recallAtK": {
@@ -3616,8 +3616,8 @@
     "id": "store-6",
     "page": "store-catalog.html",
     "type": "context",
-    "goalEmbedMs": 45.100000001490116,
-    "rankMs": 0.5356249999967986,
+    "goalEmbedMs": 47.69999999552965,
+    "rankMs": 0.5719170000011218,
     "emb": {
      "rank": 300,
      "recallAtK": {
@@ -3639,8 +3639,8 @@
     "id": "saas-1",
     "page": "saas-table.html",
     "type": "literal",
-    "goalEmbedMs": 50.400000005960464,
-    "rankMs": 0.5963750000082655,
+    "goalEmbedMs": 51.5,
+    "rankMs": 0.5093749999941792,
     "emb": {
      "rank": 83,
      "recallAtK": {
@@ -3662,8 +3662,8 @@
     "id": "saas-2",
     "page": "saas-table.html",
     "type": "literal",
-    "goalEmbedMs": 44.19999999552965,
-    "rankMs": 0.5625839999993332,
+    "goalEmbedMs": 45,
+    "rankMs": 0.4799160000111442,
     "emb": {
      "rank": 84,
      "recallAtK": {
@@ -3685,8 +3685,8 @@
     "id": "saas-3",
     "page": "saas-table.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.399999998509884,
-    "rankMs": 0.5535830000007991,
+    "goalEmbedMs": 44.399999998509884,
+    "rankMs": 0.48870899999747053,
     "emb": {
      "rank": 2,
      "recallAtK": {
@@ -3708,8 +3708,8 @@
     "id": "saas-4",
     "page": "saas-table.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45,
-    "rankMs": 0.5495410000003176,
+    "goalEmbedMs": 45.899999998509884,
+    "rankMs": 0.4595419999968726,
     "emb": {
      "rank": 29,
      "recallAtK": {
@@ -3731,8 +3731,8 @@
     "id": "saas-5",
     "page": "saas-table.html",
     "type": "context",
-    "goalEmbedMs": 45.70000000298023,
-    "rankMs": 0.5400829999998678,
+    "goalEmbedMs": 47.100000001490116,
+    "rankMs": 0.46291699999710545,
     "emb": {
      "rank": 200,
      "recallAtK": {
@@ -3754,8 +3754,8 @@
     "id": "saas-6",
     "page": "saas-table.html",
     "type": "context",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.5617920000076992,
+    "goalEmbedMs": 46.29999999701977,
+    "rankMs": 0.46991699999489356,
     "emb": {
      "rank": 25,
      "recallAtK": {
@@ -3777,8 +3777,8 @@
     "id": "issue-1",
     "page": "issue-list.html",
     "type": "literal",
-    "goalEmbedMs": 50.20000000298023,
-    "rankMs": 0.5158749999973224,
+    "goalEmbedMs": 50.599999994039536,
+    "rankMs": 0.7578340000036405,
     "emb": {
      "rank": 4,
      "recallAtK": {
@@ -3800,8 +3800,8 @@
     "id": "issue-2",
     "page": "issue-list.html",
     "type": "literal",
-    "goalEmbedMs": 44.399999998509884,
-    "rankMs": 0.4169160000019474,
+    "goalEmbedMs": 44.5,
+    "rankMs": 0.6240419999958249,
     "emb": {
      "rank": 17,
      "recallAtK": {
@@ -3823,8 +3823,8 @@
     "id": "issue-3",
     "page": "issue-list.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.79999999701977,
-    "rankMs": 0.40899999999965075,
+    "goalEmbedMs": 44.70000000298023,
+    "rankMs": 0.6130839999968885,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -3846,8 +3846,8 @@
     "id": "issue-4",
     "page": "issue-list.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.3821250000037253,
+    "goalEmbedMs": 45.100000001490116,
+    "rankMs": 0.5355839999974705,
     "emb": {
      "rank": 1,
      "recallAtK": {
@@ -3869,8 +3869,8 @@
     "id": "issue-5",
     "page": "issue-list.html",
     "type": "context",
-    "goalEmbedMs": 45.30000000447035,
-    "rankMs": 0.4409169999998994,
+    "goalEmbedMs": 46,
+    "rankMs": 0.5272499999991851,
     "emb": {
      "rank": 251,
      "recallAtK": {
@@ -3892,8 +3892,8 @@
     "id": "issue-6",
     "page": "issue-list.html",
     "type": "context",
-    "goalEmbedMs": 45.399999998509884,
-    "rankMs": 0.3771249999990687,
+    "goalEmbedMs": 47.100000001490116,
+    "rankMs": 0.4737079999904381,
     "emb": {
      "rank": 223,
      "recallAtK": {
@@ -3915,8 +3915,8 @@
     "id": "settings-1",
     "page": "settings-modal.html",
     "type": "literal",
-    "goalEmbedMs": 51.70000000298023,
-    "rankMs": 0.1629160000011325,
+    "goalEmbedMs": 48.79999999701977,
+    "rankMs": 0.21041700000932906,
     "emb": {
      "rank": 8,
      "recallAtK": {
@@ -3938,8 +3938,8 @@
     "id": "settings-2",
     "page": "settings-modal.html",
     "type": "literal",
-    "goalEmbedMs": 44.19999999552965,
-    "rankMs": 0.16562499999417923,
+    "goalEmbedMs": 44.100000001490116,
+    "rankMs": 0.20983300000079907,
     "emb": {
      "rank": 10,
      "recallAtK": {
@@ -3961,8 +3961,8 @@
     "id": "settings-3",
     "page": "settings-modal.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.30000000447035,
-    "rankMs": 0.15012500000011642,
+    "goalEmbedMs": 44.70000000298023,
+    "rankMs": 0.13516700000036508,
     "emb": {
      "rank": 9,
      "recallAtK": {
@@ -3984,8 +3984,8 @@
     "id": "settings-4",
     "page": "settings-modal.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.899999998509884,
-    "rankMs": 0.15941699998802505,
+    "goalEmbedMs": 45.20000000298023,
+    "rankMs": 0.1349999999947613,
     "emb": {
      "rank": 20,
      "recallAtK": {
@@ -4007,8 +4007,8 @@
     "id": "settings-5",
     "page": "settings-modal.html",
     "type": "context",
-    "goalEmbedMs": 46.5,
-    "rankMs": 0.1547910000081174,
+    "goalEmbedMs": 45.69999999552965,
+    "rankMs": 0.13629199999559205,
     "emb": {
      "rank": 40,
      "recallAtK": {
@@ -4030,8 +4030,8 @@
     "id": "settings-6",
     "page": "settings-modal.html",
     "type": "context",
-    "goalEmbedMs": 45.79999999701977,
-    "rankMs": 0.20633400000224356,
+    "goalEmbedMs": 44.80000000447035,
+    "rankMs": 0.13770900000235997,
     "emb": {
      "rank": 72,
      "recallAtK": {
@@ -4053,8 +4053,8 @@
     "id": "flight-1",
     "page": "flight-results.html",
     "type": "literal",
-    "goalEmbedMs": 49.70000000298023,
-    "rankMs": 0.2677079999994021,
+    "goalEmbedMs": 52.19999999552965,
+    "rankMs": 0.17854199999419507,
     "emb": {
      "rank": 18,
      "recallAtK": {
@@ -4076,8 +4076,8 @@
     "id": "flight-2",
     "page": "flight-results.html",
     "type": "literal",
-    "goalEmbedMs": 45.100000001490116,
-    "rankMs": 0.2566660000011325,
+    "goalEmbedMs": 44.5,
+    "rankMs": 0.18258400000922848,
     "emb": {
      "rank": 5,
      "recallAtK": {
@@ -4099,8 +4099,8 @@
     "id": "flight-3",
     "page": "flight-results.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.5,
-    "rankMs": 0.2595839999994496,
+    "goalEmbedMs": 44.80000000447035,
+    "rankMs": 0.17445799999404699,
     "emb": {
      "rank": 11,
      "recallAtK": {
@@ -4122,8 +4122,8 @@
     "id": "flight-4",
     "page": "flight-results.html",
     "type": "paraphrase",
-    "goalEmbedMs": 45.599999994039536,
-    "rankMs": 0.25316700000257697,
+    "goalEmbedMs": 44.600000001490116,
+    "rankMs": 0.18537500000093132,
     "emb": {
      "rank": 6,
      "recallAtK": {
@@ -4145,8 +4145,8 @@
     "id": "flight-5",
     "page": "flight-results.html",
     "type": "context",
-    "goalEmbedMs": 47.600000001490116,
-    "rankMs": 0.2531250000029104,
+    "goalEmbedMs": 45.29999999701977,
+    "rankMs": 0.1790000000037253,
     "emb": {
      "rank": 125,
      "recallAtK": {
@@ -4168,8 +4168,8 @@
     "id": "flight-6",
     "page": "flight-results.html",
     "type": "context",
-    "goalEmbedMs": 49.899999998509884,
-    "rankMs": 0.2465000000083819,
+    "goalEmbedMs": 46.20000000298023,
+    "rankMs": 0.16816699999617413,
     "emb": {
      "rank": 110,
      "recallAtK": {
