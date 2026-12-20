@@ -14,11 +14,11 @@ const INTERACTIVE = [
   '[contenteditable="" i]', '[contenteditable=true i]', '[contenteditable=plaintext-only i]', '[aria-haspopup=listbox i]',
   'table', '[role=grid i]', '[role=table i]',
 ].join(',');
-const CONTEXT = 'h1,h2,h3,legend,[role=heading],[role=alert],[role=status],dialog[open] > h2';
+const CONTEXT = 'h1,h2,h3,legend,[role=heading i],[role=alert i],[role=status i],dialog[open] > h2';
 const ANY = `${INTERACTIVE},${CONTEXT}`;
-const ARIA_WRAP = '[role=tab],[role=menuitem],[role=option],[role=treeitem]';
+const ARIA_WRAP = '[role=tab i],[role=menuitem i],[role=option i],[role=treeitem i]';
 /** Controls whose nested controls are part of them. */
-const WRAPS = 'a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=treeitem]';
+const WRAPS = 'a[href],button,[role=button i],[role=link i],[role=tab i],[role=menuitem i],[role=option i],[role=treeitem i]';
 const BUTTON_INPUTS = new Set(['submit', 'button', 'reset', 'image']);
 
 /** The latest snapshot: id -> element. Ids from an older snapshot are gone. */
@@ -36,6 +36,18 @@ export const snapKindOf = (el: Element): Kind | null => kindOf(el) ?? (current?.
 export const listedKindOf = (el: Element): Kind | undefined => current?.kinds.get(el);
 
 const txt = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim();
+/**
+ * A random v4 UUID. crypto.randomUUID exists only in secure contexts, so on a plain http page it is undefined;
+ * getRandomValues works everywhere.
+ */
+export function uuid(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+/** The role attribute as the browser reads it: any letter case. */
+const roleOf = (el: Element): string => (el.getAttribute('role') ?? '').toLowerCase();
 
 /** Elements matching sel under root, in document order, descending into open shadow roots. */
 function collect(root: Document | ShadowRoot | Element, sel: string, out: Element[] = []): Element[] {
@@ -83,7 +95,7 @@ function textParts(el: Element, withPseudo: boolean, out: string[] = []): string
     : Array.from(el.childNodes);
   for (const k of kids) {
     if (k.nodeType === Node.TEXT_NODE) out.push(k.nodeValue ?? '');
-    else if (k instanceof Element && !SKIP_TEXT.has(k.tagName) && k.getAttribute('role') !== 'listbox') textParts(k, withPseudo, out);
+    else if (k instanceof Element && !SKIP_TEXT.has(k.tagName.toUpperCase()) && roleOf(k) !== 'listbox') textParts(k, withPseudo, out);
   }
   if (withPseudo) out.push(pseudoText(el, '::after'));
   return out;
@@ -128,7 +140,7 @@ export function rankContext(el: Element, own: string, memo: Map<Element, string>
   for (let p: Element | null = el; p && !head; p = p.parentElement) {
     if (p.matches('fieldset')) head = txt(p.querySelector('legend')?.textContent);
     let s = p.previousElementSibling;
-    for (let i = 0; s && i < 4 && !head; s = s.previousElementSibling, i++) if (/^H[1-4]$/.test(s.tagName) || s.getAttribute('role') === 'heading') head = txt(s.textContent);
+    for (let i = 0; s && i < 4 && !head; s = s.previousElementSibling, i++) if (/^H[1-4]$/.test(s.tagName) || roleOf(s) === 'heading') head = txt(s.textContent);
   }
   return [head && head !== own && !row.includes(head) ? head : '', row.replace(own, '')].filter(Boolean).join(' ');
 }
@@ -188,9 +200,9 @@ export function labelFor(el: Element, kind: Kind): string {
     return 'Table';
   }
   if (kind === 'button' || kind === 'link') {
-    // Only form controls carry a text value: an <li> (a clickable list item) has a numeric one.
-    const v = (el as HTMLInputElement).value;
-    const t = ownText(el) || (typeof v === 'string' ? txt(v) : '') || txt(el.getAttribute('alt'));
+    // Only an input or button shows its value: an <li> has a numeric one, a <data> or <output> a machine one.
+    const v = el instanceof HTMLInputElement || el instanceof HTMLButtonElement ? el.value : '';
+    const t = ownText(el) || txt(v) || txt(el.getAttribute('alt'));
     if (t) return t;
     // An input button with no value shows the browser's default text; the label must say what the human sees.
     if (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image')) return 'Submit';
@@ -238,7 +250,7 @@ export function listboxOf(el: Element): Element | null {
 export function optionTexts(lb: Element | null, visibleOnly: boolean): string[] {
   if (!lb) return [];
   if (lb instanceof HTMLDataListElement) return Array.from(lb.options).map((o) => txt(o.value || o.textContent));
-  return Array.from(lb.querySelectorAll('[role=option]')).filter((o) => !visibleOnly || isVisible(o)).map((o) => txt(o.textContent)).filter(Boolean);
+  return Array.from(lb.querySelectorAll('[role=option i]')).filter((o) => !visibleOnly || isVisible(o)).map((o) => txt(o.textContent)).filter(Boolean);
 }
 
 export function isVisible(el: Element): boolean {
@@ -264,7 +276,7 @@ function groupOf(el: Element): string {
   const fs = el.closest('fieldset');
   const lg = fs?.querySelector('legend');
   if (lg) return txt(lg.textContent);
-  const rg = el.closest('[role=radiogroup],[role=group]');
+  const rg = el.closest('[role=radiogroup i],[role=group i]');
   if (rg) return byIdRef(rg, rg.getAttribute('aria-labelledby')) || txt(rg.getAttribute('aria-label'));
   return el instanceof HTMLInputElement && el.type === 'radio' ? el.name : '';
 }
@@ -286,9 +298,9 @@ export function valueOf(el: Element, kind: Kind): string | undefined {
 }
 
 function tableShape(el: Element): { rows: number; cols: number } {
-  const trs = Array.from(el.querySelectorAll('tr,[role=row]'));
-  const head = trs.filter((r) => r.closest('thead') || (r.querySelector('th,[role=columnheader]') && !r.querySelector('td,[role=cell],[role=gridcell]'))).length;
-  const cols = trs.reduce((m, r) => Math.max(m, r.querySelectorAll('td,th,[role=cell],[role=gridcell],[role=columnheader]').length), 0);
+  const trs = Array.from(el.querySelectorAll('tr,[role=row i]'));
+  const head = trs.filter((r) => r.closest('thead') || (r.querySelector('th,[role=columnheader i]') && !r.querySelector('td,[role=cell i],[role=gridcell i]'))).length;
+  const cols = trs.reduce((m, r) => Math.max(m, r.querySelectorAll('td,th,[role=cell i],[role=gridcell i],[role=columnheader i]').length), 0);
   return { rows: Math.max(0, trs.length - head), cols };
 }
 
@@ -330,8 +342,8 @@ function describe(el: Element, kind: Kind, ref: number): ElementDesc {
 
 /** Options inside a listbox that a combobox owns are its opts, not elements of their own. */
 function ownedByCombobox(el: Element, owned: Set<Element>): boolean {
-  if ((el.getAttribute('role') ?? '') !== 'option') return false;
-  const lb = el.closest('[role=listbox]');
+  if (roleOf(el) !== 'option') return false;
+  const lb = el.closest('[role=listbox i]');
   return !!lb && owned.has(lb);
 }
 
@@ -342,7 +354,7 @@ function ownedByCombobox(el: Element, owned: Set<Element>): boolean {
  */
 export function probeClickables(nodes: Element[] = collect(document, '*')): Set<Element> {
   const found = new Set<Element>();
-  const nonce = `xarvis-${crypto.randomUUID()}`;
+  const nonce = `xarvis-${uuid()}`;
   const on = (e: Event): void => { const t = e.composedPath()[0]; if (t instanceof Element) found.add(t); };
   document.addEventListener(nonce, on, true);
   try { document.dispatchEvent(new CustomEvent('xarvis:probe', { detail: nonce })); } finally { document.removeEventListener(nonce, on, true); }
@@ -377,7 +389,7 @@ function blockOf(el: Element): Element {
  */
 function textBlocks(kept: Set<Element>): Map<Element, string> {
   // A table row is one line, its cells joined by " | ".
-  const CELL = 'td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]';
+  const CELL = 'td,th,[role=cell i],[role=gridcell i],[role=columnheader i],[role=rowheader i]';
   const parts = new Map<Element, { key: Element; blk: Element; v: string; sp: boolean }[]>();
   const shown = new Map<Element, boolean>();
   // Whitespace (or a line break) since the last text: inline pieces with none between them join with no space ("$42").
@@ -386,40 +398,44 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
   // Subtrees that are not free text are skipped whole, so their text is never visited. An open shadow root is walked
   // where its host is, so a control's shadow text stays the control's.
   const skip = (el: Element): boolean => el.matches(NOT_TEXT) || (kept.has(el) && kindOf(el) !== 'table') || (el instanceof HTMLLabelElement && !!el.control);
-  const walk = (root: Document | ShadowRoot, host: Element | null): void => {
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      // A skipped control stands between the texts around it, so they do not run together.
-      acceptNode: (n) => { if (n instanceof Element && skip(n)) { gap = true; return NodeFilter.FILTER_REJECT; } return NodeFilter.FILTER_ACCEPT; },
-    });
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (n instanceof Element) {
-        if (n.tagName === 'BR') gap = true;
-        if (n.shadowRoot) walk(n.shadowRoot, n);
-        continue;
-      }
-      const v = n.nodeValue ?? '';
-      if (!v.trim()) { gap = true; continue; }
-      const p = n.parentElement ?? host;
-      if (!p) continue;
-      let vis = shown.get(p);
-      if (vis === undefined) { vis = isVisible(p); shown.set(p, vis); }
-      // Hidden text is not shown, so it changes nothing about the spacing of what is.
-      if (!vis) continue;
-      const blk = blockOf(p);
-      // A nested block in between (text, <p>inner</p>, text) also separates the pieces of the outer block.
-      const sp = gap || /^\s/.test(v) || (lastBlk !== null && lastBlk !== blk);
-      gap = /\s$/.test(v);
-      lastBlk = blk;
-      let b = blk;
-      let key = blk;
-      const cell = p.closest(CELL);
-      if (cell && (blk === cell || cell.contains(blk)) && cell.parentElement) { key = cell; b = cell.parentElement; }
-      let arr = parts.get(b);
-      if (!arr) { arr = []; parts.set(b, arr); }
-      arr.push({ key, blk, v, sp });
-    }
-  };
-  walk(document, null);
+  // Nodes in the order the page shows them. A shadow host shows its shadow tree, and its light children only where a
+  // slot puts them, so a control's shadow or slotted text stays the control's. Iterative, so a deep page cannot
+  // overflow the stack.
+  const stack: { n: Node; host: Element | null }[] = [{ n: document, host: null }];
+  const push = (kids: ArrayLike<Node>, host: Element | null): void => { for (let i = kids.length - 1; i >= 0; i--) stack.push({ n: kids[i], host }); };
+  while (stack.length) {
+    const { n, host } = stack.pop()!;
+    if (n.nodeType === Node.TEXT_NODE) { addText(n, host); continue; }
+    if (!(n instanceof Element)) { push(n.childNodes, host); continue; }
+    // A skipped control or a line break stands between the texts around it, so they do not run together.
+    if (skip(n) || n.tagName === 'BR') { gap = true; continue; }
+    if (n.shadowRoot) { push(n.shadowRoot.childNodes, n); continue; }
+    if (n instanceof HTMLSlotElement) { const a = n.assignedNodes({ flatten: true }); push(a.length ? a : n.childNodes, host); continue; }
+    push(n.childNodes, host);
+  }
+  function addText(n: Node, host: Element | null): void {
+    const v = n.nodeValue ?? '';
+    if (!v.trim()) { gap = true; return; }
+    const p = n.parentElement ?? host;
+    if (!p) return;
+    let vis = shown.get(p);
+    if (vis === undefined) { vis = isVisible(p); shown.set(p, vis); }
+    // Hidden text is not shown, so it changes nothing about the spacing of what is.
+    if (!vis) return;
+    const blk = blockOf(p);
+    // A nested block in between (text, <p>inner</p>, text) also separates the pieces of the outer block.
+    const sp = gap || /^\s/.test(v) || (lastBlk !== null && lastBlk !== blk);
+    gap = /\s$/.test(v);
+    lastBlk = blk;
+    let b = blk;
+    let key = blk;
+    // closest() stops at a shadow root; the block (which crosses to the host) finds a cell around a custom element.
+    const cell = p.closest(CELL) ?? blk.closest(CELL);
+    if (cell && (blk === cell || cell.contains(blk)) && cell.parentElement) { key = cell; b = cell.parentElement; }
+    let arr = parts.get(b);
+    if (!arr) { arr = []; parts.set(b, arr); }
+    arr.push({ key, blk, v, sp });
+  }
   const out = new Map<Element, string>();
   for (const [b, arr] of parts) {
     const t = txt(arr.map((x, i) => {
@@ -466,7 +482,7 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   for (const el of nodes) {
     if (el.matches(CONTEXT) && !el.matches(INTERACTIVE)) {
       if (!isVisible(el)) continue;
-      const role = el.getAttribute('role');
+      const role = roleOf(el);
       const level = Number(el.getAttribute('aria-level') ?? '2');
       if (role === 'heading' && level > 3) continue;
       const t = txt(el.textContent);
@@ -522,23 +538,23 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, scores);
   const byId = new Map<string, Element>();
   for (const [id, ref] of Object.entries(result.refs)) byId.set(id, els[ref]);
-  current = { byId, result, gen: crypto.randomUUID(), clickables: clickKept, kinds };
+  current = { byId, result, gen: uuid(), clickables: clickKept, kinds };
   return result;
 }
 
 /** Table rows as objects keyed by header text (code, not the model, copies data out). */
 export function extractTable(el: Element): { headers: string[]; rows: Record<string, string>[] } {
-  const trs = Array.from(el.querySelectorAll('tr,[role=row]')).filter((r) => isVisible(r));
+  const trs = Array.from(el.querySelectorAll('tr,[role=row i]')).filter((r) => isVisible(r));
   let headers: string[] = [];
   const body: Element[] = [];
   for (const r of trs) {
-    const ths = r.querySelectorAll('th,[role=columnheader]');
-    const tds = r.querySelectorAll('td,[role=cell],[role=gridcell]');
+    const ths = r.querySelectorAll('th,[role=columnheader i]');
+    const tds = r.querySelectorAll('td,[role=cell i],[role=gridcell i]');
     if (!headers.length && ths.length && !tds.length) { headers = Array.from(ths).map((c) => txt(c.textContent)); continue; }
     body.push(r);
   }
   const rows = body.map((r) => {
-    const cells = Array.from(r.querySelectorAll('td,th,[role=cell],[role=gridcell]')).map((c) => txt(c.textContent));
+    const cells = Array.from(r.querySelectorAll('td,th,[role=cell i],[role=gridcell i]')).map((c) => txt(c.textContent));
     const o: Record<string, string> = {};
     cells.forEach((c, i) => { o[headers[i] || `col${i + 1}`] = c; });
     return o;

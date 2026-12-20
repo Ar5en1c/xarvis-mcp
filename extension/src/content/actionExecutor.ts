@@ -62,7 +62,8 @@ export function pointerClick(el: Element): void {
   pe('pointerdown', 1); me('mousedown', 1);
   h.focus?.({ preventScroll: true });
   pe('pointerup', 0); me('mouseup', 0);
-  h.click?.();
+  // An SVG element has no click(): send the click event itself.
+  if (typeof h.click === 'function') h.click(); else me('click', 0);
 }
 
 /** Set a value the way a framework's input tracker sees it (native setter, then input and change events). */
@@ -142,11 +143,11 @@ function fillOk(el: Element, kind: Kind, want: string): boolean {
 function visibleOptions(el: Element): Element[] {
   const lb = listboxOf(el);
   // The combobox's own listbox; without an aria link, only options that sit inside an open listbox.
-  if (lb && !(lb instanceof HTMLDataListElement)) return Array.from(lb.querySelectorAll('[role=option]')).filter(isVisible);
-  return Array.from(document.querySelectorAll('[role=listbox] [role=option]')).filter(isVisible);
+  if (lb && !(lb instanceof HTMLDataListElement)) return Array.from(lb.querySelectorAll('[role=option i]')).filter(isVisible);
+  return Array.from(document.querySelectorAll('[role=listbox i] [role=option i]')).filter(isVisible);
 }
 
-const OPTION_SEL = '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]';
+const OPTION_SEL = '[role=option i],[role=menuitem i],[role=menuitemradio i],[role=menuitemcheckbox i]';
 /** Any open option or menu item on the page that the destructive rule matches (keys or blur could commit it without a click). */
 function destructiveOptionOpen(): boolean {
   return deepAll(OPTION_SEL).some((o) => isVisible(o) && !!classifyRisk('button', riskTexts(o, o.textContent ?? '')));
@@ -250,7 +251,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       // The card names the node when it is not the target, or when the page shows it differently from the target label.
       const shown = shownText(node) || text;
       const nameIt = !self.includes(node) || normText(shown) !== normText(bind.label ?? labelFor(self[0], kindOf(self[0]) ?? 'button'));
-      if (!approved) throw new NeedsApproval(`destructive ${node.getAttribute('role') === 'option' ? 'option' : 'element'} "${text.slice(0, 60)}": needs human approval`, nameIt ? (self.includes(node) ? shown : text) : undefined);
+      if (!approved) throw new NeedsApproval(`destructive ${(node.getAttribute('role') ?? '').toLowerCase() === 'option' ? 'option' : 'element'} "${text.slice(0, 60)}": needs human approval`, nameIt ? (self.includes(node) ? shown : text) : undefined);
       if (!self.includes(node) && !named) throw new Refused(`would click destructive "${text.slice(0, 60)}", which is not what was approved; not run`);
     }
     pointerClick(node);
@@ -264,7 +265,7 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
     return { ok: true, detail: moved ? `scrolled to ${Math.round(scrollY)}` : 'already at the edge' };
   }
   if (a.action === 'extract' && a.target === null) {
-    const t = Array.from(document.querySelectorAll('table,[role=grid],[role=table]')).find(isVisible);
+    const t = Array.from(document.querySelectorAll('table,[role=grid i],[role=table i]')).find(isVisible);
     if (!t) return { ok: false, detail: 'no table on the page' };
     const data = extractTable(t);
     return { ok: true, detail: `extracted ${data.rows.length} rows`, data };

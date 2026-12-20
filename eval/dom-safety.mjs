@@ -265,6 +265,46 @@ try {
   g = await page.evaluate(() => { try { return window.X.takeSnapshot().text; } catch (e) { return 'THREW ' + e.message; } });
   check('a clickable list item with no text does not break the snapshot', /\[e1\] button label="5ft 9in"/.test(g), g);
 
+  // A plain http page is not a secure context: crypto.randomUUID is undefined there. The snapshot and the recorder
+  // probe still work, and a clickable span is still found.
+  current = `<!doctype html><html><body><span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => {});</script></body></html>`;
+  await page.goto('http://xarvis.test/insecure');
+  await page.addScriptTag({ content: X });
+  g = await page.evaluate(() => { try { return { secure: isSecureContext, text: window.X.takeSnapshot().text }; } catch (e) { return { secure: isSecureContext, text: 'THREW ' + e.message }; } });
+  check('on a plain http page (not a secure context) the snapshot works and finds a clickable span', g.secure === false && /\[e1\] button label="Archive"/.test(g.text), g);
+
+  // Step 1 final audit P2s.
+  // A clickable SVG icon has no click(): the executor still sends the click event.
+  await load(`<svg id="s" aria-label="Archive" width="20" height="20"><rect width="20" height="20"></rect></svg><script>document.getElementById('s').addEventListener('click', () => { window.log = 'clicked'; });</script>`);
+  g = await actPick('label="Archive"', 'click', '');
+  check('a clickable SVG icon gets a click event', g.r.ok && g.log === 'clicked', g);
+
+  // SVG style text is not part of a name.
+  await load(`<svg id="s" width="60" height="20"><style>.a { fill: red; }</style><text x="0" y="15">Open</text></svg><script>document.getElementById('s').addEventListener('click', () => {});</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('a clickable SVG is named by its text, not its style sheet', /\[e1\] button label="Open"/.test(g) && !/fill/.test(g), g);
+
+  // Roles in upper case are read like the browser reads them: an ARIA tab wrapping its link is listed once.
+  await load('<div role="TABLIST"><div role="TAB"><a href="#a">Inbox</a></div></div><div role="HEADING" aria-level="2">Mail</div>');
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('upper case roles: a TAB wrapping its link is one entry, a HEADING is a heading line', (g.match(/Inbox/g) ?? []).length === 1 && /^# Mail$/m.test(g), g);
+
+  // A clickable <data> with no text is not named by its machine value.
+  await load(`<data id="d" value="21053"></data><span id="t">Total</span><script>for (const id of ['d', 't']) document.getElementById(id).addEventListener('click', () => {});</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('a clickable data element with no text is not labeled with its value', !/21053/.test(g), g);
+
+  // Shadow text inside a table cell joins its row.
+  await load(`<table><tr><td>Name</td><td><x-c id="c"></x-c></td></tr></table><script>document.getElementById('c').attachShadow({ mode: 'open' }).innerHTML = '<span>Ada</span>';</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('shadow text in a table cell joins the row line', /^# Name \| Ada$/m.test(g), g);
+
+  // Light children of a shadow host show only through a slot: slotted text inside a shadow button is the button's, and
+  // a host with no slot does not show its light text at all.
+  await load(`<x-btn id="b">Delete account</x-btn><x-card id="c">Unslotted</x-card><script>document.getElementById('b').attachShadow({ mode: 'open' }).innerHTML = '<button><slot></slot></button>'; document.getElementById('c').attachShadow({ mode: 'open' }).innerHTML = '<div>Shown</div>';</script>`);
+  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  check('slotted text in a shadow button is not a page text line, unslotted light text is not shown', /\[e1\] button label="Delete account"/.test(g) && !/^# Delete account/m.test(g) && /^# Shown$/m.test(g) && !/Unslotted/.test(g), g);
+
   // A clickable heading inside a clickable card leaves the card a target.
   await load(`<div id="c"><h3 id="h">Pro plan</h3><p>For teams</p></div><script>for (const id of ['c', 'h']) document.getElementById(id).addEventListener('click', () => {});</script>`);
   g = await page.evaluate(() => window.X.takeSnapshot().text);
