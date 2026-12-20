@@ -172,7 +172,7 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout,
   let closed = false;
   /** Resolves once every request read so far has been answered. */
   rl.idle = () => Promise.allSettled([...inflight]);
-  rl.on('line', (line) => { const p = handle(line); inflight.add(p); p.finally(() => inflight.delete(p)); });
+  rl.on('line', (line) => { const p = handle(line).catch(() => {}); inflight.add(p); p.finally(() => inflight.delete(p)); });
   rl.on('close', () => {
     closed = true;
     // Nobody is left to answer: every open prompt is declined now, never approved.
@@ -190,12 +190,13 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout,
       send({ jsonrpc: '2.0', id, method, params });
     });
   }
-  const canElicit = () => !!clientCaps && typeof clientCaps === 'object' && clientCaps.elicitation != null;
+  const canElicit = () => !!clientCaps && typeof clientCaps === 'object' && !!clientCaps.elicitation && typeof clientCaps.elicitation === 'object';
   const elicit = (params) => ask('elicitation/create', params, elicitTimeoutMs);
 
   async function handle(line) {
     if (!line.trim()) return;
     let msg; try { msg = JSON.parse(line); } catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); return; }
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) { send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request' } }); return; }
     const { id, method, params } = msg;
     // A response to one of our own requests.
     if (method === undefined && id !== undefined && asked.has(id)) {
@@ -207,7 +208,7 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout,
     const fail = (code, message) => { if (id !== undefined) send({ jsonrpc: '2.0', id, error: { code, message } }); };
     try {
       if (method === 'initialize') {
-        clientCaps = params?.capabilities ?? {};
+        clientCaps = params?.capabilities && typeof params.capabilities === 'object' ? params.capabilities : {};
         reply({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'xarvis', version: PKG.version },
           instructions: bridge.instructions ?? 'Xarvis drives the user\'s browser through a local extension. Snapshots are compact text, the planning model runs locally on WebGPU, and destructive clicks always wait for the human.' });
       } else if (method === 'notifications/initialized' || method?.startsWith('notifications/')) {

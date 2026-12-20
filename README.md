@@ -77,6 +77,17 @@ Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract
 
 Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time. `XARVIS_ALLOW_ORIGIN` adds origins to that pin, for an extension loaded under another ID.
 
+### Without the extension: xarvis-mcp
+
+`bridge/cli.mjs` is the same server with a second mode. `--mode cdp` starts its own Chrome for Testing with a temp profile, runs the extension's page code in it (the content script in a CDP isolated world the page can't see, the listener recorder in the main world), and needs no extension or pairing. Destructive steps go to your MCP client as an approval prompt (`elicitation/create`). Only an accept with `approve: true` runs the step. A client that can't show prompts gets every such step refused. `--mode auto` (the default) uses the paired extension when it connects within 35 s, else CDP. `xarvis_run_local_task` still needs the extension.
+
+```sh
+claude mcp add xarvis -- node /path/to/xarvis-browser-agent/bridge/cli.mjs --mode cdp
+npm run build:mcp   # the npm package in dist/xarvis-mcp and its tarball (not published)
+```
+
+Package notes: [`bridge/README.md`](bridge/README.md).
+
 ## Tests
 
 ```sh
@@ -85,6 +96,11 @@ npm run typecheck
 npm run test:dom  # the content script on tricky markup (glued text, shadow DOM, blur commits), headless, no network
 npm run e2e       # live: Chrome for Testing, temp profile, net log, 5 fixtures (needs the local weights)
 node eval/report.mjs
+npm run test:dom:cdp  # the same DOM cases with the page code in a CDP isolated world
+npm run test:cdp      # xarvis-mcp in CDP mode: isolation, every approval answer, E2E Phase A, loopback only
+npm run test:pack     # the npm tarball installed offline into an empty folder and driven over MCP
+npm run parity        # extension vs CDP snapshot text on 13 pages (reads the local weights for the receipt hash, loads no model)
+npm run shootout      # 10 loopback tasks, Playwright AI snapshot vs xarvis-mcp
 ```
 
 Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).

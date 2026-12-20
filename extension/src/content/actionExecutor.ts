@@ -21,7 +21,7 @@ export interface ExecResult {
 }
 
 /** What the human approved: the target label and option shown on the card, and the snapshot the ids came from. */
-export interface Binding { label?: string; option?: string; gen?: string; ctx?: string; destructive?: boolean }
+export interface Binding { label?: string; option?: string; gen?: string; ctx?: string; destructive?: boolean; /** Text the target showed on the card. */ shown?: string; /** Page URL the card was shown for. */ url?: string }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const txt = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -205,6 +205,8 @@ class Refused extends Error {}
 export async function execute(a: Action, approved: boolean, bind: Binding = {}): Promise<ExecResult> {
   // Ids name elements of one snapshot only. If the page was snapshotted again since, the id may name something else.
   if (bind.gen !== undefined && a.target !== null && bind.gen !== snapshotGen()) return { ok: false, detail: 'the page was snapshotted again since this action was planned; ids changed, not run' };
+  // Checked here too, in the page, so a route change between the caller's check and this call is caught.
+  if (approved && bind.url !== undefined && location.href !== bind.url) return { ok: false, detail: `the page changed since the approval (${location.href.slice(0, 120)}); not run` };
   // A list with a destructive option left open (a click on a combobox opens one) would be committed by the focus move
   // this action makes. Close it with Escape first; if it stays open, do not act. Picking from that very list is a
   // select on its combobox, which runs through the option guard instead.
@@ -289,6 +291,11 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
   // Same label, different row (a list re-rendered under the card): the container text must match too.
   if (approved && bind.ctx !== undefined && normText(contextOf(el)) !== normText(bind.ctx))
     return { ok: false, detail: `the element's row changed since the approval ("${contextOf(el).slice(0, 40)}" is not "${bind.ctx.slice(0, 40)}"); not run` };
+  // Same label, different visible text (an aria-label kept while the text a person reads changed): not what was approved.
+  if (approved && bind.shown !== undefined && (kind === 'button' || kind === 'link' || kind === 'checkbox' || kind === 'radio')) {
+    const live = clip(shownText(el), 60);
+    if (normText(live) && normText(live) !== normText(bind.shown)) return { ok: false, detail: `the text the element shows changed since the approval ("${live.slice(0, 40)}" is not "${bind.shown.slice(0, 40)}"); not run` };
+  }
   const risk = classifyRisk(kind === 'textarea' || kind === 'table' ? 'button' : kind, riskTexts(el, liveLabel));
   // Approved as harmless but destructive now: the human never saw that, so ask again instead.
   if (approved && bind.destructive === false && needsApproval(a.action, risk)) return { ok: false, detail: 'the element became destructive after the approval', needsApproval: true };

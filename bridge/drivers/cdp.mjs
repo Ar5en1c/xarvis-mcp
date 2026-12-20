@@ -98,200 +98,228 @@ export async function createCdpDriver({ executablePath, headless = false, userDa
       // Secure DNS off in the throwaway profile, so lookups use the system resolver instead of probing a DoH host.
       fs.writeFileSync(path.join(profile, 'Local State'), JSON.stringify({ dns_over_https: { mode: 'off' } }));
     }
-    context = await chromium.launchPersistentContext(profile, { executablePath: exe, headless, viewport, args: QUIET_ARGS });
+    try {
+      context = await chromium.launchPersistentContext(profile, { executablePath: exe, headless, viewport, args: QUIET_ARGS });
+    } catch (e) {
+      if (ownProfile) fs.rmSync(profile, { recursive: true, force: true });
+      throw e;
+    }
     browser = context.browser();
   }
-  const version = browser?.version?.() ?? 'unknown';
-  await context.addInitScript({ content: RECORDER });
-
-  // Every request the browser makes, split by loopback; with loopbackOnly the rest are refused before they leave.
-  const net = { total: 0, nonLoopback: 0, blocked: [] };
-  context.on('request', (r) => { net.total++; if (!isLoopbackUrl(r.url())) net.nonLoopback++; });
-  if (loopbackOnly) {
-    await context.route('**/*', (route) => {
-      const u = route.request().url();
-      if (isLoopbackUrl(u)) return route.continue();
-      if (net.blocked.length < 50) net.blocked.push(clip(u, 120));
-      return route.abort('blockedbyclient');
-    });
+  // Last resort for an exit that skips close() (a crash, process.exit elsewhere): the temp profile still goes.
+  const dropProfile = () => { if (ownProfile && profile) try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* best effort */ } };
+  process.once('exit', dropProfile);
+  try {
+    return await setup();
+  } catch (e) {
+    try { if (cdpUrl) await browser?.close(); else await context.close(); } catch { /* already gone */ }
+    dropProfile();
+    throw e;
   }
 
-  const state = new Map(); // page -> { cdp, frameId, ctxId }
-  let current = null;
-  /** The snapshot the agent holds: its page, ids and token. */
-  let snap = null;
-  const audit = [];
+  async function setup() {
+    const version = browser?.version?.() ?? 'unknown';
+    await context.addInitScript({ content: RECORDER });
 
-  async function attach(page) {
-    if (state.has(page)) return state.get(page);
-    const cdp = await context.newCDPSession(page);
-    const st = { cdp, frameId: null, ctxId: null, waiters: new Set() };
-    state.set(page, st);
-    cdp.on('Runtime.executionContextCreated', ({ context: c }) => {
-      if (c.name !== WORLD || c.auxData?.frameId !== st.frameId || st.ctxId !== null) return;
-      st.ctxId = c.id;
-      for (const w of st.waiters) w();
-      st.waiters.clear();
-    });
-    cdp.on('Runtime.executionContextDestroyed', ({ executionContextId }) => { if (executionContextId === st.ctxId) st.ctxId = null; });
-    cdp.on('Runtime.executionContextsCleared', () => { st.ctxId = null; });
-    await cdp.send('Page.enable');
-    st.frameId = (await cdp.send('Page.getFrameTree')).frameTree.frame.id;
-    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: BUNDLE, worldName: WORLD });
-    await cdp.send('Runtime.enable');
-    page.on('close', () => { state.delete(page); if (current === page) current = null; if (snap?.page === page) snap = null; });
-    page.on('framenavigated', (f) => { if (f === page.mainFrame() && snap?.page === page) snap = null; });
-    return st;
-  }
-  context.on('page', (p) => { attach(p).catch((e) => log(`attach failed: ${e.message}`)); });
-  for (const p of context.pages()) await attach(p);
-
-  /** The isolated world of the page's current document, created and loaded if the page predates the driver. */
-  async function world(page) {
-    const st = await attach(page);
-    if (st.ctxId !== null) return st;
-    await new Promise((r) => { const t = setTimeout(r, 500); st.waiters.add(() => { clearTimeout(t); r(); }); });
-    if (st.ctxId !== null) return st;
-    const { executionContextId } = await st.cdp.send('Page.createIsolatedWorld', { frameId: st.frameId, worldName: WORLD });
-    if (st.ctxId === null) st.ctxId = executionContextId;
-    const r = await st.cdp.send('Runtime.evaluate', { expression: BUNDLE, contextId: st.ctxId });
-    if (r.exceptionDetails) throw Error(`page bundle failed to load: ${r.exceptionDetails.text}`);
-    return st;
-  }
-
-  async function call(page, msg) {
-    const st = await world(page);
-    const r = await st.cdp.send('Runtime.evaluate', { expression: `globalThis.__xarvis(${JSON.stringify(msg)})`, contextId: st.ctxId, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description?.split('\n')[0] ?? r.exceptionDetails.text);
-    return r.result?.value;
-  }
-
-  // Page work runs one call at a time, as in the extension: a second call while one runs is refused, not queued, so a
-  // snapshot cannot remap ids while an approval prompt for the last ones is open.
-  let busy = null, prompting = false;
-  async function exclusive(what, fn) {
-    if (prompting) throw Error('an approval is pending (the MCP client is showing the prompt); wait for it');
-    if (busy) throw Error(`a ${busy} is in progress; try again when it is done`);
-    busy = what;
-    try { return await fn(); } finally { busy = null; }
-  }
-
-  const web = (p) => !p.isClosed();
-  async function pick(tab) {
-    const pages = context.pages().filter(web);
-    if (tab) {
-      const p = pages.find((x) => x.url().includes(tab));
-      if (!p) throw Error(`no open tab matches "${tab}"`);
-      return p;
-    }
-    if (current && !current.isClosed()) return current;
-    return pages[pages.length - 1] ?? await context.newPage();
-  }
-  const tabInfo = async (p, i) => ({ tab: i, url: p.url(), title: await p.title().catch(() => '') , current: p === current });
-
-  async function snapshotOf(page, goal, maxTokens) {
-    await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => {});
-    let r;
-    for (let i = 0; i < 2; i++) {
-      try { r = await call(page, { to: 'content', type: 'snapshot', goal, maxTokens }); break; } catch (e) {
-        if (i || !/context|navigat|destroyed/i.test(e.message)) throw e;
-        await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => {});
-      }
-    }
-    if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
-    snap = { page, index: r.index, gen: r.gen };
-    return r;
-  }
-
-  async function act(raw, tab, elicit) {
-    const page = await pick(tab);
-    current = page;
-    let refusal = null;
-    let asked = false;
-    const { result, consumed } = await actWithGate(raw, snap?.page === page ? snap : null, {
-      url: async () => page.url(),
-      snapshot: async () => { const r = await snapshotOf(page); return { index: r.index, gen: r.gen }; },
-      execute: async (a, approved, card, gen) => {
-        const url0 = page.url();
-        // The page the human approved on, or nothing: an app can change route under the same DOM nodes.
-        if (approved && card?.url !== undefined && url0 !== card.url) return { ok: false, detail: `the page changed since the approval (${url0}); not run` };
-        try {
-          return (await call(page, { to: 'content', type: 'execute', action: a, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, gen })) ?? { ok: false, detail: 'no reply from the page' };
-        } catch (e) {
-          // A click that navigates tears down the isolated world before it can answer.
-          await sleep(300);
-          if (page.url() !== url0) return { ok: true, detail: 'navigated' };
-          return { ok: false, detail: `page error: ${e.message}` };
-        }
-      },
-      requestApproval: async (a, card) => {
-        asked = true;
-        const entry = { at: new Date().toISOString(), action: a.action, target: a.target, label: clip(card.label, 80), url: clip(card.url, 160) };
-        if (!elicit) { refusal = 'no-elicitation'; audit.push({ ...entry, answer: 'refused: client cannot ask' }); log(`refused ${a.action} on "${clip(card.label, 60)}": the MCP client cannot show approval prompts`); return false; }
-        prompting = true;
-        let res;
-        try { res = await elicit({ message: approvalMessage(a, card), requestedSchema: APPROVAL_SCHEMA }); } finally { prompting = false; }
-        const ok = res?.action === 'accept' && res?.content?.approve === true;
-        refusal = ok ? null : (res?.action === 'accept' ? 'declined' : (res?.action ?? 'cancel'));
-        audit.push({ ...entry, answer: ok ? 'approved' : refusal, reason: res?.reason });
-        log(`${ok ? 'approved' : 'not approved'}: ${a.action} on "${clip(card.label, 60)}"`);
-        return ok;
-      },
-    });
-    if (consumed) snap = null;
-    if (asked) result.approvalVia = 'elicitation';
-    if (result.rejected) {
-      if (refusal === 'no-elicitation') {
-        result.approvalVia = 'none';
-        result.detail = 'refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run';
-      } else if (refusal === 'cancel') result.detail = 'not approved (the prompt was cancelled, timed out or the client went away); nothing was run';
-    }
-    return result;
-  }
-
-  async function navigate({ url, tab, newTab }) {
-    let u;
-    try { u = new URL(String(url)); } catch { throw Error(`not a URL: ${url}`); }
-    if (!['http:', 'https:', 'file:'].includes(u.protocol)) throw Error(`only http, https and file URLs open here, not ${u.protocol}`);
-    if (loopbackOnly && !isLoopbackUrl(u.href)) throw Error(`--loopback-only: ${u.hostname} is not a loopback address`);
-    const page = newTab ? await context.newPage() : await pick(tab);
-    current = page;
-    if (snap?.page === page) snap = null;
-    const res = await page.goto(u.href, { waitUntil: 'load', timeout: 30_000 });
-    return { url: page.url(), title: await page.title().catch(() => ''), status: res?.status() ?? null };
-  }
-
-  const NO_MODEL = 'the local model runs in the Xarvis extension: use xarvis-mcp --mode extension for xarvis_run_local_task (CDP mode gets it in a later step)';
-
-  async function callTool(name, args = {}, { elicit } = {}) {
-    switch (name) {
-      case 'xarvis_navigate': return exclusive('navigation', () => navigate(args));
-      case 'xarvis_tabs': return { tabs: await Promise.all(context.pages().filter(web).map(tabInfo)) };
-      case 'xarvis_snapshot': return exclusive('snapshot', async () => {
-        const page = await pick(args.tab);
-        current = page;
-        const goal = typeof args.goal === 'string' && args.goal.trim() ? args.goal : undefined;
-        const r = await snapshotOf(page, goal, typeof args.maxTokens === 'number' ? args.maxTokens : undefined);
-        return { url: page.url(), tab: context.pages().indexOf(page), text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens, ranked: !!goal };
+    // Every request the browser makes, split by loopback; with loopbackOnly the rest are refused before they leave.
+    const net = { total: 0, nonLoopback: 0, blocked: [] };
+    context.on('request', (r) => { net.total++; if (!isLoopbackUrl(r.url())) net.nonLoopback++; });
+    if (loopbackOnly) {
+      await context.route('**/*', (route) => {
+        const u = route.request().url();
+        if (isLoopbackUrl(u)) return route.continue();
+        if (net.blocked.length < 50) net.blocked.push(clip(u, 120));
+        return route.abort('blockedbyclient');
       });
-      case 'xarvis_act': return exclusive('action', () => act(args.action, args.tab, elicit));
-      case 'xarvis_extract': return exclusive('action', () => act({ thought: 'Extract the table.', action: 'extract', target: typeof args.target === 'string' ? args.target : null, value: '', requires_approval: false }, args.tab, elicit));
-      case 'xarvis_status': {
-        if (args.load || args.unload) throw Error(NO_MODEL);
-        return { mode: 'cdp', browser: version, headless, profile: ownProfile ? 'temporary (deleted on exit)' : (profile ?? 'attached over --cdp-url'), loopbackOnly,
-          requests: { total: net.total, nonLoopback: net.nonLoopback, blocked: net.blocked.length }, approvals: audit.slice(-20),
-          tabs: await Promise.all(context.pages().filter(web).map(tabInfo)), model: NO_MODEL };
-      }
-      case 'xarvis_run_local_task': throw Error(NO_MODEL);
-      default: throw Error(`unknown tool ${name}`);
     }
-  }
 
-  async function close() {
-    try { if (cdpUrl) await browser?.close(); else await context.close(); } catch { /* already closed */ }
-    if (ownProfile && profile) fs.rmSync(profile, { recursive: true, force: true });
-    return { profileDeleted: ownProfile ? !fs.existsSync(profile) : null };
-  }
+    const state = new Map(); // page -> { cdp, frameId, ctxId }
+    let current = null;
+    /** The snapshot the agent holds: its page, ids and token. */
+    let snap = null;
+    const audit = [];
 
-  return { mode: 'cdp', callTool, close, net, audit, context, version, profile: () => profile, call, pages: () => context.pages() };
+    /** One CDP session per page. Callers that arrive while it is being set up share the same setup. */
+    function attach(page) {
+      if (!state.has(page)) {
+        const p = attachNow(page);
+        state.set(page, p);
+        p.catch(() => { if (state.get(page) === p) state.delete(page); });
+      }
+      return state.get(page);
+    }
+    async function attachNow(page) {
+      const cdp = await context.newCDPSession(page);
+      const st = { cdp, frameId: null, ctxId: null, waiters: new Set() };
+      // The newest xarvis world of the main frame wins: a new document's world can be announced before the old one is
+      // reported destroyed.
+      cdp.on('Runtime.executionContextCreated', ({ context: c }) => {
+        if (c.name !== WORLD || st.frameId === null || c.auxData?.frameId !== st.frameId) return;
+        st.ctxId = c.id;
+        for (const w of st.waiters) w();
+        st.waiters.clear();
+      });
+      cdp.on('Runtime.executionContextDestroyed', ({ executionContextId }) => { if (executionContextId === st.ctxId) st.ctxId = null; });
+      cdp.on('Runtime.executionContextsCleared', () => { st.ctxId = null; });
+      await cdp.send('Page.enable');
+      st.frameId = (await cdp.send('Page.getFrameTree')).frameTree.frame.id;
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: BUNDLE, worldName: WORLD });
+      await cdp.send('Runtime.enable');
+      page.on('close', () => { state.delete(page); if (current === page) current = null; if (snap?.page === page) snap = null; });
+      page.on('framenavigated', (f) => { if (f === page.mainFrame() && snap?.page === page) snap = null; });
+      return st;
+    }
+    context.on('page', (p) => { attach(p).catch((e) => log(`attach failed: ${e.message}`)); });
+    for (const p of context.pages()) await attach(p);
+
+    /** The isolated world of the page's current document, created and loaded if the page predates the driver. */
+    async function world(page) {
+      const st = await attach(page);
+      if (st.ctxId !== null) return st;
+      await new Promise((r) => { const t = setTimeout(r, 500); st.waiters.add(() => { clearTimeout(t); r(); }); });
+      if (st.ctxId !== null) return st;
+      const { executionContextId } = await st.cdp.send('Page.createIsolatedWorld', { frameId: st.frameId, worldName: WORLD });
+      if (st.ctxId === null) st.ctxId = executionContextId;
+      const r = await st.cdp.send('Runtime.evaluate', { expression: BUNDLE, contextId: st.ctxId });
+      if (r.exceptionDetails) throw Error(`page bundle failed to load: ${r.exceptionDetails.text}`);
+      return st;
+    }
+
+    async function call(page, msg) {
+      const st = await world(page);
+      const r = await st.cdp.send('Runtime.evaluate', { expression: `globalThis.__xarvis(${JSON.stringify(msg)})`, contextId: st.ctxId, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description?.split('\n')[0] ?? r.exceptionDetails.text);
+      return r.result?.value;
+    }
+
+    // Page work runs one call at a time, as in the extension: a second call while one runs is refused, not queued, so a
+    // snapshot cannot remap ids while an approval prompt for the last ones is open.
+    let busy = null, prompting = false;
+    async function exclusive(what, fn) {
+      if (prompting) throw Error('an approval is pending (the MCP client is showing the prompt); wait for it');
+      if (busy) throw Error(`a ${busy} is in progress; try again when it is done`);
+      busy = what;
+      try { return await fn(); } finally { busy = null; }
+    }
+
+    const web = (p) => !p.isClosed();
+    async function pick(tab) {
+      const pages = context.pages().filter(web);
+      if (tab) {
+        const p = pages.find((x) => x.url().includes(tab));
+        if (!p) throw Error(`no open tab matches "${tab}"`);
+        return p;
+      }
+      if (current && !current.isClosed()) return current;
+      return pages[pages.length - 1] ?? await context.newPage();
+    }
+    const tabInfo = async (p, i) => ({ tab: i, url: p.url(), title: await p.title().catch(() => '') , current: p === current });
+
+    async function snapshotOf(page, goal, maxTokens) {
+      await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => {});
+      let r;
+      for (let i = 0; i < 2; i++) {
+        try { r = await call(page, { to: 'content', type: 'snapshot', goal, maxTokens }); break; } catch (e) {
+          if (i || !/context|navigat|destroyed/i.test(e.message)) throw e;
+          await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => {});
+        }
+      }
+      if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
+      snap = { page, index: r.index, gen: r.gen };
+      return r;
+    }
+
+    async function act(raw, tab, elicit) {
+      const page = await pick(tab);
+      current = page;
+      let refusal = null;
+      let asked = false;
+      const { result, consumed } = await actWithGate(raw, snap?.page === page ? snap : null, {
+        url: async () => page.url(),
+        snapshot: async () => { const r = await snapshotOf(page); return { index: r.index, gen: r.gen }; },
+        execute: async (a, approved, card, gen) => {
+          const url0 = page.url();
+          // The page the human approved on, or nothing: an app can change route under the same DOM nodes.
+          if (approved && card?.url !== undefined && url0 !== card.url) return { ok: false, detail: `the page changed since the approval (${url0}); not run` };
+          try {
+            return (await call(page, { to: 'content', type: 'execute', action: a, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, approvedShown: approved ? card?.shown : undefined, approvedUrl: approved ? card?.url : undefined, gen })) ?? { ok: false, detail: 'no reply from the page' };
+          } catch (e) {
+            // A click that navigates tears down the isolated world before it can answer.
+            await sleep(300);
+            if (page.url() !== url0) return { ok: true, detail: 'navigated' };
+            return { ok: false, detail: `page error: ${e.message}` };
+          }
+        },
+        requestApproval: async (a, card) => {
+          asked = true;
+          const entry = { at: new Date().toISOString(), action: a.action, target: a.target, label: clip(card.label, 80), url: clip(card.url, 160) };
+          if (!elicit) { refusal = 'no-elicitation'; audit.push({ ...entry, answer: 'refused: client cannot ask' }); log(`refused ${a.action} on "${clip(card.label, 60)}": the MCP client cannot show approval prompts`); return false; }
+          prompting = true;
+          let res;
+          try { res = await elicit({ message: approvalMessage(a, card), requestedSchema: APPROVAL_SCHEMA }); } finally { prompting = false; }
+          const ok = res?.action === 'accept' && res?.content?.approve === true;
+          refusal = ok ? null : (res?.action === 'accept' ? 'declined' : (res?.action ?? 'cancel'));
+          audit.push({ ...entry, answer: ok ? 'approved' : refusal, reason: res?.reason });
+          log(`${ok ? 'approved' : 'not approved'}: ${a.action} on "${clip(card.label, 60)}"`);
+          return ok;
+        },
+      });
+      if (consumed) snap = null;
+      if (asked) result.approvalVia = 'elicitation';
+      if (result.rejected) {
+        if (refusal === 'no-elicitation') {
+          result.approvalVia = 'none';
+          result.detail = 'refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run';
+        } else if (refusal === 'cancel') result.detail = 'not approved (the prompt was cancelled, timed out or the client went away); nothing was run';
+      }
+      return result;
+    }
+
+    async function navigate({ url, tab, newTab }) {
+      let u;
+      try { u = new URL(String(url)); } catch { throw Error(`not a URL: ${url}`); }
+      if (!['http:', 'https:', 'file:'].includes(u.protocol)) throw Error(`only http, https and file URLs open here, not ${u.protocol}`);
+      if (loopbackOnly && !isLoopbackUrl(u.href)) throw Error(`--loopback-only: ${u.hostname} is not a loopback address`);
+      const page = newTab ? await context.newPage() : await pick(tab);
+      current = page;
+      if (snap?.page === page) snap = null;
+      const res = await page.goto(u.href, { waitUntil: 'load', timeout: 30_000 });
+      return { url: page.url(), title: await page.title().catch(() => ''), status: res?.status() ?? null };
+    }
+
+    const NO_MODEL = 'the local model runs in the Xarvis extension: use xarvis-mcp --mode extension for xarvis_run_local_task (CDP mode gets it in a later step)';
+
+    async function callTool(name, args = {}, { elicit } = {}) {
+      switch (name) {
+        case 'xarvis_navigate': return exclusive('navigation', () => navigate(args));
+        case 'xarvis_tabs': return { tabs: await Promise.all(context.pages().filter(web).map(tabInfo)) };
+        case 'xarvis_snapshot': return exclusive('snapshot', async () => {
+          const page = await pick(args.tab);
+          current = page;
+          const goal = typeof args.goal === 'string' && args.goal.trim() ? args.goal : undefined;
+          const r = await snapshotOf(page, goal, typeof args.maxTokens === 'number' ? args.maxTokens : undefined);
+          return { url: page.url(), tab: context.pages().indexOf(page), text: r.text, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens, ranked: !!goal };
+        });
+        case 'xarvis_act': return exclusive('action', () => act(args.action, args.tab, elicit));
+        case 'xarvis_extract': return exclusive('action', () => act({ thought: 'Extract the table.', action: 'extract', target: typeof args.target === 'string' ? args.target : null, value: '', requires_approval: false }, args.tab, elicit));
+        case 'xarvis_status': {
+          if (args.load || args.unload) throw Error(NO_MODEL);
+          return { mode: 'cdp', browser: version, headless, profile: ownProfile ? 'temporary (deleted on exit)' : (profile ?? 'attached over --cdp-url'), loopbackOnly,
+            requests: { total: net.total, nonLoopback: net.nonLoopback, blocked: net.blocked.length }, approvals: audit.slice(-20),
+            tabs: await Promise.all(context.pages().filter(web).map(tabInfo)), model: NO_MODEL };
+        }
+        case 'xarvis_run_local_task': throw Error(NO_MODEL);
+        default: throw Error(`unknown tool ${name}`);
+      }
+    }
+
+    async function close() {
+      try { if (cdpUrl) await browser?.close(); else await context.close(); } catch { /* already closed */ }
+      dropProfile();
+      process.removeListener('exit', dropProfile);
+      return { profileDeleted: ownProfile ? !fs.existsSync(profile) : null };
+    }
+
+    return { mode: 'cdp', callTool, close, net, audit, context, version, profile: () => profile, call, pages: () => context.pages() };
+  }
 }

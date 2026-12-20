@@ -12,7 +12,9 @@ export interface GenOut { text: string; tokens: number; tps: number; ttftMs: num
 export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }
 
 /** An approval card: the target's label and row text, whether it is destructive, and the destructive node the executor would click on the way. */
-export interface ApprovalCard { label: string; destructive: boolean; option?: string; ctx?: string }
+/** Kinds whose snapshot entry records the text they show when it differs from the label (domObserver describe). */
+export const SHOWN_KINDS = new Set<string>(['button', 'link', 'checkbox', 'radio']);
+export interface ApprovalCard { label: string; destructive: boolean; option?: string; ctx?: string; /** The text the target showed when the card was made (its shown text, else its label); the executor refuses if it changed. */ shown?: string }
 
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
@@ -117,7 +119,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     };
     const entry = a.target ? snap.index[a.target] : undefined;
     // The card also names what the page shows when the label comes from elsewhere (an aria-label).
-    let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown };
+    let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, shown: entry && SHOWN_KINDS.has(entry.kind) ? entry.shown ?? entry.label : undefined };
     if (gateNeeded(a, snap.index)) {
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;

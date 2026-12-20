@@ -2,10 +2,10 @@
 // One action from an outside agent (the MCP bridge), the same in both modes: verified against the snapshot the agent
 // holds, gated, executed, and gated again if the page says the target turned destructive. Extension mode asks the human
 // in the side panel; CDP mode asks through the MCP client (elicitation). Only requestApproval differs.
-import type { Action, SnapshotIndex } from '../contract/contract.ts';
+import type { Action, IndexEntry, SnapshotIndex } from '../contract/contract.ts';
 import { canonicalAction } from '../contract/contract.ts';
 import { firstJsonObject, verifyAction } from '../contract/verify.ts';
-import { gateNeeded, type ApprovalCard } from './loop.ts';
+import { gateNeeded, SHOWN_KINDS, type ApprovalCard } from './loop.ts';
 
 /** The snapshot the bridge agent got: its ids, and the token the page checks them against. */
 export interface BridgeSnap { index: SnapshotIndex; gen?: string }
@@ -30,8 +30,11 @@ export interface GateOutcome {
   consumed: boolean;
 }
 
+/** The text a person read on the target when the card was made, for the kinds the snapshot reads it for. */
+export const shownOf = (e: IndexEntry | undefined): string | undefined => (e && SHOWN_KINDS.has(e.kind) ? e.shown ?? e.label : undefined);
+
 export async function actWithGate(raw: unknown, snap: BridgeSnap | null, deps: GateDeps): Promise<GateOutcome> {
-  const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+  const text = typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? '');
   const url = await deps.url();
   // Read the target the way the verifier will (fences stripped, first JSON object), so the snapshot check can't be skipped.
   const target = (() => { try { return (JSON.parse(firstJsonObject(text) ?? 'null') as { target?: unknown } | null)?.target; } catch { return undefined; } })();
@@ -46,7 +49,7 @@ export async function actWithGate(raw: unknown, snap: BridgeSnap | null, deps: G
   if (!v.ok || !v.action) return { consumed: false, result: { ok: false, verified: false, errors: v.errors } };
   const a = v.action;
   const entry = a.target ? index[a.target] : undefined;
-  let card: GateCard = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, url };
+  let card: GateCard = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, shown: shownOf(entry), url };
   let approved = false;
   let approvalForced = v.approval_forced;
   const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };

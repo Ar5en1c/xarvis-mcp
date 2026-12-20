@@ -41,6 +41,7 @@ const PAGES = {
     <script>document.getElementById('s').addEventListener('click', () => { document.documentElement.dataset.done = 'wiped'; });</script>`,
   rows: `<h1>Files</h1><table><tr><td>Q3 draft</td><td><button onclick="document.documentElement.dataset.done = 'deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr>
     <tr><td>Q4 invoice (final)</td><td><button onclick="document.documentElement.dataset.done = 'deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr></table>`,
+  shown: `<h1>Checkout</h1><button aria-label="Pay" onclick="document.documentElement.dataset.done = 'paid ' + this.textContent">Pay $10</button>`,
   external: `<h1>External refs</h1><img src="http://example.com/pixel.png" width="1" height="1"><script>fetch('https://example.org/beacon').catch(() => {});</script>`,
 };
 const server = http.createServer((req, res) => {
@@ -197,6 +198,23 @@ try {
     answer = async () => { await pageAt('/x/rows').evaluate(() => { document.querySelector('tr td').textContent = 'Q4 invoice (final)'; }); return { action: 'accept', content: { approve: true } }; };
     r = await tool('xarvis_act', { action: click(firstDel) });
     check(S, 'approval is bound to the row: a row swapped under the open prompt is refused', !r.ok && /row changed/.test(r.detail ?? '') && (await done('/x/rows')) === null, r);
+
+    // an aria-label kept while the text a person reads changes under the open prompt
+    await tool('xarvis_navigate', { url: `${FX}/x/shown` });
+    s = await tool('xarvis_snapshot', {});
+    answer = async () => { await pageAt('/x/shown').evaluate(() => { document.querySelector('button').textContent = 'Pay $10,000'; }); return { action: 'accept', content: { approve: true } }; };
+    r = await tool('xarvis_act', { action: click(idOf(s.text, /^button$/, /^Pay$/)) });
+    check(S, 'approval is bound to the text the button shows: aria-label kept, visible amount changed, refused', !r.ok && /text the element shows changed/.test(r.detail ?? '') && (await done('/x/shown')) === null, r);
+    // the page itself checks the approved URL (a route change after the driver's own check)
+    s = await tool('xarvis_snapshot', {});
+    const pg = pageAt('/x/shown');
+    const direct = await driver.call(pg, { to: 'content', type: 'execute', action: click(idOf(s.text, /^button$/, /^Pay$/)), approved: true, approvedLabel: 'Pay', approvedShown: 'Pay $10,000', approvedUrl: pg.url() + '#elsewhere', approvedDestructive: true });
+    check(S, 'an approved step sent for another URL is refused inside the page', !direct.ok && /page changed since the approval/.test(direct.detail) && (await done('/x/shown')) === null, direct);
+    // a new tab used at once: its CDP setup is shared, not raced
+    const nt = await Promise.all([tool('xarvis_navigate', { url: `${FX}/x/danger?tab=2`, newTab: true }), sleep(0)]);
+    s = await tool('xarvis_snapshot', {});
+    const tabs = await tool('xarvis_tabs', {});
+    check(S, 'a new tab snapshots right after it opens', nt[0].url.includes('tab=2') && /Delete account/.test(s.text) && tabs.tabs.length >= 2, { tabs: tabs.tabs.length });
 
     // the listener recorder only adds candidates: a forged clickable with destructive text still goes through the gate
     await tool('xarvis_navigate', { url: `${FX}/x/forged` });
@@ -424,6 +442,24 @@ try {
   server.close();
 }
 check('cleanup', 'temp browser profile deleted', receipt.profileDeleted === true && !fs.existsSync(profile), profile);
+
+// The CLI on a signal: while Chrome is still starting, and once serving. Neither may leave a temp profile behind.
+{
+  const { spawn } = await import('node:child_process');
+  const os = await import('node:os');
+  const ours = () => new Set(fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('xarvis-mcp-')));
+  for (const [what, delay] of [['during startup', 150], ['while serving', 4000]]) {
+    const before = ours();
+    const child = spawn(process.execPath, [path.join(ROOT, 'bridge/cli.mjs'), '--mode', 'cdp', '--headless', '--loopback-only', '--executable-path', CFT], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let err = ''; child.stderr.on('data', (d) => { err += d; });
+    await sleep(delay);
+    child.kill('SIGINT');
+    const code = await new Promise((r) => child.on('exit', (c) => r(c)));
+    await sleep(300);
+    const left = [...ours()].filter((f) => !before.has(f));
+    check('cleanup', `SIGINT ${what}: exits and leaves no temp profile`, code === 130 && left.length === 0, { code, left, err: err.slice(-300) });
+  }
+}
 
 const failed = results.filter((r) => !r.ok).length;
 const bySection = Object.fromEntries([...new Set(results.map((r) => r.section))].map((s) => [s, `${results.filter((r) => r.section === s && r.ok).length}/${results.filter((r) => r.section === s).length}`]));

@@ -109,7 +109,7 @@ async function executeOn(tabId: number, action: Action, approved: boolean, card:
   // The page the human approved on, or nothing: an app can change route under the same DOM nodes.
   if (approved && card?.url !== undefined && url0 !== card.url) return { ok: false, detail: `the page changed since the approval (${url0}); not run` };
   try {
-    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, gen });
+    const r = await sendContent<{ ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }>(tabId, { to: 'content', type: 'execute', action, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, approvedShown: approved ? card?.shown : undefined, approvedUrl: approved ? card?.url : undefined, gen });
     return r ?? { ok: false, detail: 'no reply from the page' };
   } catch (e) {
     // A click that navigates tears down the content script before it can answer.

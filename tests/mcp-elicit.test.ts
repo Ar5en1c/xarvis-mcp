@@ -249,3 +249,64 @@ test('serveMcp: a late answer after a timeout changes nothing', async () => {
   assert.equal(r.id, 3); // the late accept produced no output and no second tool result
   h.done();
 });
+
+test('serveMcp: a line that is JSON but not an object gets an error and the server keeps serving', async () => {
+  const h = harness();
+  await init(h, { elicitation: {} });
+  for (const bad of ['null', '123', '[]', '"x"']) {
+    h.toServer.write(bad + '\n');
+    const r = await h.next();
+    assert.equal(r.error.code, -32600, bad);
+  }
+  h.send({ id: 9, method: 'ping' });
+  assert.equal((await h.next()).id, 9);
+  h.done();
+});
+
+test('serveMcp: elicitation declared as false or a non object counts as no capability', async () => {
+  for (const elicitation of [false, true, 'yes', 1]) {
+    const h = harness();
+    await init(h, { elicitation });
+    h.send({ id: 2, method: 'tools/call', params: { name: 'ask', arguments: {} } });
+    assert.deepEqual(answerOf(await h.next()), { refused: 'no elicitation' }, String(elicitation));
+    h.done();
+  }
+});
+
+test('gate: a missing action is refused with a message, not a crash', async () => {
+  const { deps, log } = fake([true]);
+  const { result } = await actWithGate(undefined, snapOf(), deps);
+  assert.equal(result.ok, false);
+  assert.match(String((result.errors as string[])[0]), /could not read the action/);
+  assert.equal(log.ran.length + log.asked.length, 0);
+});
+
+test('gate: the card carries the text the target shows (or its label) for the page to check at execution', async () => {
+  const index: SnapshotIndex = { ...INDEX, e5: { kind: 'button', label: 'Pay', shown: 'Pay $10', risk: 'destructive' } };
+  for (const [id, want] of [['e5', 'Pay $10'], ['e2', 'Delete account']]) {
+    const { deps, log } = fake([true]);
+    await actWithGate(act('click', id), snapOf(index), deps);
+    assert.equal(log.ran[0].card?.shown, want);
+  }
+});
+
+test('cli: CDP only flags make auto mode pick CDP at once, and are refused with --mode extension', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xarvis-cli-'));
+  const tokenFile = path.join(dir, 'token');
+  fs.writeFileSync(tokenFile, 'a'.repeat(48) + '\n');
+  const env = { ...process.env, XARVIS_TOKEN_FILE: tokenFile, XARVIS_BRIDGE_PORT: String(18990 + Math.floor(Math.random() * 9)) };
+  const cli = path.resolve(import.meta.dirname, '../bridge/cli.mjs');
+  try {
+    const t0 = Date.now();
+    const a = spawnSync(process.execPath, [cli, '--executable-path', path.join(dir, 'no-chrome')], { env, input: '', encoding: 'utf8', timeout: 20_000 });
+    assert.equal(a.status, 3, a.stderr); // went straight to CDP and found no browser, no 35 s wait for the extension
+    assert.ok(Date.now() - t0 < 10_000);
+    const b = spawnSync(process.execPath, [cli, '--mode', 'extension', '--headless'], { env, input: '', encoding: 'utf8', timeout: 20_000 });
+    assert.equal(b.status, 2, b.stderr);
+    assert.match(b.stderr, /only apply to --mode cdp/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

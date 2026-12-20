@@ -41,12 +41,36 @@ if (!vp) { say('--viewport takes WIDTHxHEIGHT, for example 1280x800'); process.e
 const cdpOpts = { executablePath: opt('--executable-path'), headless: flag('--headless'), userDataDir: opt('--user-data-dir'), cdpUrl: opt('--cdp-url'),
   viewport: { width: Number(vp[1]), height: Number(vp[2]) }, loopbackOnly: flag('--loopback-only'), log: say };
 const PORT = Number(process.env.XARVIS_BRIDGE_PORT ?? 17890);
+// Flags that only mean something for a browser this server starts or attaches to: with any of them, auto means cdp.
+const CDP_FLAGS = ['--headless', '--executable-path', '--user-data-dir', '--cdp-url', '--viewport', '--loopback-only'].filter(flag);
+if (mode === 'extension' && CDP_FLAGS.length) { say(`${CDP_FLAGS.join(', ')} only apply to --mode cdp`); process.exit(2); }
+
+let driver = null;      // the CDP driver, once started
+let starting = null;    // its start, while Chrome launches
+let extBridge = null;   // the extension bridge, when listening
+let closing = false;
+/** Close the browser (and its temp profile) and the bridge, then exit. Safe to call at any point, also mid start. */
+async function shutdown(code) {
+  if (closing) return;
+  closing = true;
+  const t = setTimeout(() => process.exit(code), 20_000); t.unref();
+  try {
+    const d = driver ?? (starting && await starting.catch(() => null));
+    if (d) { const r = await d.close(); if (r.profileDeleted === false) say('the temp profile could not be deleted'); }
+    if (extBridge) await extBridge.close().catch(() => {});
+  } finally { process.stdout.write('', () => process.exit(code)); }
+}
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => shutdown(130));
+process.on('uncaughtException', (e) => { say(`fatal: ${e?.stack ?? e}`); shutdown(1); });
+process.on('unhandledRejection', (e) => { say(`fatal: ${e?.stack ?? e}`); shutdown(1); });
 
 const portFree = (port) => new Promise((r) => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))); s.listen(port, '127.0.0.1'); });
 
 async function startCdp(why) {
   try {
-    const d = await createCdpDriver(cdpOpts);
+    starting = createCdpDriver(cdpOpts);
+    const d = await starting;
+    if (closing) { await d.close(); return d; }
     say(`CDP mode (${why}): Chrome ${d.version}, ${cdpOpts.headless ? 'headless' : 'windowed'}, ${cdpOpts.userDataDir ? `profile ${cdpOpts.userDataDir}` : 'temp profile deleted on exit'}${cdpOpts.loopbackOnly ? ', loopback only' : ''}`);
     return d;
   } catch (e) {
@@ -55,14 +79,12 @@ async function startCdp(why) {
   }
 }
 
-let driver = null;      // the CDP driver, once started
-let extBridge = null;   // the extension bridge, when listening
 let server;
 
 if (mode === 'cdp') {
   driver = await startCdp('--mode cdp');
   server = cdpServer(driver, TOOLS);
-} else if (mode === 'extension' || (mode === 'auto' && fs.existsSync(TOKEN_FILE) && await portFree(PORT))) {
+} else if (mode === 'extension' || (mode === 'auto' && !CDP_FLAGS.length && fs.existsSync(TOKEN_FILE) && await portFree(PORT))) {
   extBridge = createBridge({ port: PORT });
   try { await extBridge.ready; } catch (e) { say(`cannot listen on 127.0.0.1:${PORT}: ${e.message}. Is another Xarvis bridge running?`); process.exit(1); }
   say(`bridge listening on ws://127.0.0.1:${PORT}`);
@@ -95,7 +117,7 @@ if (mode === 'cdp') {
       } };
   }
 } else {
-  driver = await startCdp(mode === 'auto' ? 'auto, the extension was never paired on this machine' : '--mode cdp');
+  driver = await startCdp(CDP_FLAGS.length ? `auto, ${CDP_FLAGS.join(', ')} given` : fs.existsSync(TOKEN_FILE) ? `auto, port ${PORT} is in use (another Xarvis bridge?)` : 'auto, the extension was never paired on this machine');
   server = cdpServer(driver, TOOLS);
 }
 
@@ -106,8 +128,5 @@ rl.on('close', async () => {
   let timer;
   await Promise.race([rl.idle(), new Promise((r) => { timer = setTimeout(r, 60_000); timer.unref(); })]);
   clearTimeout(timer);
-  if (driver) { const r = await driver.close(); if (r.profileDeleted === false) say('the temp profile could not be deleted'); }
-  if (extBridge) await extBridge.close().catch(() => {});
-  process.stdout.write('', () => process.exit(0));
+  await shutdown(0);
 });
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { if (driver) await driver.close(); process.exit(130); });
