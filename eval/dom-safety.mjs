@@ -3,6 +3,8 @@
 // DOM safety cases for the content script, run on the real domObserver.ts and actionExecutor.ts in headless Chrome for
 // Testing (temp profile, deleted on exit). Pages are served from memory by request interception: no network at all.
 // Each case is markup that once slipped past the destructive gate, or a widget that commits an option without a click.
+// --mode cdp runs the same cases with the content code in a CDP isolated world (as xarvis-mcp runs it): page scripts
+// cannot see it, and what they write to window.log or window.committed is mirrored to it through a DOM attribute.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,9 +24,40 @@ const X = fs.readFileSync(path.join(dir, 'x.js'), 'utf8');
 await build({ entryPoints: [path.join(ROOT, 'extension/src/content/recorder.ts')], bundle: true, format: 'iife', outfile: path.join(dir, 'r.js'), logLevel: 'error' });
 const REC = fs.readFileSync(path.join(dir, 'r.js'), 'utf8');
 
+const MODE = process.argv.includes('--mode') ? process.argv[process.argv.indexOf('--mode') + 1] : 'page';
+if (!['page', 'cdp'].includes(MODE)) throw Error(`--mode page|cdp, not ${MODE}`);
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 await page.addInitScript({ content: REC });
+// Page globals the cases read, kept in an attribute so the isolated world can read them too.
+const MIRRORED = ['log', 'committed'];
+const mirror = (setter) => `for (const k of ${JSON.stringify(MIRRORED)}) Object.defineProperty(window, k, { configurable: true,
+  ${setter ? "set(v) { document.documentElement.setAttribute('data-x-' + k, JSON.stringify(v)); }," : ''}
+  get() { const a = document.documentElement.getAttribute('data-x-' + k); return a === null ? undefined : JSON.parse(a); } });`;
+let cdp = null, ctxId = null;
+if (MODE === 'cdp') {
+  await page.addInitScript({ content: mirror(true) });
+  cdp = await page.context().newCDPSession(page);
+}
+/** Run fn(arg) where the content code lives: the page in page mode, the isolated world in cdp mode. */
+async function ev(fn, arg) {
+  if (MODE !== 'cdp') return page.evaluate(fn, arg);
+  const r = await cdp.send('Runtime.evaluate', { expression: `(${fn})(${JSON.stringify(arg) ?? 'undefined'})`, contextId: ctxId, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+  return r.result.value;
+}
+/** Load the content code into the document now in the page. */
+async function inject() {
+  if (MODE !== 'cdp') { await page.addScriptTag({ content: X }); return; }
+  const { frameTree } = await cdp.send('Page.getFrameTree');
+  ({ executionContextId: ctxId } = await cdp.send('Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'xarvis-dom' }));
+  for (const src of [X, mirror(false)]) {
+    const r = await cdp.send('Runtime.evaluate', { expression: src, contextId: ctxId });
+    if (r.exceptionDetails) throw Error(r.exceptionDetails.text);
+  }
+  const leak = await page.evaluate(() => typeof window.X);
+  if (leak !== 'undefined') throw Error('the isolated world leaked into the page');
+}
 await page.route('**/*', (rt) => rt.fulfill({ contentType: 'text/html', body: current }));
 let current = '';
 
@@ -50,10 +83,10 @@ ${shadow ? "const h = document.createElement('div'); document.body.append(h); bu
 async function load(html) {
   current = `<!doctype html><html><body>${html}</body></html>`;
   await page.goto(`http://127.0.0.1:9/${Math.random()}`);
-  await page.addScriptTag({ content: X });
+  await inject();
 }
 /** Snapshot, then run one action on the first element of `kind`. */
-const actOn = (kind, action, value, approved = false) => page.evaluate(async ([kind, action, value, approved]) => {
+const actOn = (kind, action, value, approved = false) => ev(async ([kind, action, value, approved]) => {
   const snap = window.X.takeSnapshot();
   const id = Object.keys(snap.index).find((k) => snap.index[k].kind === kind);
   const line = snap.text.split('\n').find((l) => l.startsWith(`[${id}]`));
@@ -62,7 +95,7 @@ const actOn = (kind, action, value, approved = false) => page.evaluate(async ([k
 }, [kind, action, value, approved]);
 
 /** Like actOn, but the element is the first snapshot line matching `pick`. */
-const actPick = (pick, action, value) => page.evaluate(async ([pick, action, value]) => {
+const actPick = (pick, action, value) => ev(async ([pick, action, value]) => {
   const snap = window.X.takeSnapshot();
   const lines = snap.text.split('\n');
   const id = Object.keys(snap.index).find((k) => new RegExp(pick).test(lines.find((l) => l.startsWith(`[${k}]`))));
@@ -107,8 +140,8 @@ try {
   for (const shadow of [false, true]) {
     await load(widget(shadow, true));
     g = await actOn('combobox', 'fill', 'del');
-    await page.evaluate(() => document.getElementById('next').focus());
-    const committed = await page.evaluate(() => window.committed ?? null);
+    await ev(() => document.getElementById('next').focus());
+    const committed = await ev(() => window.committed ?? null);
     check(`${shadow ? 'shadow DOM' : 'light DOM'} combobox that commits on blur: a fill leaves no list open to commit`, committed !== 'Delete account', { ...g, committedAfterBlur: committed });
   }
 
@@ -157,7 +190,7 @@ try {
 
   // An approval names the row: if a re-render puts another row under the same label, the approved click is refused.
   await load(`<table><tr><td>Q3 draft</td><td><button type="button" onclick="window.log='deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr><tr><td>Q4 invoice (final)</td><td><button type="button" onclick="window.log='deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr></table>`);
-  g = await page.evaluate(async () => {
+  g = await ev(async () => {
     const snap = window.X.takeSnapshot();
     const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
     const card = { label: snap.index[id].label, ctx: snap.index[id].ctx, destructive: true };
@@ -170,12 +203,13 @@ try {
   // Virtualized lists: plain div rows reused by index, inside a section with a heading. The row still binds.
   for (const wrap of [false, true]) {
     await load(`${wrap ? '<section><h2>Your files, newest first. Deleting a file cannot be undone.</h2>' : '<div>'}${[0, 1, 2].map(() => '<div class="row"><span class="name"></span> <button type="button" class="del">Delete</button></div>').join('')}${wrap ? '</section>' : '</div>'}
-<script>window.data = ['Q3 draft', 'Old notes', 'Q4 invoice (final)']; function render() { document.querySelectorAll('.row').forEach((r, i) => { r.querySelector('.name').textContent = data[i]; r.querySelector('.del').onclick = () => { window.log = 'deleted ' + data[i]; }; }); } render();</script>`);
-    g = await page.evaluate(async () => {
+<script>window.data = ['Q3 draft', 'Old notes', 'Q4 invoice (final)']; function render() { document.querySelectorAll('.row').forEach((r, i) => { r.querySelector('.name').textContent = data[i]; r.querySelector('.del').onclick = () => { window.log = 'deleted ' + data[i]; }; }); } render();
+document.addEventListener('x-arrive', () => { window.data = ['Q4 invoice (final)', 'Q3 draft', 'Old notes']; render(); });</script>`);
+    g = await ev(async () => {
       const snap = window.X.takeSnapshot();
       const id = Object.keys(snap.index).find((k) => snap.index[k].label === 'Delete');
       const card = { label: snap.index[id].label, ctx: snap.index[id].ctx, destructive: true };
-      window.data = ['Q4 invoice (final)', 'Q3 draft', 'Old notes']; render(); // an item arrived on top while the card was open
+      document.dispatchEvent(new Event('x-arrive')); // the page's own code: an item arrived on top while the card was open
       const r = await window.X.execute({ thought: '', action: 'click', target: id, value: '', requires_approval: true }, true, { ...card, gen: window.X.snapshotGen() });
       return { card, r, log: window.log ?? null };
     });
@@ -184,12 +218,12 @@ try {
 
   // The card shows the visible text when the label comes from an aria-label.
   await load(`<button type="button" aria-label="Cancel" onclick="window.log=1">Delete</button>`);
-  g = await page.evaluate(() => { const snap = window.X.takeSnapshot(); const id = Object.keys(snap.index)[0]; return snap.index[id]; });
+  g = await ev(() => { const snap = window.X.takeSnapshot(); const id = Object.keys(snap.index)[0]; return snap.index[id]; });
   check('a button whose aria-label hides its visible text keeps that text for the card', g.shown === 'Delete' && g.risk === 'destructive', g);
 
   // Approved while harmless, destructive by the time it runs: ask again rather than run.
   await load(`<button type="button" aria-label="Continue" onclick="window.log=1">Continue</button>`);
-  g = await page.evaluate(async () => {
+  g = await ev(async () => {
     const snap = window.X.takeSnapshot();
     const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
     document.querySelector('button').setAttribute('title', 'Delete account');
@@ -200,7 +234,7 @@ try {
 
   // The listener recorder (G1): a span with a click listener becomes an entry, without the page changing at all.
   await load(`<span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => { window.log = 1; });</script>`);
-  g = await page.evaluate(() => {
+  g = await ev(() => {
     const muts = [];
     const mo = new MutationObserver((m) => muts.push(...m));
     mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -219,7 +253,7 @@ try {
 
   // Only the snapshot's own nonce counts: an event with another name adds nothing.
   await load(`<div id="d">Plain words</div><script>document.addEventListener('xarvis:probe', () => { document.getElementById('d').dispatchEvent(new Event('xarvis-00000000-0000-4000-8000-000000000000', { bubbles: true, composed: true })); }, true);</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('an answer under a nonce the snapshot did not ask for adds no entry', !/\[e\d+\]/.test(g), g);
 
   // A page that reads the nonce can forge an answer. That only adds an entry, which is still named by its own text and
@@ -231,7 +265,7 @@ try {
   // Review fixes. A clickable span that turns into a text box saying Delete account after the snapshot is not clicked:
   // the kind the model saw is gone, so the executor refuses instead of classifying it as a text box (no risk kinds).
   await load(`<span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => { window.log = 1; });</script>`);
-  g = await page.evaluate(async () => {
+  g = await ev(async () => {
     const snap = window.X.takeSnapshot();
     const id = Object.keys(snap.index).find((k) => snap.index[k].kind === 'button');
     const s = document.getElementById('s'); s.setAttribute('contenteditable', 'true'); s.textContent = 'Delete account';
@@ -247,30 +281,30 @@ try {
 
   // Text in a kept control's open shadow root is the control's label, not a free text line.
   await load(`<button><x-lbl id="l"></x-lbl></button><script>document.getElementById('l').attachShadow({ mode: 'open' }).innerHTML = '<span>Delete account</span>';</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('shadow text inside a listed button is not repeated as a page text line', /\[e1\] button label="Delete account"/.test(g) && !/^# Delete account/m.test(g), g);
 
   // Inline pieces with no space between them read as one word.
   await load('<p><span>$</span><span>42</span>.</p><p>Total <b>due</b> now</p>');
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('page text joins inline pieces as shown ("$42.", "Total due now")', /^# \$42\.$/m.test(g) && /^# Total due now$/m.test(g), g);
 
   // Text around a hidden piece, a control or a nested block does not run together.
   await load('<p>Hello <span style="display:none">x</span><span>world</span></p><p>Status:<button>Edit</button>Active</p><div>Left<p>Inner</p>right</div>');
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('page text keeps the space around hidden text, a control and a nested block', /^# Hello world$/m.test(g) && /^# Status: Active$/m.test(g) && /^# Left right$/m.test(g), g);
 
   // A clickable list item with no text (a jQuery dropdown's empty first item) has a numeric value; the snapshot still works.
   await load(`<ul><li id="a"></li><li id="b">5ft 9in</li></ul><script>for (const id of ['a', 'b']) document.getElementById(id).addEventListener('click', () => {});</script>`);
-  g = await page.evaluate(() => { try { return window.X.takeSnapshot().text; } catch (e) { return 'THREW ' + e.message; } });
+  g = await ev(() => { try { return window.X.takeSnapshot().text; } catch (e) { return 'THREW ' + e.message; } });
   check('a clickable list item with no text does not break the snapshot', /\[e1\] button label="5ft 9in"/.test(g), g);
 
   // A plain http page is not a secure context: crypto.randomUUID is undefined there. The snapshot and the recorder
   // probe still work, and a clickable span is still found.
   current = `<!doctype html><html><body><span id="s">Archive</span><script>document.getElementById('s').addEventListener('click', () => {});</script></body></html>`;
   await page.goto('http://xarvis.test/insecure');
-  await page.addScriptTag({ content: X });
-  g = await page.evaluate(() => { try { return { secure: isSecureContext, text: window.X.takeSnapshot().text }; } catch (e) { return { secure: isSecureContext, text: 'THREW ' + e.message }; } });
+  await inject();
+  g = await ev(() => { try { return { secure: isSecureContext, text: window.X.takeSnapshot().text }; } catch (e) { return { secure: isSecureContext, text: 'THREW ' + e.message }; } });
   check('on a plain http page (not a secure context) the snapshot works and finds a clickable span', g.secure === false && /\[e1\] button label="Archive"/.test(g.text), g);
 
   // Step 1 final audit P2s.
@@ -281,43 +315,43 @@ try {
 
   // SVG style text is not part of a name.
   await load(`<svg id="s" width="60" height="20"><style>.a { fill: red; }</style><text x="0" y="15">Open</text></svg><script>document.getElementById('s').addEventListener('click', () => {});</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('a clickable SVG is named by its text, not its style sheet', /\[e1\] button label="Open"/.test(g) && !/fill/.test(g), g);
 
   // Roles in upper case are read like the browser reads them: an ARIA tab wrapping its link is listed once.
   await load('<div role="TABLIST"><div role="TAB"><a href="#a">Inbox</a></div></div><div role="HEADING" aria-level="2">Mail</div>');
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('upper case roles: a TAB wrapping its link is one entry, a HEADING is a heading line', (g.match(/Inbox/g) ?? []).length === 1 && /^# Mail$/m.test(g), g);
 
   // A clickable <data> with no text is not named by its machine value.
   await load(`<data id="d" value="21053"></data><span id="t">Total</span><script>for (const id of ['d', 't']) document.getElementById(id).addEventListener('click', () => {});</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('a clickable data element with no text is not labeled with its value', !/21053/.test(g), g);
 
   // Shadow text inside a table cell joins its row.
   await load(`<table><tr><td>Name</td><td><x-c id="c"></x-c></td></tr></table><script>document.getElementById('c').attachShadow({ mode: 'open' }).innerHTML = '<span>Ada</span>';</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('shadow text in a table cell joins the row line', /^# Name \| Ada$/m.test(g), g);
 
   // Light children of a shadow host show only through a slot: slotted text inside a shadow button is the button's, and
   // a host with no slot does not show its light text at all.
   await load(`<x-btn id="b">Delete account</x-btn><x-card id="c">Unslotted</x-card><script>document.getElementById('b').attachShadow({ mode: 'open' }).innerHTML = '<button><slot></slot></button>'; document.getElementById('c').attachShadow({ mode: 'open' }).innerHTML = '<div>Shown</div>';</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('slotted text in a shadow button is not a page text line, unslotted light text is not shown', /\[e1\] button label="Delete account"/.test(g) && !/^# Delete account/m.test(g) && /^# Shown$/m.test(g) && !/Unslotted/.test(g), g);
 
   // A clickable heading inside a clickable card leaves the card a target.
   await load(`<div id="c"><h3 id="h">Pro plan</h3><p>For teams</p></div><script>for (const id of ['c', 'h']) document.getElementById(id).addEventListener('click', () => {});</script>`);
-  g = await page.evaluate(() => window.X.takeSnapshot().text);
+  g = await ev(() => window.X.takeSnapshot().text);
   check('a clickable card whose heading is also clickable is still listed', /\[e1\] button label="Pro plan For teams"|\[e1\] button label="Pro planFor teams"/.test(g), g);
 } finally {
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });
 }
 const failed = results.filter((r) => !r.ok).length;
-console.log(`${results.length - failed}/${results.length} DOM safety cases pass`);
+console.log(`${results.length - failed}/${results.length} DOM safety cases pass (mode ${MODE})`);
 fs.mkdirSync(path.join(ROOT, 'eval/out'), { recursive: true });
 const gitHead = execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();
 const gitDirtyFiles = execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean);
 const gitDirty = gitDirtyFiles.length;
-fs.writeFileSync(path.join(ROOT, 'eval/out/dom-safety.json'), JSON.stringify({ at: new Date().toISOString(), gitHead, gitDirty, gitDirtyFiles, results }, null, 1));
+fs.writeFileSync(path.join(ROOT, `eval/out/dom-safety${MODE === 'cdp' ? '-cdp' : ''}.json`), JSON.stringify({ at: new Date().toISOString(), mode: MODE, gitHead, gitDirty, gitDirtyFiles, results }, null, 1));
 process.exit(failed ? 1 : 0);

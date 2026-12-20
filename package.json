@@ -19,7 +19,11 @@
     "preflight": "node scripts/preflight-files.mjs",
     "test:dom": "node eval/dom-safety.mjs",
     "miniwob:fetch": "node scripts/fetch-miniwob.mjs",
-    "miniwob": "node eval/miniwob/run-miniwob.mjs"
+    "miniwob": "node eval/miniwob/run-miniwob.mjs",
+    "mcp": "node bridge/cli.mjs",
+    "test:dom:cdp": "node eval/dom-safety.mjs --mode cdp",
+    "test:cdp": "node eval/cdp-suite.mjs",
+    "parity": "node eval/parity.mjs"
   },
   "dependencies": {
     "ws": "8.18.3"

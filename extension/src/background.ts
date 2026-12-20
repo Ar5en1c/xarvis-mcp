@@ -2,9 +2,8 @@
 // Service worker: one control surface for humans (side panel) and local agents (bridge WebSocket on 127.0.0.1).
 // Owns the agent loop, the approval gate, the offscreen WebGPU host and the content script plumbing.
 import type { Action, SnapshotIndex } from './contract/contract.ts';
-import { firstJsonObject, verifyAction } from './contract/verify.ts';
-import { canonicalAction } from './contract/contract.ts';
-import { runTask, gateNeeded, type ApprovalCard, type RunResult, type StepRecord } from './agent/loop.ts';
+import { runTask, type ApprovalCard, type RunResult, type StepRecord } from './agent/loop.ts';
+import { actWithGate } from './agent/actgate.ts';
 import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, SnapshotReply } from './shared/messages.ts';
 import type { ChatMsg } from './contract/prompt.ts';
 
@@ -245,40 +244,14 @@ function actOnTab(raw: unknown, tabHint?: string) {
 async function actOnTabInner(raw: unknown, tabHint?: string) {
   const tab = await targetTab(tabHint);
   const tabId = tab.id!;
-  const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
-  // Read the target the way the verifier will (fences stripped, first JSON object), so the snapshot check can't be skipped.
-  const target = (() => { try { return (JSON.parse(firstJsonObject(text) ?? 'null') as { target?: unknown } | null)?.target; } catch { return undefined; } })();
-  if (target === undefined) return { ok: false, verified: false, errors: ['could not read the action\'s target; send one contract v1 JSON object'] };
-  let snap = bridgeSnap?.tabId === tabId ? bridgeSnap : null;
-  if (!snap) {
-    // Ids only mean something against the snapshot they came from, on the tab it came from.
-    if (typeof target === 'string') return { ok: false, verified: false, errors: ['no current snapshot of this tab (the page changed, another snapshot was taken, or it was a different tab); call xarvis_snapshot again and use its ids'] };
-    const r = await snapshot(tabId, true);
-    snap = { tabId, index: r.index, gen: r.gen };
-  }
-  const { index, gen } = snap;
-  const v = verifyAction(text, index);
-  if (!v.ok || !v.action) return { ok: false, verified: false, errors: v.errors };
-  const a = v.action;
-  const entry = a.target ? index[a.target] : undefined;
-  let card: ApprovalCard & { url?: string } = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, url: tab.url };
-  let approved = false;
-  let approvalForced = v.approval_forced;
-  const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
-  if (gateNeeded(a, index)) {
-    approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
-    if (!approved) return rejected;
-  }
-  let r = await executeOn(tabId, a, approved, card, gen);
-  if (!r.ok && r.needsApproval) {
-    approvalForced = true;
-    card = { ...card, destructive: true, option: r.option ?? card.option };
-    approved = await requestApproval('bridge', a, card, tab.url ?? '', 'bridge');
-    if (!approved) { bridgeSnap = null; return rejected; }
-    r = await executeOn(tabId, a, true, card, gen);
-  }
-  bridgeSnap = null; // the page changed; the next act verifies against a new snapshot
-  return { ...r, verified: true, action: canonicalAction(a), approved, approvalForced };
+  const { result, consumed } = await actWithGate(raw, bridgeSnap?.tabId === tabId ? bridgeSnap : null, {
+    url: async () => (await chrome.tabs.get(tabId)).url,
+    snapshot: async () => { const r = await snapshot(tabId, true); return { index: r.index, gen: r.gen }; },
+    execute: (a, approved, card, gen) => executeOn(tabId, a, approved, card, gen),
+    requestApproval: (a, card) => requestApproval('bridge', a, card, card.url ?? '', 'bridge'),
+  });
+  if (consumed) bridgeSnap = null; // the page changed; the next act verifies against a new snapshot
+  return result;
 }
 
 /** Constant time string compare for the pairing proof. */

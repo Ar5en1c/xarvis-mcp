@@ -13,8 +13,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = JSON.parse(fs.readFileSync(path.join(HERE, '../package.json'), 'utf8'));
+// In the repo this file sits in bridge/ under the root package.json; in the xarvis-mcp package it is bundled into
+// cli.mjs next to that package's own package.json and extension-id.json.
+const PKG = JSON.parse(fs.readFileSync([path.join(HERE, 'package.json'), path.join(HERE, '../package.json')].find((f) => fs.existsSync(f)), 'utf8'));
 const PINNED = JSON.parse(fs.readFileSync(path.join(HERE, 'extension-id.json'), 'utf8')).origin;
+export const VERSION = PKG.version;
 export const TOKEN_FILE = process.env.XARVIS_TOKEN_FILE ?? path.join(os.homedir(), '.xarvis', 'bridge-token');
 
 /** The pairing secret shared with the extension (pasted once into the side panel). Created on first use, mode 0600. */
@@ -147,37 +150,79 @@ export function createBridge({ token = bridgeToken(), port = 17890, allowOrigins
   return { ready, call, callTool, events, close: () => new Promise((r) => { for (const c of wss.clients) c.terminate(); wss.close(() => r()); }), connected: () => !!ext };
 }
 
-/** Minimal MCP (JSON-RPC 2.0 over newline delimited stdio). */
-export function serveMcp(bridge, input = process.stdin, output = process.stdout) {
+/** How long a human gets to answer an approval prompt before it counts as declined. */
+export const ELICIT_TIMEOUT_MS = Number(process.env.XARVIS_ELICIT_TIMEOUT_MS ?? 10 * 60_000);
+
+/**
+ * Minimal MCP (JSON-RPC 2.0 over newline delimited stdio), both directions. The client calls tools; the server can ask
+ * the client (elicitation/create, MCP 2025-06-18) to show the human an approval prompt, but only when the client
+ * declared the elicitation capability at initialize. A prompt that is not answered in time, or is still open when
+ * stdin closes, counts as declined.
+ *
+ * bridge: { callTool(name, args, { elicit }), tools?, instructions? }. elicit is undefined when the client cannot ask.
+ */
+export function serveMcp(bridge, input = process.stdin, output = process.stdout, { elicitTimeoutMs = ELICIT_TIMEOUT_MS } = {}) {
   const send = (m) => output.write(JSON.stringify(m) + '\n');
   const rl = readline.createInterface({ input });
   const inflight = new Set();
+  /** Server initiated requests waiting for the client: id -> resolve. */
+  const asked = new Map();
+  let nextAsk = 1;
+  let clientCaps = {};
+  let closed = false;
   /** Resolves once every request read so far has been answered. */
   rl.idle = () => Promise.allSettled([...inflight]);
   rl.on('line', (line) => { const p = handle(line); inflight.add(p); p.finally(() => inflight.delete(p)); });
+  rl.on('close', () => {
+    closed = true;
+    // Nobody is left to answer: every open prompt is declined now, never approved.
+    for (const [id, done] of asked) { asked.delete(id); done({ action: 'cancel', reason: 'the MCP client closed the connection' }); }
+  });
+
+  /** Ask the client; resolves with its result, or { action: 'cancel' } on error, timeout or close. Never rejects. */
+  function ask(method, params, timeoutMs) {
+    if (closed) return Promise.resolve({ action: 'cancel', reason: 'the MCP client closed the connection' });
+    const id = `xarvis-${nextAsk++}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { if (asked.delete(id)) resolve({ action: 'cancel', reason: `no answer in ${Math.round(timeoutMs / 1000)} s` }); }, timeoutMs);
+      timer.unref?.();
+      asked.set(id, (r) => { clearTimeout(timer); resolve(r); });
+      send({ jsonrpc: '2.0', id, method, params });
+    });
+  }
+  const canElicit = () => !!clientCaps && typeof clientCaps === 'object' && clientCaps.elicitation != null;
+  const elicit = (params) => ask('elicitation/create', params, elicitTimeoutMs);
+
   async function handle(line) {
     if (!line.trim()) return;
     let msg; try { msg = JSON.parse(line); } catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); return; }
     const { id, method, params } = msg;
+    // A response to one of our own requests.
+    if (method === undefined && id !== undefined && asked.has(id)) {
+      const done = asked.get(id); asked.delete(id);
+      done(msg.error ? { action: 'cancel', reason: `client error: ${msg.error.message ?? 'unknown'}` } : (msg.result ?? { action: 'cancel' }));
+      return;
+    }
     const reply = (result) => { if (id !== undefined) send({ jsonrpc: '2.0', id, result }); };
     const fail = (code, message) => { if (id !== undefined) send({ jsonrpc: '2.0', id, error: { code, message } }); };
     try {
       if (method === 'initialize') {
+        clientCaps = params?.capabilities ?? {};
         reply({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'xarvis', version: PKG.version },
-          instructions: 'Xarvis drives the user\'s browser through a local extension. Snapshots are compact text, the planning model runs locally on WebGPU, and destructive clicks always wait for the human.' });
+          instructions: bridge.instructions ?? 'Xarvis drives the user\'s browser through a local extension. Snapshots are compact text, the planning model runs locally on WebGPU, and destructive clicks always wait for the human.' });
       } else if (method === 'notifications/initialized' || method?.startsWith('notifications/')) {
         /* no reply to notifications */
       } else if (method === 'ping') reply({});
-      else if (method === 'tools/list') reply({ tools: TOOLS });
+      else if (method === 'tools/list') reply({ tools: bridge.tools ?? TOOLS });
       else if (method === 'tools/call') {
         try {
-          const result = await bridge.callTool(params?.name, params?.arguments ?? {});
+          const result = await bridge.callTool(params?.name, params?.arguments ?? {}, { elicit: canElicit() ? elicit : undefined });
           const text = typeof result === 'string' ? result : JSON.stringify(result, null, 1);
           reply({ content: [{ type: 'text', text }], isError: false });
         } catch (e) {
           reply({ content: [{ type: 'text', text: `error: ${e.message}` }], isError: true });
         }
-      } else fail(-32601, `method not found: ${method}`);
+      } else if (method !== undefined) fail(-32601, `method not found: ${method}`);
     } catch (e) { fail(-32603, e.message); }
   }
   return rl;
