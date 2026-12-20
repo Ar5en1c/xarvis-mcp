@@ -228,11 +228,13 @@ export function serveMcp(bridge, input = process.stdin, output = process.stdout,
   return rl;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href && process.argv.includes('--print-token')) {
+// Run as a program only when this very file is the entry point; bundled into xarvis-mcp's cli.mjs it is a library.
+const IS_MAIN = path.basename(fileURLToPath(import.meta.url)) === 'mcp-server.mjs' && !!process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+if (IS_MAIN && process.argv.includes('--print-token')) {
   process.stdout.write(bridgeToken() + '\n');
   process.exit(0);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+if (IS_MAIN) {
   const bridge = createBridge({ port: Number(process.env.XARVIS_BRIDGE_PORT ?? 17890) });
   try { await bridge.ready; } catch (e) {
     process.stderr.write(`[xarvis] cannot listen on 127.0.0.1:${process.env.XARVIS_BRIDGE_PORT ?? 17890}: ${e.message}. Is another Xarvis bridge running?\n`);

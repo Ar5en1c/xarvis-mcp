@@ -23,7 +23,9 @@
     "mcp": "node bridge/cli.mjs",
     "test:dom:cdp": "node eval/dom-safety.mjs --mode cdp",
     "test:cdp": "node eval/cdp-suite.mjs",
-    "parity": "node eval/parity.mjs"
+    "parity": "node eval/parity.mjs",
+    "build:mcp": "node scripts/build-mcp.mjs --pack",
+    "test:pack": "node eval/pack-test.mjs"
   },
   "dependencies": {
     "ws": "8.18.3"
