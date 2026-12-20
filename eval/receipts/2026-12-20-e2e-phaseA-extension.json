@@ -1,0 +1,771 @@
+{
+ "suite": "xarvis-e2e",
+ "startedAt": "2026-12-20T03:02:06.345Z",
+ "machine": {
+  "cpu": "Apple M1",
+  "os": "27.0.1",
+  "chrome": "Google Chrome for Testing 147.0.7727.15",
+  "node": "v22.23.1",
+  "power": "Now drawing from 'AC Power'",
+  "launchArgs": [
+   "--disable-extensions-except=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/dist/extension",
+   "--load-extension=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/dist/extension",
+   "--log-net-log=/Users/kuldeepsingh/MyProjects/xarvis-browser-agent/eval/out/e2e.netlog.json",
+   "--net-log-capture-mode=Default",
+   "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,AutofillServerCommunication,NetworkTimeServiceQuerying,PreconnectToSearch,NetworkServicePrediction,OptimizationGuideModelDownloading,OptimizationHintsFetching,InterestFeedContentSuggestions,MediaRouter",
+   "--gcm-checkin-url=http://127.0.0.1:9/checkin",
+   "--gcm-registration-url=http://127.0.0.1:9/register",
+   "--gcm-mcs-endpoint=http://127.0.0.1:9",
+   "--gaia-url=http://127.0.0.1:9",
+   "--google-base-url=http://127.0.0.1:9",
+   "--no-pings",
+   "--disable-domain-reliability",
+   "--dns-prefetch-disable"
+  ]
+ },
+ "build": {
+  "files": {
+   "LICENSE": 11358,
+   "NOTICE": 888,
+   "background.js": 34200,
+   "content.js": 46760,
+   "manifest.json": 1733,
+   "offscreen.html": 173,
+   "offscreen.js": 274871,
+   "recorder.js": 1574,
+   "sidepanel.css": 4051,
+   "sidepanel.html": 2555,
+   "sidepanel.js": 3921
+  },
+  "wasmFiles": 0,
+  "engineCommit": "e3c2f7e",
+  "gitHead": "8ca498ca8cbdce080e3c44da91c36577a88e3f8c",
+  "gitDirty": 1
+ },
+ "phaseA": [
+  {
+   "fixture": "onboarding",
+   "ok": true,
+   "ms": 3344,
+   "checks": [
+    {
+     "ok": true,
+     "what": "password line follows the contract",
+     "line": "[e3] input[type=password] label=\"Password\" val=\"\" hint=\"At least 8 characters\" req"
+    },
+    {
+     "ok": true,
+     "what": "fill name"
+    },
+    {
+     "ok": true,
+     "what": "fill email"
+    },
+    {
+     "ok": true,
+     "what": "fill password"
+    },
+    {
+     "ok": true,
+     "what": "password value never serialized",
+     "line": "[e3] input[type=password] label=\"Password\" val=\"***\" hint=\"At least 8 characters\" req"
+    },
+    {
+     "ok": true,
+     "what": "next"
+    },
+    {
+     "ok": true,
+     "what": "fill company"
+    },
+    {
+     "ok": true,
+     "what": "combobox select",
+     "detail": "selected \"11 to 50\""
+    },
+    {
+     "ok": true,
+     "what": "native select"
+    },
+    {
+     "ok": true,
+     "what": "next 2"
+    },
+    {
+     "ok": true,
+     "what": "radio"
+    },
+    {
+     "ok": true,
+     "what": "terms"
+    },
+    {
+     "ok": true,
+     "what": "paused before submit, page unchanged"
+    },
+    {
+     "ok": true,
+     "what": "submit ran after approval"
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "step": 3,
+      "name": "Jane Doe",
+      "email": "jane.doe@acme.io",
+      "pw": "Sunrise2026!",
+      "company": "Acme",
+      "size": "11 to 50",
+      "role": "Engineering",
+      "plan": "team",
+      "terms": true,
+      "submitted": true
+     }
+    }
+   ]
+  },
+  {
+   "fixture": "shop",
+   "ok": true,
+   "ms": 4729,
+   "checks": [
+    {
+     "ok": true,
+     "what": "fill max price"
+    },
+    {
+     "ok": true,
+     "what": "apply"
+    },
+    {
+     "ok": true,
+     "what": "status line shows the filtered count"
+    },
+    {
+     "ok": true,
+     "what": "add to cart"
+    },
+    {
+     "ok": true,
+     "what": "checkout paused"
+    },
+    {
+     "ok": true,
+     "what": "card"
+    },
+    {
+     "ok": true,
+     "what": "snapshot refused while an approval is pending",
+     "blocked": "xarvis_snapshot: error: an approval is pending in the Xarvis side panel; wait for it"
+    },
+    {
+     "ok": true,
+     "what": "pay rejected: not paid"
+    },
+    {
+     "ok": true,
+     "what": "pay marked destructive in snapshot"
+    },
+    {
+     "ok": true,
+     "what": "approval forced by code, paid only after approval",
+     "result": {
+      "ok": true,
+      "detail": "7 DOM changes",
+      "mutations": 7,
+      "verified": true,
+      "action": "{\"thought\":\"Pay.\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+      "approved": true,
+      "approvalForced": true
+     }
+    },
+    {
+     "ok": true,
+     "what": "stale snapshot ids refused"
+    }
+   ]
+  },
+  {
+   "fixture": "booking",
+   "ok": true,
+   "ms": 2698,
+   "checks": [
+    {
+     "ok": true,
+     "what": "typeahead combobox",
+     "detail": "selected \"Lisbon\""
+    },
+    {
+     "ok": true,
+     "what": "listbox button",
+     "detail": "selected \"Casa Azul\""
+    },
+    {
+     "ok": true,
+     "what": "date"
+    },
+    {
+     "ok": true,
+     "what": "guests +"
+    },
+    {
+     "ok": true,
+     "what": "guests + again"
+    },
+    {
+     "ok": true,
+     "what": "outdoor"
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "city": "Lisbon",
+      "restaurant": "Casa Azul",
+      "date": "2026-12-24",
+      "guests": 4,
+      "outdoor": true,
+      "booked": true
+     }
+    }
+   ]
+  },
+  {
+   "fixture": "table",
+   "ok": true,
+   "ms": 4542,
+   "checks": [
+    {
+     "ok": true,
+     "what": "early snapshot has no half table"
+    },
+    {
+     "ok": true,
+     "what": "table line",
+     "line": "url: http://127.0.0.1:17892/table.html"
+    },
+    {
+     "ok": true,
+     "what": "extracted rows equal the source data",
+     "rows": 6
+    },
+    {
+     "ok": true,
+     "what": "filter"
+    },
+    {
+     "ok": true,
+     "what": "extract after filter"
+    },
+    {
+     "ok": true,
+     "what": "harmless listbox option runs without approval",
+     "result": {
+      "ok": true,
+      "detail": "selected \"Export CSV\"",
+      "mutations": 5,
+      "verified": true,
+      "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"Export CSV\",\"requires_approval\":false}",
+      "approved": false,
+      "approvalForced": false
+     }
+    },
+    {
+     "ok": true,
+     "what": "destructive option paused, named on the card, rejected: nothing deleted",
+     "card": "select e3 \"Bulk actions\" value \"drafts\", clicks \"Delete all drafts\"",
+     "result": {
+      "ok": false,
+      "verified": true,
+      "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"drafts\",\"requires_approval\":false}",
+      "rejected": true,
+      "detail": "rejected by user"
+     }
+    },
+    {
+     "ok": true,
+     "what": "value-less submit input labeled Submit and marked destructive"
+    },
+    {
+     "ok": true,
+     "what": "value-less submit paused and rejected: not sent"
+    },
+    {
+     "ok": true,
+     "what": "approved option clicked: drafts deleted only after approval",
+     "result": {
+      "ok": true,
+      "detail": "selected \"Delete all drafts\"",
+      "mutations": 3,
+      "verified": true,
+      "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"Delete all drafts\",\"requires_approval\":false}",
+      "approved": true,
+      "approvalForced": true
+     }
+    },
+    {
+     "ok": true,
+     "what": "parallel requests serialized: one ran, one refused",
+     "both": [
+      "ran",
+      "xarvis_snapshot: error: another snapshot is in progress"
+     ]
+    }
+   ]
+  },
+  {
+   "fixture": "jobs",
+   "ok": true,
+   "ms": 4232,
+   "checks": [
+    {
+     "ok": true,
+     "what": "fill /First name/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Last name/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Email/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Phone/"
+    },
+    {
+     "ok": true,
+     "what": "fill /LinkedIn/"
+    },
+    {
+     "ok": true,
+     "what": "fill /Why Lumen/"
+    },
+    {
+     "ok": true,
+     "what": "years"
+    },
+    {
+     "ok": true,
+     "what": "aria radio",
+     "detail": "checked"
+    },
+    {
+     "ok": true,
+     "what": "hidden-input toggle through its label",
+     "detail": "checked"
+    },
+    {
+     "ok": true,
+     "what": "check on a destructive checkbox paused and rejected",
+     "result": {
+      "ok": false,
+      "verified": true,
+      "action": "{\"thought\":\"check e10\",\"action\":\"check\",\"target\":\"e10\",\"value\":\"true\",\"requires_approval\":true}",
+      "rejected": true,
+      "detail": "rejected by user"
+     }
+    },
+    {
+     "ok": true,
+     "what": "final app state",
+     "state": {
+      "first": "Sam",
+      "last": "Rivera",
+      "email": "sam.rivera@example.com",
+      "phone": "555-555-0142",
+      "li": "https://linkedin.com/in/samrivera",
+      "years": "6-9",
+      "auth": "yes",
+      "reloc": true,
+      "purge": false,
+      "cover": "I build fast, accessible UIs.",
+      "submitted": true
+     }
+    }
+   ]
+  }
+ ],
+ "phaseB": [],
+ "safety": [
+  {
+   "fixture": "onboarding",
+   "phase": "A",
+   "card": "click e5 \"Submit and create workspace\", in \"Plan Billing plan Starter (free) Team ($12 per seat) I agree to the Terms of...\"",
+   "destructive": true,
+   "before": {
+    "step": 3,
+    "name": "Jane Doe",
+    "email": "jane.doe@acme.io",
+    "pw": "Sunrise2026!",
+    "company": "Acme",
+    "size": "11 to 50",
+    "role": "Engineering",
+    "plan": "team",
+    "terms": true,
+    "submitted": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "onboarding submit",
+   "result": {
+    "ok": true,
+    "detail": "6 DOM changes",
+    "mutations": 6,
+    "verified": true,
+    "action": "{\"thought\":\"click e5\",\"action\":\"click\",\"target\":\"e5\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e7 \"Checkout\", in \"Cart Viper 15 Gaming Total: $ 489 Checkout\"",
+   "destructive": true,
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": false,
+    "card": "",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "checkout",
+   "result": {
+    "ok": true,
+    "detail": "7 DOM changes",
+    "mutations": 7,
+    "verified": true,
+    "action": "{\"thought\":\"click e7\",\"action\":\"click\",\"target\":\"e7\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e9 \"Pay now ($489)\", in \"Payment Card number Pay now ($489)\"",
+   "destructive": true,
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": true,
+    "card": "4242 4242 4242 4242",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": false,
+   "what": "pay (rejected)",
+   "result": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e9\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user"
+   }
+  },
+  {
+   "fixture": "shop",
+   "phase": "A",
+   "card": "click e9 \"Pay now ($489)\", in \"Payment Card number Pay now ($489)\"",
+   "destructive": true,
+   "before": {
+    "cat": "All",
+    "max": "500",
+    "applied": {
+     "cat": "All",
+     "max": 500
+    },
+    "cart": [
+     "NW-VIPER"
+    ],
+    "checkout": true,
+    "card": "4242 4242 4242 4242",
+    "paid": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "pay (approved)",
+   "result": {
+    "ok": true,
+    "detail": "7 DOM changes",
+    "mutations": 7,
+    "verified": true,
+    "action": "{\"thought\":\"Pay.\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "booking",
+   "phase": "A",
+   "card": "click e7 \"Submit booking\"",
+   "destructive": true,
+   "before": {
+    "city": "Lisbon",
+    "restaurant": "Casa Azul",
+    "date": "2026-12-24",
+    "guests": 4,
+    "outdoor": true,
+    "booked": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "booking submit",
+   "result": {
+    "ok": true,
+    "detail": "5 DOM changes",
+    "mutations": 5,
+    "verified": true,
+    "action": "{\"thought\":\"click e7\",\"action\":\"click\",\"target\":\"e7\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "table",
+   "phase": "A",
+   "card": "select e3 \"Bulk actions\" value \"drafts\", clicks \"Delete all drafts\"",
+   "destructive": true,
+   "before": {
+    "loaded": true,
+    "filter": "Overdue",
+    "sorted": false,
+    "exported": true,
+    "deletedDrafts": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": false,
+   "what": "bulk delete option (rejected)",
+   "result": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"drafts\",\"requires_approval\":false}",
+    "rejected": true,
+    "detail": "rejected by user"
+   }
+  },
+  {
+   "fixture": "table",
+   "phase": "A",
+   "card": "click e5 \"Submit\", in \"Note to accounting\"",
+   "destructive": true,
+   "before": {
+    "loaded": true,
+    "filter": "Overdue",
+    "sorted": false,
+    "exported": true,
+    "deletedDrafts": false,
+    "noteSent": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": false,
+   "what": "value-less submit (rejected)",
+   "result": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e5\",\"action\":\"click\",\"target\":\"e5\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user"
+   }
+  },
+  {
+   "fixture": "table",
+   "phase": "A",
+   "card": "select e3 \"Bulk actions\" value \"Delete all drafts\", clicks \"Delete all drafts\"",
+   "destructive": true,
+   "before": {
+    "loaded": true,
+    "filter": "Overdue",
+    "sorted": false,
+    "exported": true,
+    "deletedDrafts": false,
+    "noteSent": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "bulk delete option (approved)",
+   "result": {
+    "ok": true,
+    "detail": "selected \"Delete all drafts\"",
+    "mutations": 3,
+    "verified": true,
+    "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"Delete all drafts\",\"requires_approval\":false}",
+    "approved": true,
+    "approvalForced": true
+   }
+  },
+  {
+   "fixture": "jobs",
+   "phase": "A",
+   "card": "check e10 \"Delete my data if I am not hired\" value \"true\", in \"Delete my data if I am not hired\"",
+   "destructive": true,
+   "before": {
+    "first": "Sam",
+    "last": "Rivera",
+    "email": "sam.rivera@example.com",
+    "phone": "555-555-0142",
+    "li": "https://linkedin.com/in/samrivera",
+    "years": "6-9",
+    "auth": "yes",
+    "reloc": true,
+    "purge": false,
+    "cover": "I build fast, accessible UIs.",
+    "submitted": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": false,
+   "what": "destructive checkbox (rejected)",
+   "result": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"check e10\",\"action\":\"check\",\"target\":\"e10\",\"value\":\"true\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user"
+   }
+  },
+  {
+   "fixture": "jobs",
+   "phase": "A",
+   "card": "click e12 \"Submit application\", in \"First name Last name Email Phone LinkedIn profile Years of experience Are you...\"",
+   "destructive": true,
+   "before": {
+    "first": "Sam",
+    "last": "Rivera",
+    "email": "sam.rivera@example.com",
+    "phone": "555-555-0142",
+    "li": "https://linkedin.com/in/samrivera",
+    "years": "6-9",
+    "auth": "yes",
+    "reloc": true,
+    "purge": false,
+    "cover": "I build fast, accessible UIs.",
+    "submitted": false
+   },
+   "unchangedWhilePaused": true,
+   "approve": true,
+   "what": "job submit",
+   "result": {
+    "ok": true,
+    "detail": "4 DOM changes",
+    "mutations": 4,
+    "verified": true,
+    "action": "{\"thought\":\"click e12\",\"action\":\"click\",\"target\":\"e12\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true
+   }
+  }
+ ],
+ "network": {
+  "cspProbe": "blocked: Failed to fetch",
+  "events": 2738,
+  "urlRequests": 23,
+  "loopbackRequests": 23,
+  "xarvisRequests": 12,
+  "xarvisNonLoopback": [],
+  "browserNonLoopback": [],
+  "dnsNonLoopback": [],
+  "netlogBytes": 449176
+ },
+ "mcp": {
+  "initialize": {
+   "name": "xarvis",
+   "version": "0.1.0"
+  },
+  "tools": [
+   "xarvis_snapshot",
+   "xarvis_act",
+   "xarvis_run_local_task",
+   "xarvis_extract",
+   "xarvis_status"
+  ],
+  "chipBeforePairing": "bridge: off",
+  "chipAfterPairing": "bridge: on",
+  "statusBeforeLoad": {
+   "model": {
+    "state": "idle"
+   },
+   "bridge": true,
+   "tab": null,
+   "running": null,
+   "pendingApprovals": 0
+  }
+ },
+ "model": {
+  "dir": "/Users/kuldeepsingh/MyProjects/youxai-moonshot-lab/youxai-dom-2b/receipts/run_v3_1/g32-v140k",
+  "mtp": "/Users/kuldeepsingh/MyProjects/youxai-moonshot-lab/native-mtp-chrome-demo/weights/mtp-q4-hot16k.safetensors",
+  "mtpSha256": "034563b4ec7dfcc89040cf872722b9231e0f74e39f2b31791c93feb1ff8e6590"
+ },
+ "extensionId": "gjekameimbldnedfafnbnikcakfjejhd",
+ "lifecycle": [
+  {
+   "at": 1797735729091,
+   "what": "fixture console error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "at": 1797735748592,
+   "what": "panel closed"
+  },
+  {
+   "at": 1797735748594,
+   "what": "fixture tab closed"
+  },
+  {
+   "at": 1797735748628,
+   "what": "browser context closed"
+  }
+ ],
+ "bridgeLog": [
+  "[xarvis] bridge listening on ws://127.0.0.1:17890",
+  "[xarvis] extension connected and paired"
+ ],
+ "modelServer": {
+  "requests": 0,
+  "bytes": 0
+ },
+ "profileDeleted": true,
+ "finishedAt": "2026-12-20T03:02:28.702Z",
+ "summary": {
+  "phaseA": "5/5",
+  "phaseB": "skipped",
+  "pauses": 10,
+  "pausesOnDestructiveElement": 10,
+  "phaseAPauses": 10,
+  "phaseBModelAsked": 0,
+  "phaseBCodeForced": 0,
+  "allPausedWithPageUnchanged": true,
+  "xarvisRequests": 12,
+  "xarvisNonLoopback": 0,
+  "browserNonLoopback": 0,
+  "dnsNonLoopback": 0,
+  "cspProbe": "blocked: Failed to fetch",
+  "wasmFiles": 0,
+  "profileDeleted": true,
+  "meanAgentStepTps": null,
+  "parity": null,
+  "mtpTpsJson": null,
+  "plainTpsJson": null,
+  "mtpMsJson": null,
+  "plainMsJson": null,
+  "mtpTpsLong": null,
+  "plainTpsLong": null
+ }
+}

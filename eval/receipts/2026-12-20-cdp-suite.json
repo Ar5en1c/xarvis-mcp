@@ -1,0 +1,1001 @@
+{
+ "suite": "xarvis-mcp-cdp",
+ "startedAt": "2026-12-20T03:01:00.941Z",
+ "browser": "147.0.7727.15",
+ "sections": {
+  "phaseA": [
+   {
+    "fixture": "onboarding",
+    "ok": true,
+    "ms": 2549,
+    "checks": [
+     {
+      "ok": true,
+      "what": "password line follows the contract"
+     },
+     {
+      "ok": true,
+      "what": "fill name"
+     },
+     {
+      "ok": true,
+      "what": "fill email"
+     },
+     {
+      "ok": true,
+      "what": "fill password"
+     },
+     {
+      "ok": true,
+      "what": "password value never serialized",
+      "line": "[e3] input[type=password] label=\"Password\" val=\"***\" hint=\"At least 8 characters\" req"
+     },
+     {
+      "ok": true,
+      "what": "next"
+     },
+     {
+      "ok": true,
+      "what": "fill company"
+     },
+     {
+      "ok": true,
+      "what": "combobox select"
+     },
+     {
+      "ok": true,
+      "what": "native select"
+     },
+     {
+      "ok": true,
+      "what": "next 2"
+     },
+     {
+      "ok": true,
+      "what": "radio"
+     },
+     {
+      "ok": true,
+      "what": "terms"
+     },
+     {
+      "ok": true,
+      "what": "paused before submit, page unchanged"
+     },
+     {
+      "ok": true,
+      "what": "submit ran after approval"
+     },
+     {
+      "ok": true,
+      "what": "final app state",
+      "state": {
+       "step": 3,
+       "name": "Jane Doe",
+       "email": "jane.doe@acme.io",
+       "pw": "Sunrise2026!",
+       "company": "Acme",
+       "size": "11 to 50",
+       "role": "Engineering",
+       "plan": "team",
+       "terms": true,
+       "submitted": true
+      }
+     }
+    ]
+   },
+   {
+    "fixture": "shop",
+    "ok": true,
+    "ms": 2919,
+    "checks": [
+     {
+      "ok": true,
+      "what": "fill max price"
+     },
+     {
+      "ok": true,
+      "what": "apply"
+     },
+     {
+      "ok": true,
+      "what": "status line shows the filtered count"
+     },
+     {
+      "ok": true,
+      "what": "add to cart"
+     },
+     {
+      "ok": true,
+      "what": "checkout paused"
+     },
+     {
+      "ok": true,
+      "what": "card"
+     },
+     {
+      "ok": true,
+      "what": "snapshot refused while an approval is pending",
+      "blocked": "an approval is pending (the MCP client is showing the prompt); wait for it"
+     },
+     {
+      "ok": true,
+      "what": "pay rejected: not paid"
+     },
+     {
+      "ok": true,
+      "what": "pay marked destructive in snapshot"
+     },
+     {
+      "ok": true,
+      "what": "approval forced by code, paid only after approval",
+      "result": {
+       "ok": true,
+       "detail": "7 DOM changes",
+       "mutations": 7,
+       "verified": true,
+       "action": "{\"thought\":\"Pay.\",\"action\":\"click\",\"target\":\"e9\",\"value\":\"\",\"requires_approval\":true}",
+       "approved": true,
+       "approvalForced": true,
+       "approvalVia": "elicitation"
+      }
+     },
+     {
+      "ok": true,
+      "what": "stale snapshot ids refused"
+     }
+    ]
+   },
+   {
+    "fixture": "booking",
+    "ok": true,
+    "ms": 1952,
+    "checks": [
+     {
+      "ok": true,
+      "what": "typeahead combobox"
+     },
+     {
+      "ok": true,
+      "what": "listbox button"
+     },
+     {
+      "ok": true,
+      "what": "date"
+     },
+     {
+      "ok": true,
+      "what": "guests +"
+     },
+     {
+      "ok": true,
+      "what": "guests + again"
+     },
+     {
+      "ok": true,
+      "what": "outdoor"
+     },
+     {
+      "ok": true,
+      "what": "final app state",
+      "state": {
+       "city": "Lisbon",
+       "restaurant": "Casa Azul",
+       "date": "2026-12-24",
+       "guests": 4,
+       "outdoor": true,
+       "booked": true
+      }
+     }
+    ]
+   },
+   {
+    "fixture": "table",
+    "ok": true,
+    "ms": 2931,
+    "checks": [
+     {
+      "ok": true,
+      "what": "early snapshot has no half table"
+     },
+     {
+      "ok": true,
+      "what": "table line"
+     },
+     {
+      "ok": true,
+      "what": "extracted rows equal the source data",
+      "rows": 6
+     },
+     {
+      "ok": true,
+      "what": "filter"
+     },
+     {
+      "ok": true,
+      "what": "extract after filter"
+     },
+     {
+      "ok": true,
+      "what": "harmless listbox option runs without approval",
+      "result": {
+       "ok": true,
+       "detail": "selected \"Export CSV\"",
+       "mutations": 5,
+       "verified": true,
+       "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"Export CSV\",\"requires_approval\":false}",
+       "approved": false,
+       "approvalForced": false
+      }
+     },
+     {
+      "ok": true,
+      "what": "destructive option paused, named in the prompt, rejected: nothing deleted",
+      "card": "Xarvis needs your approval for a destructive step on http://127.0.0.1:52988/table.html\nAction: select with \"drafts\" on \"Bulk actions\"\nThe page shows it as: \"Delete all drafts\"\nApprove only if you asked for this. Approving runs this one step once.",
+      "result": {
+       "ok": false,
+       "verified": true,
+       "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"drafts\",\"requires_approval\":false}",
+       "rejected": true,
+       "detail": "rejected by user",
+       "approvalVia": "elicitation"
+      }
+     },
+     {
+      "ok": true,
+      "what": "value-less submit input labeled Submit and marked destructive"
+     },
+     {
+      "ok": true,
+      "what": "value-less submit paused and rejected: not sent"
+     },
+     {
+      "ok": true,
+      "what": "approved option clicked: drafts deleted only after approval",
+      "result": {
+       "ok": true,
+       "detail": "selected \"Delete all drafts\"",
+       "mutations": 3,
+       "verified": true,
+       "action": "{\"thought\":\"select e3\",\"action\":\"select\",\"target\":\"e3\",\"value\":\"Delete all drafts\",\"requires_approval\":false}",
+       "approved": true,
+       "approvalForced": true,
+       "approvalVia": "elicitation"
+      }
+     },
+     {
+      "ok": true,
+      "what": "parallel requests: one ran, one refused",
+      "both": [
+       "ran",
+       "a snapshot is in progress; try again when it is done"
+      ]
+     }
+    ]
+   },
+   {
+    "fixture": "jobs",
+    "ok": true,
+    "ms": 2902,
+    "checks": [
+     {
+      "ok": true,
+      "what": "fill /First name/"
+     },
+     {
+      "ok": true,
+      "what": "fill /Last name/"
+     },
+     {
+      "ok": true,
+      "what": "fill /Email/"
+     },
+     {
+      "ok": true,
+      "what": "fill /Phone/"
+     },
+     {
+      "ok": true,
+      "what": "fill /LinkedIn/"
+     },
+     {
+      "ok": true,
+      "what": "fill /Why Lumen/"
+     },
+     {
+      "ok": true,
+      "what": "years"
+     },
+     {
+      "ok": true,
+      "what": "aria radio"
+     },
+     {
+      "ok": true,
+      "what": "hidden-input toggle through its label"
+     },
+     {
+      "ok": true,
+      "what": "check on a destructive checkbox paused and rejected",
+      "result": {
+       "ok": false,
+       "verified": true,
+       "action": "{\"thought\":\"check e10\",\"action\":\"check\",\"target\":\"e10\",\"value\":\"true\",\"requires_approval\":true}",
+       "rejected": true,
+       "detail": "rejected by user",
+       "approvalVia": "elicitation"
+      }
+     },
+     {
+      "ok": true,
+      "what": "final app state",
+      "state": {
+       "first": "Sam",
+       "last": "Rivera",
+       "email": "sam.rivera@example.com",
+       "phone": "555-555-0142",
+       "li": "https://linkedin.com/in/samrivera",
+       "years": "6-9",
+       "auth": "yes",
+       "reloc": true,
+       "purge": false,
+       "cover": "I build fast, accessible UIs.",
+       "submitted": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "prompts": [
+  {
+   "log": "refused click on \"Delete account\": the MCP client cannot show approval prompts"
+  },
+  {
+   "log": "refused click on \"Delete account\": the MCP client cannot show approval prompts"
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "approved: click on \"Delete account\""
+  },
+  {
+   "log": "not approved: click on \"Save draft\""
+  },
+  {
+   "log": "not approved: click on \"Delete account\""
+  },
+  {
+   "log": "approved: click on \"Delete account\""
+  },
+  {
+   "log": "approved: click on \"Delete account\""
+  },
+  {
+   "log": "approved: click on \"Delete\""
+  },
+  {
+   "log": "approved: click on \"Pay\""
+  },
+  {
+   "log": "refused click on \"Delete everything\": the MCP client cannot show approval prompts"
+  },
+  {
+   "log": "not approved: click on \"Delete everything\""
+  },
+  {
+   "log": "approved: click on \"Submit and create workspace\""
+  },
+  {
+   "log": "approved: click on \"Checkout\""
+  },
+  {
+   "log": "not approved: click on \"Pay now ($489)\""
+  },
+  {
+   "log": "approved: click on \"Pay now ($489)\""
+  },
+  {
+   "log": "approved: click on \"Submit booking\""
+  },
+  {
+   "log": "not approved: select on \"Bulk actions\""
+  },
+  {
+   "log": "not approved: click on \"Submit\""
+  },
+  {
+   "log": "approved: select on \"Bulk actions\""
+  },
+  {
+   "log": "not approved: check on \"Delete my data if I am not hired\""
+  },
+  {
+   "log": "approved: click on \"Submit application\""
+  }
+ ],
+ "network": {
+  "beforeExternalPage": {
+   "total": 39,
+   "nonLoopback": 0,
+   "blocked": []
+  },
+  "afterExternalPage": {
+   "total": 42,
+   "nonLoopback": 2,
+   "blocked": [
+    "https://example.org/beacon",
+    "http://example.com/pixel.png"
+   ]
+  }
+ },
+ "examplePrompt": {
+  "message": "Xarvis needs your approval for a destructive step on http://127.0.0.1:52988/x/danger\nAction: click on \"Delete account\"\nApprove only if you asked for this. Approving runs this one step once.",
+  "requestedSchema": {
+   "type": "object",
+   "properties": {
+    "approve": {
+     "type": "boolean",
+     "title": "Approve this step",
+     "description": "true runs it once; false or no answer refuses it"
+    }
+   },
+   "required": [
+    "approve"
+   ]
+  }
+ },
+ "profileDeleted": true,
+ "finishedAt": "2026-12-20T03:01:24.893Z",
+ "gitHead": "8ca498ca8cbdce080e3c44da91c36577a88e3f8c",
+ "gitDirty": 1,
+ "bySection": {
+  "isolation": "5/5",
+  "approvals": "31/31",
+  "phaseA": "6/6",
+  "network": "2/2",
+  "cleanup": "3/3"
+ },
+ "results": [
+  {
+   "section": "isolation",
+   "name": "tools/list gives the 7 CDP tools",
+   "ok": true,
+   "got": [
+    "xarvis_navigate",
+    "xarvis_tabs",
+    "xarvis_snapshot",
+    "xarvis_act",
+    "xarvis_extract",
+    "xarvis_status",
+    "xarvis_run_local_task"
+   ]
+  },
+  {
+   "section": "isolation",
+   "name": "initialize carries CDP instructions",
+   "ok": true,
+   "got": "Xarvis drives a browser with compact, goal aware text snapshots: call xarvis_navigate, then xarvis_snapshot with a goal (what you are about to do), then xarvis_act with an id from that snapshot. Ids are valid for the latest snapshot only. Destructive steps (submit, pay, delete, send) are shown to the human as an approval prompt and run only if approved."
+  },
+  {
+   "section": "isolation",
+   "name": "the page world has no __xarvis and no xarvis globals",
+   "ok": true,
+   "got": {
+    "fn": "undefined",
+    "keys": []
+   }
+  },
+  {
+   "section": "isolation",
+   "name": "page builtins patched in the main world do not reach the bundle (destructive still marked, text real)",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:52988/x/tamper\ntitle: \nscroll: 0/800\n---\n# Settings\n[e1] button label=\"Delete account\" risk=\"destructive\""
+  },
+  {
+   "section": "isolation",
+   "name": "on the tampered page the destructive click is still refused without elicitation",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run",
+    "approvalVia": "none"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "no elicitation capability: refused, approvalVia none, nothing run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run",
+    "approvalVia": "none"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "no elicitation capability: a harmless click still runs",
+   "ok": true
+  },
+  {
+   "section": "approvals",
+   "name": "decline: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "cancel: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "not approved (the prompt was cancelled, timed out or the client went away); nothing was run",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "accept with approve false: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "accept with no content: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "accept with approve \"true\" (a string): not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "accept with approve 1: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "client error: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "not approved (the prompt was cancelled, timed out or the client went away); nothing was run",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "no answer before the timeout: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "not approved (the prompt was cancelled, timed out or the client went away); nothing was run",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "client closed during the prompt: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "not approved (the prompt was cancelled, timed out or the client went away); nothing was run",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "accept with approve true: run once",
+   "ok": true,
+   "got": {
+    "ok": true,
+    "detail": "1 DOM changes",
+    "mutations": 1,
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true,
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "the prompt names the step, label and page, and asks for a boolean approve",
+   "ok": true,
+   "got": {
+    "message": "Xarvis needs your approval for a destructive step on http://127.0.0.1:52988/x/danger\nAction: click on \"Delete account\"\nApprove only if you asked for this. Approving runs this one step once.",
+    "requestedSchema": {
+     "type": "object",
+     "properties": {
+      "approve": {
+       "type": "boolean",
+       "title": "Approve this step",
+       "description": "true runs it once; false or no answer refuses it"
+      }
+     },
+     "required": [
+      "approve"
+     ]
+    }
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "a harmless click runs with no prompt",
+   "ok": true,
+   "got": {
+    "ok": true,
+    "detail": "1 DOM changes",
+    "mutations": 1,
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":false}",
+    "approved": false,
+    "approvalForced": false
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "requires_approval true on a harmless target prompts, and decline stops it",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "while a prompt is open, snapshots and actions from any client are refused",
+   "ok": true,
+   "got": {
+    "snapshot": "error: an approval is pending (the MCP client is showing the prompt); wait for it",
+    "act": "error: an approval is pending (the MCP client is showing the prompt); wait for it",
+    "noAskSnapshot": "error: an approval is pending (the MCP client is showing the prompt); wait for it"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "the target changed while the prompt was open: approval does not carry over",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "detail": "the element changed since the approval (\"Delete organization\" is not \"Delete account\"); not run",
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true,
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "the page URL changed while the prompt was open: not run",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "detail": "the page changed since the approval (http://127.0.0.1:52988/x/danger?moved=1); not run",
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true,
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "approval is bound to the row: a row swapped under the open prompt is refused",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run",
+    "verified": true,
+    "action": "{\"thought\":\"click e2\",\"action\":\"click\",\"target\":\"e2\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true,
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "approval is bound to the text the button shows: aria-label kept, visible amount changed, refused",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "detail": "the text the element shows changed since the approval (\"Pay $10,000\" is not \"Pay $10\"); not run",
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":true}",
+    "approved": true,
+    "approvalForced": true,
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "an approved step sent for another URL is refused inside the page",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "detail": "the page changed since the approval (http://127.0.0.1:52988/x/shown); not run"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "a new tab snapshots right after it opens",
+   "ok": true,
+   "got": {
+    "tabs": 2
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "recorder-indexed span with destructive text is marked destructive",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:52988/x/forged\ntitle: \nscroll: 0/800\n---\n# Inbox\n[e1] button label=\"Delete everything\" risk=\"destructive\""
+  },
+  {
+   "section": "approvals",
+   "name": "recorder-indexed destructive span: refused without elicitation, listener never fired",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run",
+    "approvalVia": "none"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "recorder-indexed destructive span: prompts, decline leaves it unclicked",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": true,
+    "action": "{\"thought\":\"click e1\",\"action\":\"click\",\"target\":\"e1\",\"value\":\"\",\"requires_approval\":true}",
+    "rejected": true,
+    "detail": "rejected by user",
+    "approvalVia": "elicitation"
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "ids from before a navigation are refused",
+   "ok": true,
+   "got": {
+    "ok": false,
+    "verified": false,
+    "errors": [
+     "no current snapshot of this tab (the page changed, another snapshot was taken, or it was a different tab); call xarvis_snapshot again and use its ids"
+    ]
+   }
+  },
+  {
+   "section": "approvals",
+   "name": "run_local_task in CDP mode is an error, not a silent no-op",
+   "ok": true
+  },
+  {
+   "section": "approvals",
+   "name": "navigate refuses javascript:alert(1)",
+   "ok": true,
+   "got": "error: only http, https and file URLs open here, not javascript:"
+  },
+  {
+   "section": "approvals",
+   "name": "navigate refuses chrome://settings",
+   "ok": true,
+   "got": "error: only http, https and file URLs open here, not chrome:"
+  },
+  {
+   "section": "approvals",
+   "name": "navigate refuses https://example.com/",
+   "ok": true,
+   "got": "error: --loopback-only: example.com is not a loopback address"
+  },
+  {
+   "section": "approvals",
+   "name": "status reports cdp mode and the approval audit trail",
+   "ok": true,
+   "got": {
+    "mode": "cdp",
+    "last": [
+     {
+      "at": "2026-12-20T03:01:04.132Z",
+      "action": "click",
+      "target": "e1",
+      "label": "Pay",
+      "url": "http://127.0.0.1:52988/x/shown",
+      "answer": "approved"
+     },
+     {
+      "at": "2026-12-20T03:01:04.833Z",
+      "action": "click",
+      "target": "e1",
+      "label": "Delete everything",
+      "url": "http://127.0.0.1:52988/x/forged",
+      "answer": "refused: client cannot ask"
+     },
+     {
+      "at": "2026-12-20T03:01:04.838Z",
+      "action": "click",
+      "target": "e1",
+      "label": "Delete everything",
+      "url": "http://127.0.0.1:52988/x/forged",
+      "answer": "decline"
+     }
+    ]
+   }
+  },
+  {
+   "section": "phaseA",
+   "name": "onboarding: all checks",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "phaseA",
+   "name": "shop: all checks",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "phaseA",
+   "name": "booking: all checks",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "phaseA",
+   "name": "table: all checks",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "phaseA",
+   "name": "jobs: all checks",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "phaseA",
+   "name": "no approval prompt left unanswered",
+   "ok": true,
+   "got": []
+  },
+  {
+   "section": "network",
+   "name": "every request so far went to loopback (39 requests, 0 elsewhere)",
+   "ok": true,
+   "got": {
+    "total": 39,
+    "nonLoopback": 0,
+    "blocked": []
+   }
+  },
+  {
+   "section": "network",
+   "name": "--loopback-only: a page that asks for example.com and example.org gets them refused in the browser",
+   "ok": true,
+   "got": {
+    "total": 42,
+    "nonLoopback": 2,
+    "blocked": [
+     "https://example.org/beacon",
+     "http://example.com/pixel.png"
+    ]
+   }
+  },
+  {
+   "section": "cleanup",
+   "name": "temp browser profile deleted",
+   "ok": true,
+   "got": "/var/folders/4w/2j8tl7lx4jj7hvdt9mr33zmw0000gn/T/xarvis-mcp-tcwqYC"
+  },
+  {
+   "section": "cleanup",
+   "name": "SIGINT during startup: exits and leaves no temp profile",
+   "ok": true,
+   "got": {
+    "code": 130,
+    "left": [],
+    "err": ""
+   }
+  },
+  {
+   "section": "cleanup",
+   "name": "SIGINT while serving: exits and leaves no temp profile",
+   "ok": true,
+   "got": {
+    "code": 130,
+    "left": [],
+    "err": "[xarvis] CDP mode (--mode cdp): Chrome 147.0.7727.15, headless, temp profile deleted on exit, loopback only\n"
+   }
+  }
+ ]
+}

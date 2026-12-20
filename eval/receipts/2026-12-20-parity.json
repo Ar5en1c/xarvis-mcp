@@ -1,0 +1,433 @@
+{
+ "at": "2026-12-20T03:01:48.106Z",
+ "gitHead": "8ca498ca8cbdce080e3c44da91c36577a88e3f8c",
+ "gitDirty": 1,
+ "viewport": {
+  "width": 1100,
+  "height": 820
+ },
+ "cdpHeadless": false,
+ "chrome": "147.0.7727.15",
+ "extension": "Google Chrome for Testing 147.0.7727.15",
+ "same": 26,
+ "sameButScroll": 26,
+ "total": 26,
+ "rows": [
+  {
+   "page": "job-application.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 729,
+    "cdp": 729
+   },
+   "elements": {
+    "extension": 22,
+    "cdp": 22
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "job-application.html",
+   "goal": "Type my email address into the Email address field.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 358,
+    "cdp": 358
+   },
+   "elements": {
+    "extension": 11,
+    "cdp": 11
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "pull-request.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 707,
+    "cdp": 707
+   },
+   "elements": {
+    "extension": 34,
+    "cdp": 34
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "pull-request.html",
+   "goal": "Click Review changes.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 359,
+    "cdp": 359
+   },
+   "elements": {
+    "extension": 11,
+    "cdp": 11
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "news-front.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 692,
+    "cdp": 692
+   },
+   "elements": {
+    "extension": 41,
+    "cdp": 41
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "news-front.html",
+   "goal": "Click the More link at the bottom of the page.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 341,
+    "cdp": 341
+   },
+   "elements": {
+    "extension": 20,
+    "cdp": 20
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "store-catalog.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 713,
+    "cdp": 713
+   },
+   "elements": {
+    "extension": 29,
+    "cdp": 29
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "store-catalog.html",
+   "goal": "Click Accept all on the cookie banner.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 352,
+    "cdp": 352
+   },
+   "elements": {
+    "extension": 14,
+    "cdp": 14
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "saas-table.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 692,
+    "cdp": 692
+   },
+   "elements": {
+    "extension": 36,
+    "cdp": 36
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "saas-table.html",
+   "goal": "Click the Export button.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 356,
+    "cdp": 356
+   },
+   "elements": {
+    "extension": 12,
+    "cdp": 12
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "issue-list.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 688,
+    "cdp": 688
+   },
+   "elements": {
+    "extension": 38,
+    "cdp": 38
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "issue-list.html",
+   "goal": "Click New issue.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 348,
+    "cdp": 348
+   },
+   "elements": {
+    "extension": 17,
+    "cdp": 17
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "settings-modal.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 709,
+    "cdp": 709
+   },
+   "elements": {
+    "extension": 28,
+    "cdp": 28
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "settings-modal.html",
+   "goal": "Click Confirm to apply the change.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 345,
+    "cdp": 345
+   },
+   "elements": {
+    "extension": 16,
+    "cdp": 16
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "flight-results.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 717,
+    "cdp": 717
+   },
+   "elements": {
+    "extension": 26,
+    "cdp": 26
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "flight-results.html",
+   "goal": "Click Search to run the flight search.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 345,
+    "cdp": 345
+   },
+   "elements": {
+    "extension": 18,
+    "cdp": 18
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "onboarding.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 176,
+    "cdp": 176
+   },
+   "elements": {
+    "extension": 4,
+    "cdp": 4
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "onboarding.html",
+   "goal": "Fill in my work email.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 176,
+    "cdp": 176
+   },
+   "elements": {
+    "extension": 4,
+    "cdp": 4
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "shop.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 405,
+    "cdp": 405
+   },
+   "elements": {
+    "extension": 10,
+    "cdp": 10
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "shop.html",
+   "goal": "Add the Viper 15 Gaming laptop to the cart.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 340,
+    "cdp": 340
+   },
+   "elements": {
+    "extension": 10,
+    "cdp": 10
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "booking.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 241,
+    "cdp": 241
+   },
+   "elements": {
+    "extension": 7,
+    "cdp": 7
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "booking.html",
+   "goal": "Book a table in Lisbon.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 241,
+    "cdp": 241
+   },
+   "elements": {
+    "extension": 7,
+    "cdp": 7
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "table.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 424,
+    "cdp": 424
+   },
+   "elements": {
+    "extension": 4,
+    "cdp": 4
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "table.html",
+   "goal": "Export the invoices as CSV.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 344,
+    "cdp": 344
+   },
+   "elements": {
+    "extension": 4,
+    "cdp": 4
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "jobs.html",
+   "goal": null,
+   "maxTokens": 800,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 456,
+    "cdp": 456
+   },
+   "elements": {
+    "extension": 12,
+    "cdp": 12
+   },
+   "firstDiff": null
+  },
+  {
+   "page": "jobs.html",
+   "goal": "Upload my resume and submit the application.",
+   "maxTokens": 400,
+   "same": true,
+   "sameButScroll": true,
+   "tokens": {
+    "extension": 361,
+    "cdp": 361
+   },
+   "elements": {
+    "extension": 9,
+    "cdp": 9
+   },
+   "firstDiff": null
+  }
+ ]
+}

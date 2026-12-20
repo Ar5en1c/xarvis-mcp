@@ -1,0 +1,172 @@
+{
+ "at": "2026-12-20T03:01:29.777Z",
+ "gitHead": "8ca498ca8cbdce080e3c44da91c36577a88e3f8c",
+ "tarball": {
+  "file": "dist/xarvis-mcp-0.1.0.tgz",
+  "size": 43218,
+  "unpackedSize": 127338,
+  "files": [
+   "LICENSE",
+   "NOTICE",
+   "README.md",
+   "cli.mjs",
+   "extension-id.json",
+   "package.json",
+   "page/content.js",
+   "page/recorder.js"
+  ]
+ },
+ "dir": "/var/folders/4w/2j8tl7lx4jj7hvdt9mr33zmw0000gn/T/xarvis-pack-m6FQYJ",
+ "installMs": 575,
+ "snapshot": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:53034/\ntitle: Pack test\nscroll: 0/800\n---\n# Billing\n# Plan: Pro, renews May 3.\n[e1] button label=\"Delete account\" risk=\"destructive\"",
+ "status": {
+  "browser": "147.0.7727.15",
+  "requests": {
+   "total": 1,
+   "nonLoopback": 0,
+   "blocked": 0
+  },
+  "profile": "temporary (deleted on exit)"
+ },
+ "exit": {
+  "code": 0,
+  "signal": null
+ },
+ "stderr": [
+  "[xarvis] CDP mode (--mode cdp): Chrome 147.0.7727.15, headless, temp profile deleted on exit, loopback only",
+  "[xarvis] refused click on \"Delete account\": the MCP client cannot show approval prompts"
+ ],
+ "results": [
+  {
+   "name": "tarball holds only the package files (no eval, tests, docs, src)",
+   "ok": true,
+   "got": [
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "cli.mjs",
+    "extension-id.json",
+    "package.json",
+    "page/content.js",
+    "page/recorder.js"
+   ]
+  },
+  {
+   "name": "npm install --offline of the tarball into an empty folder",
+   "ok": true,
+   "got": [
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "cli.mjs",
+    "extension-id.json",
+    "package.json",
+    "page",
+    "page/content.js",
+    "page/recorder.js"
+   ]
+  },
+  {
+   "name": "xarvis-mcp --version from the installed bin",
+   "ok": true,
+   "got": {
+    "status": 0,
+    "out": "0.1.0\n",
+    "err": ""
+   }
+  },
+  {
+   "name": "--help states where snapshots go",
+   "ok": true,
+   "got": "oken               print the extension pairing token and exit\n  --version, --help\n\nSnapshots go only to the MCP client that asked. If that client is a cloud model, the snapshot reaches that provider.\n"
+  },
+  {
+   "name": "no browser (a missing --executable-path): exit 3 with the one line message",
+   "ok": true,
+   "got": {
+    "status": 3,
+    "stderr": "xarvis-mcp: no Chrome for Testing found. Run `npx playwright-core install chromium` once, or pass --executable-path <path to Chrome>, or use --mode extension with the Xarvis extension.\n"
+   }
+  },
+  {
+   "name": "no browser (no Chrome for Testing installed): exit 3 with the one line message",
+   "ok": true,
+   "got": {
+    "status": 3,
+    "stderr": "xarvis-mcp: no Chrome for Testing found. Run `npx playwright-core install chromium` once, or pass --executable-path <path to Chrome>, or use --mode extension with the Xarvis extension.\n"
+   }
+  },
+  {
+   "name": "tools/list from the installed package: 7 tools",
+   "ok": true,
+   "got": [
+    "xarvis_navigate",
+    "xarvis_tabs",
+    "xarvis_snapshot",
+    "xarvis_act",
+    "xarvis_extract",
+    "xarvis_status",
+    "xarvis_run_local_task"
+   ]
+  },
+  {
+   "name": "navigate to a loopback page",
+   "ok": true,
+   "got": "{\n \"url\": \"http://127.0.0.1:53034/\",\n \"title\": \"Pack test\",\n \"status\": 200\n}"
+  },
+  {
+   "name": "snapshot in CDP mode from the installed package",
+   "ok": true,
+   "got": "{\n \"url\": \"http://127.0.0.1:53034/\",\n \"tab\": 0,\n \"text\": \"XARVIS/SNAPSHOT v1\\nurl: http://127.0.0.1:53034/\\ntitle: Pack test\\nscroll: 0/800\\n---\\n# Billing\\n# Plan: Pro, renews May 3.\\n[e1] button label=\\\"Delete account\\\" risk=\\\"destructive\\\"\",\n \"elements\": 1,\n \"omitted\": 0,\n \"chars\": 173,\n \"tokens\": 91,\n \"ranked\": true\n}"
+  },
+  {
+   "name": "destructive click refused for a client without elicitation",
+   "ok": true,
+   "got": "{\n \"ok\": false,\n \"verified\": true,\n \"action\": \"{\\\"thought\\\":\\\"x\\\",\\\"action\\\":\\\"click\\\",\\\"target\\\":\\\"e1\\\",\\\"value\\\":\\\"\\\",\\\"requires_approval\\\":true}\",\n \"rejected\": true,\n \"detail\": \"refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run\",\n \"approvalVia\": \"none\"\n}"
+  },
+  {
+   "name": "only loopback requests",
+   "ok": true,
+   "got": {
+    "total": 1,
+    "nonLoopback": 0,
+    "blocked": 0
+   }
+  },
+  {
+   "name": "the bundled extension bridge did not start in CDP mode",
+   "ok": true,
+   "got": [
+    "[xarvis] CDP mode (--mode cdp): Chrome 147.0.7727.15, headless, temp profile deleted on exit, loopback only",
+    "[xarvis] refused click on \"Delete account\": the MCP client cannot show approval prompts"
+   ]
+  },
+  {
+   "name": "server exits cleanly when the client closes stdin",
+   "ok": true,
+   "got": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "name": "with elicitation: one prompt, approved, the click ran",
+   "ok": true,
+   "got": {
+    "r": "{\n \"ok\": true,\n \"detail\": \"1 DOM changes\",\n \"mutations\": 1,\n \"verified\": true,\n \"action\": \"{\\\"thought\\\":\\\"x\\\",\\\"action\\\":\\\"click\\\",\\\"target\\\":\\\"e1\\\",\\\"value\\\":\\\"\\\",\\\"requires_approval\\\":true}\",\n \"approved\": true,\n \"approvalForced\": true,\n \"approvalVia\": \"elicitation\"\n}",
+    "title": "deleted",
+    "prompts": 1
+   }
+  },
+  {
+   "name": "no temp browser profile left behind",
+   "ok": true,
+   "got": []
+  },
+  {
+   "name": "temp install folder deleted",
+   "ok": true,
+   "got": "/var/folders/4w/2j8tl7lx4jj7hvdt9mr33zmw0000gn/T/xarvis-pack-m6FQYJ"
+  }
+ ]
+}
