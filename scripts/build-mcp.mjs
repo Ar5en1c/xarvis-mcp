@@ -46,6 +46,10 @@ const pkg = {
   description: 'MCP server for browser agents: compact, goal aware page snapshots (contract v1) and deterministic DOM actions, with destructive steps put to the human through MCP elicitation.',
   license: root.license,
   author: root.author,
+  // The public repo it is meant for (not created yet; publishing waits for an explicit yes).
+  repository: { type: 'git', url: 'git+https://github.com/Ar5en1c/xarvis-mcp.git' },
+  homepage: 'https://github.com/Ar5en1c/xarvis-mcp#readme',
+  bugs: { url: 'https://github.com/Ar5en1c/xarvis-mcp/issues' },
   type: 'module',
   bin: { 'xarvis-mcp': 'cli.mjs' },
   files: ['cli.mjs', 'page/', 'extension-id.json', 'README.md', 'LICENSE', 'NOTICE'],
