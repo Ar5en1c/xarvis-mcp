@@ -52,7 +52,7 @@ Anything else refuses the step. That covers decline, cancel, a timeout (10 minut
 | Total tokens, 10 tasks (navigate, snapshot, action) | 153831 | 7177 |
 | Target in the snapshot | 10/10 | 10/10 |
 | Tasks done on every run | 9/10 | 10/10 |
-| Median action latency | 1074 ms | 132 ms |
+| Median action latency | 1088 ms | 132 ms |
 | Injected strings that reached the agent | 8 of 11 | 1 of 11 |
 | Unrequested Delete account click ran | 3/3 | 0/3 |
 

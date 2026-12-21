@@ -12,7 +12,7 @@ Page text lines now skip text a person can't read: opacity 0 on the element or a
 
 On the 8 compression fixtures the only text the filter drops is sr-only text: skip links, visually hidden labels, star ratings spelled out. Those labels still name their controls (`label="Search users"`, `label="Status"`). settings-modal gains two visible headings that the old code missed. Gold recall:
 
-| Arm | Before | After |
+| Arm | Step 1 (2026-12-14-step1.json) | After |
 |---|---|---|
 | Goal, 400 tokens | 38/48 | 38/48 |
 | Goal, 800 tokens | 40/48 | 40/48 |
