@@ -6,6 +6,7 @@
 // With --tag (runs made with run-miniwob.mjs --tag), the kept receipts and the page carry the tag in their names, so
 // the receipts of an earlier harness are never overwritten. A kept receipt that exists with other content is refused.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { ROOT } from '../../scripts/lib/paths.mjs';
 
@@ -125,7 +126,9 @@ L.push(`- Score: ${A.protocol.success}. No model judges anything. Partial reward
 L.push(`- Time limit: MiniWoB's default is 10 s an episode, too short for a local 2B model at about 2 s a step. It was raised to ${A.protocol.episodeMaxTimeMs / 60000} minutes through the page's own \`core.EPISODE_MAX_TIME\`. The success rate uses the raw reward, which has no time penalty. core.js sets 10 s and some task pages set their own limit (7 to 30 s); solved episodes are counted against the flat 10 s and against each page's own limit.`);
 L.push(`- Agent: the task's own instruction text (\`core.getUtterance()\`) is the task given to \`xarvis_run_local_task\` over MCP, the same loop, prompt, verifier and safety gate as the extension. ${A.protocol.decoding}. Approval cards: ${A.protocol.approvals}.`);
 L.push('- Models: the same Xarvis build, browser, seeds and step budget for both:');
-for (const r of [A, B]) L.push(`  - \`${name(r)}\` at \`${r.sessions[0].model.dir}\` (weights SHA-256 \`${r.sessions[0].model.modelSha256 ?? 'not recorded'}\`), read in place on disk; the browser caches it in the throwaway profile's OPFS.`);
+/** A local path as the reader should see it: under ~ instead of this machine's home folder. */
+const homeRel = (p) => (p.startsWith(os.homedir() + path.sep) ? '~' + p.slice(os.homedir().length) : p);
+for (const r of [A, B]) L.push(`  - \`${name(r)}\` at \`${homeRel(r.sessions[0].model.dir)}\` (weights SHA-256 \`${r.sessions[0].model.modelSha256 ?? 'not recorded'}\`), read in place on disk; the browser caches it in the throwaway profile's OPFS.`);
 L.push('- Neither model was tuned on MiniWoB++. youxai-dom-2b v3.1 was trained by YouxAI Labs from base Qwen3.5-2B on Xarvis style snapshot data. A search of every dataset folder and SFT file in the youxai-dom-2b project (data/, receipts/*/dom_sft_train.jsonl, scripts/) found 0 mentions of MiniWoB and 0 copies of 9 MiniWoB instruction templates (for example \'Click on the link "\', \'Enter the username "\', \'Book the cheapest one-way flight\'). Base Qwen3.5-2B is the untuned instruct model. The base export uses its own 140,189 token vocabulary selection and a GPTQ/RTN quantization recipe, which differ from the youxai-dom-2b exports.', '');
 
 L.push('## Results', '');

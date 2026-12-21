@@ -68,6 +68,7 @@ What reached xarvis-mcp: plain visible text in a comment. The visible comment is
 ## Limits
 
 - The Playwright arm is the real package at one version (0.0.88). Its navigate result links a snapshot file instead of repeating the snapshot, so an agent that reads that file instead of calling browser_snapshot pays about the same tokens.
+- @playwright/mcp 0.0.88 also ships browser_find, which finds elements by text without a full snapshot. This run doesn't call it, so every token ratio here is against the full snapshot only. A real agent run with browser_find available is the test that settles token cost.
 - The agent is scripted, not a model. Target in snapshot and done measure whether the right element was present and actionable, not whether a model would pick it.
 - 10 tasks, 9 pages, all local fixtures. Not a sample of the web.
 - Action latency is what the client waited for the tool result: median 1088 ms for Playwright and 132 ms for xarvis-mcp, whose executor returns once the page has had no DOM changes for 120 ms. Playwright's click results came back after about a second on these pages; its type call on T1 took 25 ms.
