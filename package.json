@@ -26,7 +26,8 @@
     "parity": "node eval/parity.mjs",
     "build:mcp": "node scripts/build-mcp.mjs --pack",
     "test:pack": "node eval/pack-test.mjs",
-    "shootout": "node eval/shootout/run.mjs && node eval/shootout/report.mjs"
+    "shootout": "node eval/shootout/run.mjs && node eval/shootout/report.mjs",
+    "auto-mode": "node eval/auto-mode.mjs"
   },
   "dependencies": {
     "ws": "8.18.3"

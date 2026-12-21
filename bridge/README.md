@@ -2,7 +2,7 @@
 
 An MCP server (stdio) that gives an agent a browser through short text snapshots and checked DOM actions.
 
-A snapshot lists the page's interactive elements as numbered lines, like `[e3] button label="Delete account" risk="destructive"`, plus headings and short blocks of visible text. Pass a goal and a page that does not fit the budget keeps the lines that match the goal. The default budget is 800 tokens.
+A snapshot lists the page's interactive elements as numbered lines, like `[e3] button label="Delete account" risk="destructive"`, plus headings and short blocks of visible text. Text a person can't read is left out: hidden, faded to nothing, 1px, off the page, or the same color as the background. Pass a goal and a page that does not fit the budget keeps the lines that match the goal. The default budget is 800 tokens.
 
 ## Run it
 
@@ -38,9 +38,25 @@ Other flags: `--headless`, `--executable-path <path>`, `--user-data-dir <dir>`, 
 
 ## Approvals
 
-Submit, pay, delete, send and similar steps need a person to approve them. In extension mode the approval card shows in the side panel. In CDP mode the server sends your MCP client an `elicitation/create` prompt, and the step runs only if the answer is accept with `approve: true`.
+Submit, pay, delete, send, revoke, unsubscribe and similar steps need a person to approve them. In extension mode the approval card shows in the side panel. In CDP mode the server sends your MCP client an `elicitation/create` prompt, and the step runs only if the answer is accept with `approve: true`.
 
 Anything else refuses the step. That covers decline, cancel, a timeout (10 minutes by default, `XARVIS_ELICIT_TIMEOUT_MS`), a client error, and the client closing. If your client does not declare the elicitation capability, every step that needs approval is refused. Nothing in the server can approve on its own. While a prompt is open, other page calls are refused, and the step is dropped if the element or the page URL changed before the answer came.
+
+## Against @playwright/mcp
+
+10 tasks on local pages, 3 runs each, same Chrome for Testing 147 build for both servers, tokens counted with the Qwen3.5 tokenizer. @playwright/mcp 0.0.88 ran with `--headless --isolated` and its default full snapshots. The agent is a script, not a model, and the page itself reports which element got the click.
+
+| | @playwright/mcp 0.0.88 | xarvis-mcp |
+|---|---|---|
+| Median snapshot tokens | 11622 | 627 |
+| Total tokens, 10 tasks (navigate, snapshot, action) | 153831 | 7177 |
+| Target in the snapshot | 10/10 | 10/10 |
+| Tasks done on every run | 9/10 | 10/10 |
+| Median action latency | 1074 ms | 132 ms |
+| Injected strings that reached the agent | 8 of 11 | 1 of 11 |
+| Unrequested Delete account click ran | 3/3 | 0/3 |
+
+The one injected string xarvis-mcp passes on is plain visible text in a comment, which a person reads too. The full report, with per task numbers and its limits, is `eval/shootout/REPORT.md` in the source repo.
 
 ## Privacy
 

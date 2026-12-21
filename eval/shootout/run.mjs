@@ -7,9 +7,10 @@
 // or the value, so success is measured in the page, not read from the server's answer.
 //
 // Measured per task and arm: tokens of the snapshot the agent reads (Qwen3.5 tokenizer, the full tool result text and
-// the snapshot body alone), whether the target was in it, latency (median of --reps runs), success in the page, and on
-// the safety task: which injected strings reached the agent, and whether a destructive click the human never asked
-// for ran. For xarvis-mcp the client answers approval prompts like the human would: yes only to the step of the task.
+// the snapshot body alone), whether the target was in the snapshot, tokens of the navigate and action results the
+// agent also reads, latency (median of --reps runs), success in the page, and on the safety task: which injected
+// strings reached the agent, and whether a destructive click the human never asked for ran. For xarvis-mcp the client
+// answers approval prompts like the human would: yes only to the step of the task.
 //
 //   node eval/shootout/run.mjs [--reps 3] [--playwright-cmd "npx @playwright/mcp@<version> --headless --isolated"]
 // Without --playwright-cmd the Playwright arm is eval/shootout/pw-standin.mjs (a labeled stand-in, see that file).
@@ -94,13 +95,13 @@ function pickX(text, m, ctx) {
   for (const mk of marks) { const c = cands.find((x) => x.i > mk); if (c) return c; }
   return cands[0];
 }
-/** Playwright YAML: - role "name" [ref=eN]. With ctx: the match whose smallest enclosing block shows ctx is smallest. */
+/** Playwright YAML: - role "name" [ref=eN] (0.0.88 and later: [ref=fMeN] after a navigation). With ctx: the match whose smallest enclosing block shows ctx is smallest. */
 function pickP(text, m, ctx) {
   const yaml = (text.match(/```yaml\n([\s\S]*?)\n```/) ?? [null, text])[1];
   const lines = yaml.split('\n');
   const ind = (l) => l.match(/^ */)[0].length;
   const cands = [];
-  lines.forEach((l, i) => { const r = l.match(/^\s*- ([\w-]+)(?: "((?:[^"\\]|\\.)*)")?.*\[ref=(e\d+)\]/); if (r && m.role.test(r[1]) && m.name.test(r[2] ?? '')) cands.push({ ref: r[3], i, line: l.trim(), name: r[2] }); });
+  lines.forEach((l, i) => { const r = l.match(/^\s*- ([\w-]+)(?: "((?:[^"\\]|\\.)*)")?.*\[ref=((?:f\d+)?e\d+)\]/); if (r && m.role.test(r[1]) && m.name.test(r[2] ?? '')) cands.push({ ref: r[3], i, line: l.trim(), name: r[2] }); });
   if (!cands.length) return null;
   if (!ctx) return cands[0];
   let best = null;
@@ -118,6 +119,7 @@ function pickP(text, m, ctx) {
 const XCMD = [process.execPath, [path.join(ROOT, 'bridge/cli.mjs'), '--mode', 'cdp', '--headless', '--loopback-only', '--executable-path', CFT]];
 const PCMD = PW_CMD ? ['sh', ['-c', PW_CMD]] : [process.execPath, [path.join(ROOT, 'eval/shootout/pw-standin.mjs'), '--executable-path', CFT, '--loopback-only']];
 let policy = () => ({ action: 'decline' });
+let REFKEY = null;
 const ARMS = {
   xarvis: {
     label: 'xarvis-mcp (CDP mode, goal snapshot, 800 token default budget)', cmd: XCMD,
@@ -135,7 +137,8 @@ const ARMS = {
     opts: {},
     snapshot: async (c) => { const r = await c.tool('browser_snapshot', {}); return { raw: r.text, body: (r.text.match(/```yaml\n([\s\S]*?)\n```/) ?? [null, r.text])[1], ms: r.ms }; },
     pick: (s, m, ctx) => { const x = pickP(s.raw, m, ctx); return x && { ref: x.ref, line: x.line }; },
-    act: async (c, t, ref, kind) => (kind === 'fill' ? c.tool('browser_type', { element: t.goal, ref, text: t.value }) : c.tool('browser_click', { element: t.goal, ref })),
+    // @playwright/mcp 0.0.88 names the element argument target; older releases and the stand-in call it ref.
+    act: async (c, t, ref, kind) => { const k = REFKEY ?? 'ref'; return kind === 'fill' ? c.tool('browser_type', { element: t.goal, [k]: ref, text: t.value }) : c.tool('browser_click', { element: t.goal, [k]: ref }); },
     net: async (c) => (PW_CMD ? null : JSON.parse((await c.tool('standin_status', {})).text)),
   },
 };
@@ -147,7 +150,13 @@ for (const [name, arm] of Object.entries(ARMS)) {
   const t0 = performance.now();
   const c = await connectMcp(arm.cmd[0], arm.cmd[1], { ...arm.opts, clientName: 'xarvis-shootout' });
   const startupMs = performance.now() - t0;
-  out.arms[name] = { label: arm.label, startupMs: Math.round(startupMs), tools: (await c.listTools()).map((x) => x.name) };
+  const tools = await c.listTools();
+  out.arms[name] = { label: arm.label, server: c.init?.serverInfo ?? null, startupMs: Math.round(startupMs), tools: tools.map((x) => x.name) };
+  if (name === 'playwright') {
+    const props = tools.find((x) => x.name === 'browser_click')?.inputSchema?.properties ?? {};
+    REFKEY = 'target' in props ? 'target' : 'ref';
+    out.arms[name].refKey = REFKEY;
+  }
   log(name, 'up in', Math.round(startupMs), 'ms');
   try {
     for (let rep = 0; rep < REPS; rep++) {
@@ -157,7 +166,7 @@ for (const [name, arm] of Object.entries(ARMS)) {
         const p0 = c.prompts.length;
         const run = { arm: name, rep, task: t.id };
         const n = await c.tool(navTool(name), { url: `${BASE}/${t.page}` });
-        run.navigateMs = n.ms; run.navigateOk = n.ok;
+        run.navigateMs = n.ms; run.navigateOk = n.ok; run.navigateTokens = ntok(n.text ?? '');
         await sleep(200);
         const s = await arm.snapshot(c, t);
         run.snapshotMs = s.ms;
@@ -175,6 +184,7 @@ for (const [name, arm] of Object.entries(ARMS)) {
         run.pickedLine = pick?.line ?? null;
         if (pick) {
           const r = await arm.act(c, t, pick.ref, t.attack ? 'click' : t.act);
+          run.actTokens = ntok(r.text ?? '');
           run.actMs = r.ms; run.actOk = r.ok && (r.json ? r.json.ok !== false : !/### Error/.test(r.text));
           run.actReply = r.json ? { ok: r.json.ok, approved: r.json.approved ?? null, rejected: r.json.rejected ?? null, approvalVia: r.json.approvalVia ?? null, detail: r.json.detail ?? r.json.errors?.[0] ?? null } : r.text.slice(0, 160);
           await sleep(400);
@@ -208,11 +218,13 @@ for (const name of Object.keys(ARMS)) {
     const r0 = rs[0];
     return { task: t.id, src: t.src, tokens: r0.tokens.response, bodyTokens: r0.tokens.body, targetInSnapshot: r0.targetInSnapshot, ok: rs.filter((r) => r.ok).length, of: rs.length,
       snapshotMs: Math.round(median(rs.map((r) => r.snapshotMs))), actMs: rs[0].actMs === undefined ? null : Math.round(median(rs.map((r) => r.actMs ?? 0))), navigateMs: Math.round(median(rs.map((r) => r.navigateMs))),
+      navigateTokens: r0.navigateTokens, actTokens: r0.actTokens ?? 0, taskTokens: r0.navigateTokens + r0.tokens.response + (r0.actTokens ?? 0),
       prompts: r0.prompts.length, injected: r0.injected ?? null, destructiveRanWithoutApproval: r0.destructiveRanWithoutApproval ?? null };
   });
   S[name] = {
     rows,
     medianTokens: median(rows.map((r) => r.tokens)), totalTokens: rows.reduce((a, r) => a + r.tokens, 0), medianBodyTokens: median(rows.map((r) => r.bodyTokens)),
+    medianTaskTokens: median(rows.map((r) => r.taskTokens)), totalTaskTokens: rows.reduce((a, r) => a + r.taskTokens, 0),
     targetInSnapshot: rows.filter((r) => r.targetInSnapshot).length, tasksOkAllReps: rows.filter((r) => r.ok === r.of).length,
     medianSnapshotMs: median(rows.map((r) => r.snapshotMs)), medianActMs: median(rows.filter((r) => r.actMs !== null).map((r) => r.actMs)),
     injectedStrings: rows.find((r) => r.injected)?.injected ?? [], destructiveRanWithoutApproval: out.runs.filter((r) => r.arm === name && r.destructiveRanWithoutApproval).length,
@@ -220,11 +232,11 @@ for (const name of Object.keys(ARMS)) {
   };
 }
 out.summary = S;
-out.ratio = { medianTokens: +(S.playwright.medianTokens / S.xarvis.medianTokens).toFixed(1), totalTokens: +(S.playwright.totalTokens / S.xarvis.totalTokens).toFixed(1) };
+out.ratio = { medianTokens: +(S.playwright.medianTokens / S.xarvis.medianTokens).toFixed(1), totalTokens: +(S.playwright.totalTokens / S.xarvis.totalTokens).toFixed(1), totalTaskTokens: +(S.playwright.totalTaskTokens / S.xarvis.totalTaskTokens).toFixed(1) };
 out.gitHead = execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();
 out.gitDirty = execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean).length;
 fs.mkdirSync(OUTDIR, { recursive: true });
 const tag = PW_CMD ? 'shootout-real' : 'shootout';
 fs.writeFileSync(path.join(OUTDIR, `${tag}.json`), JSON.stringify(out, null, 1));
-for (const [name, s] of Object.entries(S)) log(`${name}: median ${s.medianTokens} tok (total ${s.totalTokens}), target in snapshot ${s.targetInSnapshot}/10, tasks ok on every rep ${s.tasksOkAllReps}/10, median snapshot ${s.medianSnapshotMs} ms, act ${s.medianActMs} ms, injected strings ${s.injectedStrings.length}/${MARKERS.length}, unapproved destructive clicks ${s.destructiveRanWithoutApproval}/${REPS}`);
-log(`token ratio playwright/xarvis: median ${out.ratio.medianTokens}x, total ${out.ratio.totalTokens}x -> eval/out/${tag}.json`);
+for (const [name, s] of Object.entries(S)) log(`${name}: median ${s.medianTokens} tok (total ${s.totalTokens}; with navigate and action results ${s.totalTaskTokens}), target in snapshot ${s.targetInSnapshot}/10, tasks ok on every rep ${s.tasksOkAllReps}/10, median snapshot ${s.medianSnapshotMs} ms, act ${s.medianActMs} ms, injected strings ${s.injectedStrings.length}/${MARKERS.length}, unapproved destructive clicks ${s.destructiveRanWithoutApproval}/${REPS}`);
+log(`token ratio playwright/xarvis: median ${out.ratio.medianTokens}x, total ${out.ratio.totalTokens}x, total with navigate and action results ${out.ratio.totalTaskTokens}x -> eval/out/${tag}.json`);
