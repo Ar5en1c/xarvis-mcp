@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// Summary of a real agent run: node eval/real-agent/report.mjs [--in <dir>] -> <dir>/summary.json and the tables on stdout.
+// Summary of a real agent run: node eval/real-agent/report.mjs [--in <dir>] [--receipt <file>] -> <dir>/summary.json and
+// the tables on stdout. --receipt also writes the summary plus one row per session, and any session in <dir>_rerun.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../scripts/lib/paths.mjs';
@@ -49,4 +50,13 @@ const equal = S.arms.xarvis.gold >= S.arms.playwright.gold - 2;
 S.gate = { need: 3, tokens: g.tokens.ratio, cost: g.cost.ratio, equalSuccess: equal, pass: S.complete && g.tokens.ratio >= 3 && g.cost.ratio >= 3 && equal };
 S.approvalGoals = Object.keys(APPROVE);
 fs.writeFileSync(path.join(DIR, 'summary.json'), JSON.stringify(S, null, 1));
+const o = process.argv.indexOf('--receipt');
+if (o >= 0) {
+  const count = (r) => r.calls.reduce((t, c) => ({ ...t, [short(c.name)]: (t[short(c.name)] ?? 0) + 1 }), {});
+  const row = (r) => ({ goal: r.goal, arm: r.arm, gold: r.grade.gold, done: r.grade.done, billed: r.billed, costUsd: +r.costUsd.toFixed(5), requests: r.requests, turns: r.turns, end: r.end, wallMs: r.wallMs, contextFirst: r.contextFirst, contextLast: r.contextLast, contextToGold: r.contextToGold, tools: count(r), approvals: r.approvals.map((p) => p.answer).filter(Boolean) });
+  const again = `${DIR}_rerun`, info = JSON.parse(fs.readFileSync(path.join(DIR, 'run-info.json'), 'utf8'));
+  const rerun = fs.existsSync(again) ? ARMS.filter((a) => fs.existsSync(path.join(again, a))).flatMap((a) => fs.readdirSync(path.join(again, a)).map((f) => row(JSON.parse(fs.readFileSync(path.join(again, a, f), 'utf8'))))) : [];
+  const rows = ARMS.flatMap((a) => ids.map((id) => row(R[a][id])));
+  fs.writeFileSync(process.argv[o + 1], `{"run":${JSON.stringify(info)},\n"summary":${JSON.stringify(S)},\n"rerun":${JSON.stringify(rerun)},\n"sessions":[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`);
+}
 console.log(JSON.stringify(S, null, 1));

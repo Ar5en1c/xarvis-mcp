@@ -38,3 +38,7 @@ Both sums run over all 48 goals, failed sessions included.
 Pass means both ratios are 3.0 or more at equal success, and then the token headline comes back. Anything less and it doesn't.
 
 Also reported, and not part of the gate: input tokens up to the right step, the same ratios against arms 2 and 3, a 95% bootstrap interval over goals, and the tokens on top of what Claude Code sends anyway.
+
+## Correction after the run (Dec 21, 2026)
+
+The relay had no entry for `settings-1` ("Click Confirm to apply the change."), so it said no to the step the goal asks for, which breaks the rule above. The full run keeps that miss. The entry is fixed, that one xarvis session was run once more into `eval/out/real_agent_48goals_rerun/`, and the report gives both counts. The other two refusals were right: the agent wanted to press Confirm after `settings-4` was already done, and to tick an extra checkbox in `settings-6`.
