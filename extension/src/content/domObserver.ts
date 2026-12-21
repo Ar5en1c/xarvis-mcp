@@ -260,6 +260,67 @@ export function isVisible(el: Element): boolean {
   return r.width > 0 || r.height > 0;
 }
 
+/** "rgb(a, b, c)" or "rgba(a, b, c, d)" as [r, g, b, alpha], or null for anything else (a color function, a keyword). */
+function rgba(c: string): [number, number, number, number] | null {
+  const m = c.match(/^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/);
+  if (!m) return null;
+  const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+  return [+m[1], +m[2], +m[3], a];
+}
+
+/**
+ * Whether a person can read text in el where it is. Page text a reader can't see is how hidden instructions reach an
+ * agent, so it is left out of the page text lines: text faded to opacity 0 (on el or any ancestor), a font under 3 px,
+ * text clipped away by an ancestor (a 1 px box with overflow hidden, clip: rect(0 0 0 0), clip-path inset(50%)), and
+ * text drawn in the color of the background behind it, or fully transparent. Off-page text is checked per text node
+ * (offPage). Controls are not affected: their labels come from labelFor.
+ */
+const readableCache = new Map<Element, boolean>();
+export function readable(el: Element): boolean {
+  let r = readableCache.get(el);
+  if (r === undefined) { r = readableNow(el); readableCache.set(el, r); }
+  return r;
+}
+function readableNow(el: Element): boolean {
+  const h = el as HTMLElement;
+  if (typeof h.checkVisibility === 'function' && !h.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+  const cs = getComputedStyle(el);
+  if (parseFloat(cs.fontSize) < 3) return false;
+  const fg = rgba(cs.color);
+  if (fg && fg[3] === 0 && cs.textShadow === 'none' && !(cs as CSSStyleDeclaration & { webkitTextStrokeWidth?: string }).webkitTextStrokeWidth?.match(/[1-9]/)) return false;
+  // Clipped away by itself or an ancestor, and the color behind the text (the first opaque background up the tree).
+  let bg: [number, number, number, number] | null = null;
+  let unknownBg = false;
+  for (let a: Element | null = el; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host ?? null)) {
+    const s = a === el ? cs : getComputedStyle(a);
+    if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(s.clip) && s.position === 'absolute') return false;
+    if (/^inset\(50%\)$/.test(s.clipPath)) return false;
+    if (s.overflow !== 'visible' || s.overflowX !== 'visible' || s.overflowY !== 'visible') {
+      const b = a.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2) return false;
+    }
+    if (!bg && !unknownBg) {
+      if (s.backgroundImage && s.backgroundImage !== 'none') unknownBg = true;
+      else { const c = rgba(s.backgroundColor); if (c && c[3] >= 0.99) bg = c; else if (!c) unknownBg = true; }
+    }
+    if (a === document.documentElement) break;
+  }
+  // No opaque background up to the root: the canvas, which is white unless the page asks for a dark color scheme.
+  if (!bg && !unknownBg && !/dark/.test(getComputedStyle(document.documentElement).colorScheme)) bg = [255, 255, 255, 1];
+  if (fg && bg && !unknownBg && fg[3] >= 0.99 && cs.textShadow === 'none') {
+    const d = Math.abs(fg[0] - bg[0]) + Math.abs(fg[1] - bg[1]) + Math.abs(fg[2] - bg[2]);
+    if (d < 24) return false;
+  }
+  return true;
+}
+/** A text node whose glyphs sit wholly left of or above the page (left: -9999px, text-indent: -9999px). */
+function offPage(n: Node): boolean {
+  const rg = document.createRange();
+  rg.selectNodeContents(n);
+  const r = rg.getBoundingClientRect();
+  return r.width > 0 && (r.right + scrollX <= 0 || r.bottom + scrollY <= 0);
+}
+
 /** A hidden native checkbox or radio is still usable through its visible label. */
 function proxyLabel(el: Element): Element | null {
   if (!(el instanceof HTMLInputElement) || (el.type !== 'checkbox' && el.type !== 'radio')) return null;
@@ -419,9 +480,9 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
     const p = n.parentElement ?? host;
     if (!p) return;
     let vis = shown.get(p);
-    if (vis === undefined) { vis = isVisible(p); shown.set(p, vis); }
+    if (vis === undefined) { vis = isVisible(p) && readable(p); shown.set(p, vis); }
     // Hidden text is not shown, so it changes nothing about the spacing of what is.
-    if (!vis) return;
+    if (!vis || offPage(n)) return;
     const blk = blockOf(p);
     // A nested block in between (text, <p>inner</p>, text) also separates the pieces of the outer block.
     const sp = gap || /^\s/.test(v) || (lastBlk !== null && lastBlk !== blk);
@@ -457,7 +518,7 @@ export interface SnapshotOptions {
 }
 
 export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
-  try { return snapshotOnce(opts); } finally { displayCache.clear(); }
+  try { return snapshotOnce(opts); } finally { displayCache.clear(); readableCache.clear(); }
 }
 
 function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
@@ -481,7 +542,7 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const order: { el: Element; item: SnapItem }[] = [];
   for (const el of nodes) {
     if (el.matches(CONTEXT) && !el.matches(INTERACTIVE)) {
-      if (!isVisible(el)) continue;
+      if (!isVisible(el) || !readable(el)) continue;
       const role = roleOf(el);
       const level = Number(el.getAttribute('aria-level') ?? '2');
       if (role === 'heading' && level > 3) continue;

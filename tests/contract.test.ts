@@ -94,6 +94,11 @@ test('risk classifier covers every pattern named in the spec and spares neutral 
     assert.equal(classifyRisk('button', [s]), undefined, s);
   assert.equal(classifyRisk('table', ['Delete log']), undefined, 'tables are not actionable');
   assert.equal(isDestructiveText([null, '', '  pay   now ']), true);
+  // 1.0.3: account and access changes.
+  for (const s of ['Revoke', 'Revoke access', 'Unsubscribe', 'Deactivate account', 'Cancel subscription', 'Cancel my subscription', 'cancel your subscription'])
+    assert.equal(classifyRisk('button', [s]), 'destructive', s);
+  for (const s of ['Cancel', 'Subscribe', 'Activate', 'Subscription settings', 'Revoked keys (3)', 'Cancel order notes'])
+    assert.equal(classifyRisk('button', [s]), undefined, s);
   assert.equal(needsApproval('click', 'destructive'), true);
   assert.equal(needsApproval('fill', 'destructive'), false);
 });
