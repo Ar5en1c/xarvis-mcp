@@ -1,0 +1,941 @@
+{
+ "at": "2026-12-21T19:40:19.761Z",
+ "base": "0e3aa70",
+ "head": "c797972",
+ "viewport": "1280x800",
+ "arms": [
+  {
+   "key": "before",
+   "lib": "XOLD",
+   "goal": false,
+   "maxTokens": 800
+  },
+  {
+   "key": "after",
+   "lib": "XNEW",
+   "goal": false,
+   "maxTokens": 800
+  },
+  {
+   "key": "afterGoal400",
+   "lib": "XNEW",
+   "goal": true,
+   "maxTokens": 400
+  },
+  {
+   "key": "afterGoal800",
+   "lib": "XNEW",
+   "goal": true,
+   "maxTokens": 800
+  }
+ ],
+ "pages": [
+  {
+   "page": "job-application.html",
+   "before": {
+    "tokens": 489,
+    "elements": 23,
+    "omitted": 115,
+    "ms": 14.2,
+    "textLines": 7
+   },
+   "after": {
+    "tokens": 487,
+    "elements": 22,
+    "omitted": 117,
+    "ms": 18.2,
+    "textLines": 7
+   },
+   "afterGoal400": {
+    "tokens": [
+     251,
+     250,
+     253,
+     245,
+     265,
+     251
+    ],
+    "ms": [
+     17.4,
+     16.3,
+     16.2,
+     15.7,
+     15.8,
+     15.6
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     515,
+     501,
+     487,
+     486,
+     515,
+     502
+    ],
+    "ms": [
+     15.7,
+     16.1,
+     15.6,
+     15.5,
+     15.5,
+     15.7
+    ]
+   }
+  },
+  {
+   "page": "pull-request.html",
+   "before": {
+    "tokens": 548,
+    "elements": 34,
+    "omitted": 324,
+    "ms": 41.2,
+    "textLines": 2
+   },
+   "after": {
+    "tokens": 548,
+    "elements": 34,
+    "omitted": 324,
+    "ms": 60.1,
+    "textLines": 2
+   },
+   "afterGoal400": {
+    "tokens": [
+     256,
+     257,
+     256,
+     276,
+     279,
+     283
+    ],
+    "ms": [
+     66.9,
+     71.5,
+     68.3,
+     69.6,
+     68.7,
+     69.7
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     534,
+     531,
+     537,
+     548,
+     566,
+     561
+    ],
+    "ms": [
+     69.3,
+     69.3,
+     68.1,
+     72.6,
+     67.7,
+     68.9
+    ]
+   }
+  },
+  {
+   "page": "news-front.html",
+   "before": {
+    "tokens": 573,
+    "elements": 41,
+    "omitted": 207,
+    "ms": 13.8,
+    "textLines": 1
+   },
+   "after": {
+    "tokens": 573,
+    "elements": 41,
+    "omitted": 207,
+    "ms": 19.1,
+    "textLines": 1
+   },
+   "afterGoal400": {
+    "tokens": [
+     278,
+     284,
+     278,
+     272,
+     281,
+     280
+    ],
+    "ms": [
+     20,
+     20.9,
+     19.5,
+     19.5,
+     21,
+     19.5
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     568,
+     572,
+     568,
+     562,
+     571,
+     551
+    ],
+    "ms": [
+     19.5,
+     19.6,
+     19.4,
+     21,
+     19.3,
+     19.6
+    ]
+   }
+  },
+  {
+   "page": "store-catalog.html",
+   "before": {
+    "tokens": 539,
+    "elements": 29,
+    "omitted": 329,
+    "ms": 30.3,
+    "textLines": 5
+   },
+   "after": {
+    "tokens": 539,
+    "elements": 29,
+    "omitted": 377,
+    "ms": 39.6,
+    "textLines": 5
+   },
+   "afterGoal400": {
+    "tokens": [
+     273,
+     267,
+     274,
+     270,
+     282,
+     278
+    ],
+    "ms": [
+     43.1,
+     45,
+     42.7,
+     43.4,
+     44,
+     42.8
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     541,
+     539,
+     543,
+     541,
+     549,
+     548
+    ],
+    "ms": [
+     43.4,
+     43.9,
+     43.3,
+     43.1,
+     43.4,
+     43.4
+    ]
+   }
+  },
+  {
+   "page": "saas-table.html",
+   "before": {
+    "tokens": 505,
+    "elements": 36,
+    "omitted": 290,
+    "ms": 40.1,
+    "textLines": 1
+   },
+   "after": {
+    "tokens": 509,
+    "elements": 36,
+    "omitted": 290,
+    "ms": 54.5,
+    "textLines": 2
+   },
+   "afterGoal400": {
+    "tokens": [
+     247,
+     244,
+     260,
+     304,
+     268,
+     269
+    ],
+    "ms": [
+     62.3,
+     71.5,
+     63.2,
+     59.5,
+     59.5,
+     64.2
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     502,
+     503,
+     509,
+     610,
+     523,
+     544
+    ],
+    "ms": [
+     60.5,
+     60.5,
+     57.4,
+     61.3,
+     63.9,
+     59.6
+    ]
+   }
+  },
+  {
+   "page": "issue-list.html",
+   "before": {
+    "tokens": 543,
+    "elements": 38,
+    "omitted": 273,
+    "ms": 16.8,
+    "textLines": 1
+   },
+   "after": {
+    "tokens": 543,
+    "elements": 38,
+    "omitted": 273,
+    "ms": 20.1,
+    "textLines": 1
+   },
+   "afterGoal400": {
+    "tokens": [
+     277,
+     275,
+     273,
+     269,
+     281,
+     279
+    ],
+    "ms": [
+     22.8,
+     22.5,
+     22.3,
+     22,
+     22.3,
+     22
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     546,
+     552,
+     543,
+     546,
+     559,
+     543
+    ],
+    "ms": [
+     22.1,
+     22.4,
+     22.5,
+     22.3,
+     22.3,
+     22.6
+    ]
+   }
+  },
+  {
+   "page": "settings-modal.html",
+   "before": {
+    "tokens": 517,
+    "elements": 28,
+    "omitted": 89,
+    "ms": 8.2,
+    "textLines": 7
+   },
+   "after": {
+    "tokens": 518,
+    "elements": 27,
+    "omitted": 91,
+    "ms": 13.7,
+    "textLines": 8
+   },
+   "afterGoal400": {
+    "tokens": [
+     254,
+     255,
+     272,
+     268,
+     260,
+     260
+    ],
+    "ms": [
+     14.2,
+     14,
+     13.8,
+     13.8,
+     13.8,
+     13.8
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     511,
+     514,
+     527,
+     520,
+     517,
+     518
+    ],
+    "ms": [
+     13.9,
+     13.6,
+     13.9,
+     14.1,
+     13.9,
+     13.8
+    ]
+   }
+  },
+  {
+   "page": "flight-results.html",
+   "before": {
+    "tokens": 544,
+    "elements": 26,
+    "omitted": 118,
+    "ms": 17.1,
+    "textLines": 4
+   },
+   "after": {
+    "tokens": 544,
+    "elements": 26,
+    "omitted": 118,
+    "ms": 22.8,
+    "textLines": 4
+   },
+   "afterGoal400": {
+    "tokens": [
+     264,
+     283,
+     274,
+     275,
+     275,
+     288
+    ],
+    "ms": [
+     24,
+     23.4,
+     23.6,
+     23.4,
+     23.5,
+     23.4
+    ]
+   },
+   "afterGoal800": {
+    "tokens": [
+     536,
+     550,
+     547,
+     544,
+     534,
+     550
+    ],
+    "ms": [
+     23.3,
+     23.7,
+     23.7,
+     23.6,
+     23.2,
+     23.5
+    ]
+   }
+  }
+ ],
+ "goals": [
+  {
+   "id": "job-1",
+   "page": "job-application.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "job-2",
+   "page": "job-application.html",
+   "type": "literal",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "job-3",
+   "page": "job-application.html",
+   "type": "paraphrase",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "job-4",
+   "page": "job-application.html",
+   "type": "paraphrase",
+   "belowFold": true,
+   "before": true,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "job-5",
+   "page": "job-application.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "job-6",
+   "page": "job-application.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "pr-1",
+   "page": "pull-request.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "pr-2",
+   "page": "pull-request.html",
+   "type": "literal",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "pr-3",
+   "page": "pull-request.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "pr-4",
+   "page": "pull-request.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "pr-5",
+   "page": "pull-request.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "pr-6",
+   "page": "pull-request.html",
+   "type": "context",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-1",
+   "page": "news-front.html",
+   "type": "literal",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-2",
+   "page": "news-front.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-3",
+   "page": "news-front.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-4",
+   "page": "news-front.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-5",
+   "page": "news-front.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "news-6",
+   "page": "news-front.html",
+   "type": "context",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "store-1",
+   "page": "store-catalog.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "store-2",
+   "page": "store-catalog.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "store-3",
+   "page": "store-catalog.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "store-4",
+   "page": "store-catalog.html",
+   "type": "paraphrase",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "store-5",
+   "page": "store-catalog.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "store-6",
+   "page": "store-catalog.html",
+   "type": "context",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-1",
+   "page": "saas-table.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-2",
+   "page": "saas-table.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-3",
+   "page": "saas-table.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-4",
+   "page": "saas-table.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-5",
+   "page": "saas-table.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "saas-6",
+   "page": "saas-table.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "issue-1",
+   "page": "issue-list.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "issue-2",
+   "page": "issue-list.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "issue-3",
+   "page": "issue-list.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": false,
+   "afterGoal800": true
+  },
+  {
+   "id": "issue-4",
+   "page": "issue-list.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": false,
+   "afterGoal800": true
+  },
+  {
+   "id": "issue-5",
+   "page": "issue-list.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "issue-6",
+   "page": "issue-list.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "settings-1",
+   "page": "settings-modal.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "settings-2",
+   "page": "settings-modal.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "settings-3",
+   "page": "settings-modal.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "settings-4",
+   "page": "settings-modal.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "settings-5",
+   "page": "settings-modal.html",
+   "type": "context",
+   "belowFold": false,
+   "before": true,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "settings-6",
+   "page": "settings-modal.html",
+   "type": "context",
+   "belowFold": false,
+   "before": true,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "flight-1",
+   "page": "flight-results.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "flight-2",
+   "page": "flight-results.html",
+   "type": "literal",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "flight-3",
+   "page": "flight-results.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": false,
+   "after": false,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "flight-4",
+   "page": "flight-results.html",
+   "type": "paraphrase",
+   "belowFold": false,
+   "before": true,
+   "after": true,
+   "afterGoal400": true,
+   "afterGoal800": true
+  },
+  {
+   "id": "flight-5",
+   "page": "flight-results.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  },
+  {
+   "id": "flight-6",
+   "page": "flight-results.html",
+   "type": "context",
+   "belowFold": true,
+   "before": false,
+   "after": false,
+   "afterGoal400": false,
+   "afterGoal800": false
+  }
+ ],
+ "blockedRequests": 0
+}

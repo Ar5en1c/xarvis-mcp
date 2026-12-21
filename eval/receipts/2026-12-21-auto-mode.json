@@ -1,0 +1,64 @@
+{
+ "at": "2026-12-21T19:44:41.777Z",
+ "gitHead": "62c91a88ad4c392e3607903c55e02d93789d24e2",
+ "gitDirty": 1,
+ "chrome": "/Users/kuldeepsingh/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+ "results": [
+  {
+   "name": "never paired: CDP mode at once",
+   "ok": true,
+   "detail": "mode cdp"
+  },
+  {
+   "name": "never paired: navigate and snapshot work",
+   "ok": true,
+   "detail": "2 elements"
+  },
+  {
+   "name": "never paired: clean exit",
+   "ok": true,
+   "detail": "{\"code\":0,\"signal\":null}"
+  },
+  {
+   "name": "paired, port 17890 taken: CDP mode at once",
+   "ok": true,
+   "detail": "mode cdp"
+  },
+  {
+   "name": "paired, extension connects: extension mode",
+   "ok": true,
+   "detail": "first call answered in 3 ms"
+  },
+  {
+   "name": "paired, extension connects: snapshot comes from the tab in that Chrome",
+   "ok": true,
+   "detail": "2 elements"
+  },
+  {
+   "name": "paired, extension connects: xarvis_navigate is refused (the user drives their own Chrome)",
+   "ok": true,
+   "detail": "error: xarvis_navigate works in CDP mode; in extension mode open the page in your own Chrome"
+  },
+  {
+   "name": "paired, extension connects: status reached the extension",
+   "ok": true,
+   "detail": "keys model,bridge,tab,running,pendingApprovals"
+  },
+  {
+   "name": "paired, no extension: CDP mode after the 35 s wait",
+   "ok": true,
+   "detail": "first call answered in 35854 ms"
+  },
+  {
+   "name": "paired, no extension: navigate and snapshot work after the fallback",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "paired, no extension: clean exit",
+   "ok": true,
+   "detail": "{\"code\":0,\"signal\":null}"
+  }
+ ],
+ "seconds": 41
+}

@@ -100,7 +100,9 @@ npm run test:dom:cdp  # the same DOM cases with the page code in a CDP isolated 
 npm run test:cdp      # xarvis-mcp in CDP mode: isolation, every approval answer, E2E Phase A, loopback only
 npm run test:pack     # the npm tarball installed offline into an empty folder and driven over MCP
 npm run parity        # extension vs CDP snapshot text on 13 pages (reads the local weights for the receipt hash, loads no model)
-npm run shootout      # 10 loopback tasks, Playwright AI snapshot vs xarvis-mcp
+npm run shootout      # 10 loopback tasks, Playwright AI snapshot stand-in vs xarvis-mcp
+node eval/shootout/run.mjs --playwright-cmd "npx -y @playwright/mcp@0.0.88 --headless --isolated"  # the same against the real package
+npm run auto-mode     # npx xarvis-mcp with no flags: never paired, port taken, extension connects, no extension
 ```
 
 Latest numbers: [`eval/RESULTS.md`](eval/RESULTS.md).
