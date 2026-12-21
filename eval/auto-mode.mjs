@@ -15,6 +15,7 @@ import os from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
 import http from 'node:http';
+import { execSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { ROOT } from '../scripts/lib/paths.mjs';
 import { CFT, EXT, OUT, sleep } from './lib/live.mjs';
@@ -128,6 +129,7 @@ try {
 
 const pass = results.filter((r) => r.ok).length;
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, 'auto-mode.json'), JSON.stringify({ at: new Date().toISOString(), chrome: CFT, results, seconds: Math.round((Date.now() - t0) / 1000) }, null, 1));
+fs.writeFileSync(path.join(OUT, 'auto-mode.json'), JSON.stringify({ at: new Date().toISOString(), gitHead: execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim(),
+  gitDirty: execSync('git status --porcelain', { cwd: ROOT }).toString().split('\n').filter(Boolean).length, chrome: CFT, results, seconds: Math.round((Date.now() - t0) / 1000) }, null, 1));
 console.log(`${pass}/${results.length} auto mode checks pass  ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(pass === results.length ? 0 : 1);
