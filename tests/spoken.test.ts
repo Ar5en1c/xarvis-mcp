@@ -30,3 +30,9 @@ test('only what was said can be typed', () => {
 test('words that point back', () => {
   assert.ok(pointsBack('open it')); assert.ok(pointsBack('click that one')); assert.ok(!pointsBack('reload this page')); assert.ok(!pointsBack('apply the filters'));
 });
+
+test('typing a query does not finish a search command', () => {
+  const a = { thought: '', action: 'fill' as const, target: 'e1', value: 'Alan Turing', requires_approval: false };
+  assert.equal(achieves('search Wikipedia for Alan Turing', a, 'Search Wikipedia'), false);
+  assert.equal(achieves('search Wikipedia for Alan Turing', { ...a, action: 'click', value: '' }, 'Search'), true);
+});

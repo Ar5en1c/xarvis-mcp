@@ -88,6 +88,20 @@ export function namedElement(spoken: string, index: SnapshotIndex): { id: string
   return null;
 }
 
+/**
+ * A destructive control the person named in full ("submit the booking" for "Submit booking"). It is not a reflex: the
+ * caller sends it through the approval card. A second control with that name, or any extra word, means null.
+ */
+export function gatedElement(clause: string, index: SnapshotIndex): { id: string; label: string } | null {
+  const c = tidy(clause).toLowerCase();
+  if (HEDGED.test(c)) return null;
+  const w = (s: string): string => bare(s).split(' ').filter((x) => !/^(?:the|a|an|my|this|now|button)$/.test(x)).join(' ');
+  const want = w(c.replace(/^(?:click|press|tap|hit)(?: on)? /, ''));
+  if (!want) return null;
+  const hit = Object.entries(index).filter(([, e]) => !e.disabled && (e.kind === 'button' || e.kind === 'link') && w(e.label) === want);
+  return hit.length === 1 && hit[0][1].risk === 'destructive' ? { id: hit[0][0], label: hit[0][1].label } : null;
+}
+
 /** The reflex for one clause, or null when it needs the model. */
 export function reflexOf(clause: string, index: SnapshotIndex): Reflex | null {
   const c = tidy(clause);

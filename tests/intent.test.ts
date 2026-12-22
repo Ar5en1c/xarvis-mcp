@@ -2,7 +2,7 @@
 // Spoken commands: what runs from code, what waits for the model, and what must never run as a reflex.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { afterCorrection, clauses, isStop, namedElement, reflexOf, spokenUrl } from '../extension/src/live/intent.ts';
+import { afterCorrection, clauses, isStop, namedElement, gatedElement, reflexOf, spokenUrl } from '../extension/src/live/intent.ts';
 import type { SnapshotIndex } from '../extension/src/contract/contract.ts';
 
 const page: SnapshotIndex = {
@@ -66,4 +66,13 @@ test('spoken domains', () => {
   assert.equal(spokenUrl('youxai dot app'), 'https://youxai.app');
   assert.equal(spokenUrl('github dot com slash trending'), 'https://github.com/trending');
   assert.equal(spokenUrl('my last invoice'), null);
+});
+
+test('a destructive control named in full goes to its card, and is never a reflex', () => {
+  const page: SnapshotIndex = { e1: { kind: 'button', label: 'Submit booking', risk: 'destructive' }, e2: { kind: 'button', label: 'Delete', risk: 'destructive' }, e3: { kind: 'button', label: 'Delete', risk: 'destructive' }, e4: { kind: 'button', label: 'Find a table' } };
+  assert.deepEqual(gatedElement('submit the booking', page), { id: 'e1', label: 'Submit booking' });
+  assert.deepEqual(gatedElement('click on the submit booking button', page), { id: 'e1', label: 'Submit booking' });
+  assert.equal(R('submit booking', page), null);
+  assert.equal(R('click submit booking', page), null);
+  for (const s of ['delete', 'submit the booking for tomorrow', "don't submit the booking", 'find a table', 'submit']) assert.equal(gatedElement(s, page), null, s);
 });

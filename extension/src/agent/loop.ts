@@ -26,6 +26,8 @@ export interface ReadState { page: string; outcome: string }
 export interface RunOptions {
   before?: HistoryStep[];
   read?: ReadState | null;
+  /** The first action, when code already knows it from the words. It is verified and gated like any other. */
+  first?(index: SnapshotIndex): Action | null;
   /** Code's own check that this action, which ran, is all the task asked for. */
   finished?(a: Action, label: string): boolean;
   /** A reason not to run this action, told to the model as the step's outcome. */
@@ -62,6 +64,8 @@ export interface StepRecord {
   approvalForced: boolean;
   approved: boolean | null;
   data?: unknown;
+  /** When the page action began (Date.now()), if there was one. */
+  startedAt?: number;
 }
 
 export interface RunResult {
@@ -115,7 +119,8 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
     const ask = async (m: ChatMsg[], o?: { structured?: boolean; turn?: Turn }): Promise<GenOut | null> => {
       try { return await deps.generate(m, o); } catch (e) { if (deps.shouldStop?.()) return null; throw e; }
     };
-    let gen = await ask(msgs, { turn: { task, step, page: snap.text, more: snap.more, follow } });
+    const known = step === 1 ? opts.first?.(snap.index) : null;
+    let gen: GenOut | null = known ? { text: JSON.stringify(known), tokens: 0, tps: 0, ttftMs: 0 } : await ask(msgs, { turn: { task, step, page: snap.text, more: snap.more, follow } });
     if (!gen || deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     let v = verifyAction(gen.text, snap.index);
     let repaired = false, tokens = gen.tokens;
@@ -176,6 +181,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
       if (!approved) return reject();
       if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     }
+    rec.startedAt = Date.now();
     let r = await deps.execute(a, approved, approved ? card : undefined);
     // The executor found a destructive node on the way (a combobox option, a label), or the target turned destructive:
     // ask with that on the card, then run once more.
@@ -195,7 +201,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
     const dt = r.ok && r.data !== undefined ? dataText(r.data) : '';
     const seen = dt ? `${rec.outcome}: ${dt}` : rec.outcome;
     history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
-    if (!repaired) read = { page: snap.text, outcome: seen };
+    if (!repaired && !known) read = { page: snap.text, outcome: seen };
     steps.push(rec); deps.onStep?.(rec);
     if (r.ok && opts.finished?.(a, rec.label)) return end('done', '');
   }

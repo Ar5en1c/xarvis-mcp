@@ -7,6 +7,7 @@ import type { LiveEvent } from '../live/session.ts';
 export type ContentRequest =
   | { to: 'content'; type: 'snapshot'; goal?: string; maxTokens?: number; more?: string }
   | { to: 'content'; type: 'scroll'; dir: 'down' | 'up' | 'top' | 'bottom' }
+  | { to: 'content'; type: 'history'; dir: 'back' | 'forward' }
   | { to: 'content'; type: 'execute'; action: Action; approved: boolean; approvedLabel?: string; approvedOption?: string; approvedCtx?: string; approvedDestructive?: boolean; approvedShown?: string; approvedUrl?: string; gen?: string };
 
 export interface SnapshotReply { ok: boolean; gen?: string; text: string; index: SnapshotIndex; elements: number; omitted: number; chars: number; tokens: number; more?: string; detail?: string }

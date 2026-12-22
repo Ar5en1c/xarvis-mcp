@@ -98,6 +98,13 @@ test('negated and corrected speech never acts early', async () => {
   assert.ok(q.log.some((x) => x.includes('news.ycombinator')));
 });
 
+test('an address the recognizer spells another way at the end is not opened twice', async () => {
+  const r = rig();
+  for (const x of ['go to github.com', 'go to github.com trending', 'go to github.com trending and', 'go to github.com trending and scroll', 'go to github.com trending and scroll to the bottom']) { r.s.hear(x, false); await r.wait(200); }
+  r.s.hear('Go to github.com/Trending and scroll to the bottom', true); await r.wait(500);
+  assert.deepEqual(r.acts().map((x) => x.replace(/^@\d+ /, '')), ['open https://github.com/trending', 'scroll bottom']);
+});
+
 test('a change takes over what was still waiting in the same sentence, once', async () => {
   const r = rig({ holdRun: true });
   await r.speak('set the maximum price to 500 dollars and apply the filters', true);

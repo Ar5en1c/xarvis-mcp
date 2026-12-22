@@ -29,7 +29,7 @@ try {
       await sleep(60);
     }
     const ev = await events(), did = ev.filter((e) => e.type === 'step' || (e.type === 'live-act' && e.what !== 'stop'));
-    if (t.stops) { const at = ev.find((e) => e.type === 'live-act' && e.what === 'stop')?.t; stopSteps = at === undefined ? 'stop not heard' : ev.filter((e) => e.type === 'step' && e.t > at && e.outcome === 'ok').length; }
+    if (t.stops) { const at = ev.find((e) => e.type === 'live-act' && e.what === 'stop')?.t; stopSteps = at === undefined ? 'stop not heard' : await c.panel.evaluate((x) => performance.timeOrigin + x, at).then((wall) => ev.filter((e) => e.type === 'step' && e.startedAt > wall).length); }
     let ok = await t.ok(c.page, seen).catch((e) => { console.log('check', e.message); return false; });
     if (t.card) ok = ok && cardSeen && (t.closes ? cardAfter === false : cardAfter === true);
     if (t.stops) ok = ok && stopSteps === 0;

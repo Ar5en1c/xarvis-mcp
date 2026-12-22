@@ -300,8 +300,7 @@ async function doReflex(r: Reflex): Promise<{ ok: boolean; detail: string }> {
   }
   if (!tab?.id) return { ok: false, detail: 'no web page is open' };
   const id = tab.id;
-  if (r.kind === 'back') { await chrome.tabs.goBack(id); return { ok: true, detail: 'went back' }; }
-  if (r.kind === 'forward') { await chrome.tabs.goForward(id); return { ok: true, detail: 'went forward' }; }
+  if (r.kind === 'back' || r.kind === 'forward') return moveInHistory(id, r.kind);
   if (r.kind === 'reload') { await chrome.tabs.reload(id); return { ok: true, detail: 'reloaded' }; }
   if (r.kind === 'next_tab' || r.kind === 'prev_tab') {
     const all = (await chrome.tabs.query({ windowId: tab.windowId })).sort((a, b) => a.index - b.index);
@@ -311,7 +310,26 @@ async function doReflex(r: Reflex): Promise<{ ok: boolean; detail: string }> {
   }
   if (r.kind === 'scroll') return sendContent(id, { to: 'content', type: 'scroll', dir: r.dir });
   // The ids are from the look the session just took; the page refuses them if anything took another since.
-  return executeOn(id, { thought: 'Spoken command.', action: 'click', target: r.target, value: '', requires_approval: false }, false, undefined, liveGen);
+  const x = await executeOn(id, { thought: 'Spoken command.', action: 'click', target: r.target, value: '', requires_approval: false }, false, undefined, liveGen);
+  leaving = x.ok && x.detail === 'navigated' ? { id, url: tab.url ?? '', at: Date.now() } : null;
+  return x;
+}
+
+/** The page a spoken click is leaving: "go back" right after it has to wait until the new page is in the tab's history. */
+let leaving: { id: number; url: string; at: number } | null = null;
+/**
+ * Back and forward from inside the page. Chrome's own back skips pages nobody clicked on by hand, and clicks made here
+ * don't count as that, so tabs.goBack would jump over them. It stays as the way out for pages with no content script.
+ */
+async function moveInHistory(id: number, dir: 'back' | 'forward'): Promise<{ ok: boolean; detail: string }> {
+  const url = async (): Promise<string> => (await chrome.tabs.get(id)).url ?? '';
+  const from = leaving; leaving = null;
+  if (from?.id === id && Date.now() - from.at < 4000) for (let i = 0; i < 80 && await url() === from.url; i++) await new Promise((r) => setTimeout(r, 25));
+  const at = await url(), done = { ok: true, detail: `went ${dir}` };
+  await sendContent(id, { to: 'content', type: 'history', dir }).catch(() => {});
+  for (let i = 0; i < 40; i++) { const t = await chrome.tabs.get(id); if (t.url !== at || t.status === 'loading') return done; await new Promise((r) => setTimeout(r, 25)); }
+  await (dir === 'back' ? chrome.tabs.goBack(id) : chrome.tabs.goForward(id));
+  return done;
 }
 
 /** Live work waits its turn for a moment instead of failing: a look and a read-ahead can overlap by a few milliseconds. */

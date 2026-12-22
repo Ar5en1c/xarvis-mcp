@@ -6,7 +6,7 @@
 // room can say "yes" too, so that takes a click in the side panel.
 import type { PageSnapshot, RunOptions, RunResult } from '../agent/loop.ts';
 import { isDestructiveText } from '../contract/risk.ts';
-import { clauses, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
+import { clauses, gatedElement, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
 import { achieves, asksToWrite, isOneStep, pointsBack, wasSaid } from './spoken.ts';
 
 export type LiveEvent =
@@ -107,7 +107,8 @@ export class LiveSession {
   private grew(now: string, ran: Reflex): boolean {
     const r = reflexOf(now, {});
     if (ran.kind === 'click') return false; // it was matched to one element by its full name
-    return r === null || describe(r).toLowerCase() !== describe(ran).toLowerCase();
+    const same = (x: Reflex): string => (x.kind === 'open' ? x.url : describe(x)).toLowerCase();
+    return r === null || same(r) !== same(ran);
   }
 
   /** A finished one step command the model may do while the person goes on talking. Nothing that could need approval. */
@@ -199,6 +200,7 @@ export class LiveSession {
       const one = task === first && isOneStep(clause);
       const r: RunResult = await this.d.run(task, {
         before, read: this.read,
+        first: task === first ? (index) => { const e = gatedElement(clause, index); return e ? { thought: 'Asked for by name.', action: 'click', target: e.id, value: '', requires_approval: true } : null; } : undefined,
         finished: one ? (a, label) => achieves(clause, a, label) : undefined,
         refuse: (a) => (a.action === 'fill' && !wasSaid(a.value, words()) && !asksToWrite(words()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
       }, () => epoch !== this.epoch).catch((e): RunResult => ({ status: epoch !== this.epoch ? 'stopped' : 'error', summary: (e as Error).message, steps: [], extracted: [] }));

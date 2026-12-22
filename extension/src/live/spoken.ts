@@ -32,6 +32,8 @@ const share = (a: string[], b: Set<string>): number => (a.length ? a.filter((w) 
 export function achieves(clause: string, a: Action, label: string): boolean {
   const said = spokenWords(clause), c = new Set(words(said)), l = [...new Set(words(spokenWords(label)))];
   if (a.action === 'click') { const own = [...c].filter((w) => !/^(?:click|press|tap|hit|open|go|show|page|button|link|tab|me|up|item|on)$/.test(w)); return l.length > 0 && (share(l, c) >= 0.6 || share(own, new Set(l)) >= 0.6); }
+  // Typing a query does not run the search.
+  if (a.action === 'fill' && /^(?:search|find|look)\b/i.test(tidy(clause))) return false;
   if (a.action === 'fill' || a.action === 'select') return !!a.value && wasSaid(a.value, clause);
   if (a.action === 'check') return share(l, c) >= 0.5;
   return false;

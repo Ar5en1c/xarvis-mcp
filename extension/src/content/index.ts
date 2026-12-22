@@ -29,6 +29,7 @@ async function dispatch(msg: ContentRequest): Promise<unknown> {
       return { ok: true, gen: snapshotGen(), text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens, more: r.more };
     }
     if (msg?.type === 'scroll') return scrollPage(msg.dir);
+    if (msg?.type === 'history') { const by = msg.dir === 'forward' ? 1 : -1; setTimeout(() => history.go(by), 0); return { ok: true, detail: '' }; }
     if (msg?.type === 'execute') return await execute(msg.action, msg.approved === true, { label: msg.approvedLabel, option: msg.approvedOption, ctx: msg.approvedCtx, destructive: msg.approvedDestructive, shown: msg.approvedShown, url: msg.approvedUrl, gen: msg.gen });
     return { ok: false, detail: 'unknown request' };
   } catch (e) {
