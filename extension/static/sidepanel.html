@@ -34,8 +34,18 @@
     </div>
   </section>
 
+  <section id="live" class="live" data-state="off">
+    <div class="row">
+      <button id="mic" type="button" aria-pressed="false">Talk to this page</button>
+      <span id="liveState" class="muted small" role="status">Mic off</span>
+    </div>
+    <p id="heard" class="heard" hidden></p>
+    <p id="liveHint" class="muted small">Say what you want while you look at the page. Say stop at any time. Sending, paying and deleting always need your click.</p>
+    <button id="micAllow" type="button" class="ghost" hidden>Open the microphone permission page</button>
+  </section>
+
   <form id="taskForm">
-    <label for="task" class="muted small">Task for the current tab</label>
+    <label for="task" class="muted small">Or type a task for the current tab</label>
     <textarea id="task" rows="3" placeholder="fill this form with my details, extract this table, filter under $500"></textarea>
     <div class="row">
       <button id="run" type="submit">Run</button>

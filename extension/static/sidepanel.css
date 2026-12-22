@@ -36,6 +36,14 @@ button.danger { background: var(--danger); color: #160807; }
 .approval { border: 1px solid #5a3a22; background: #1e1611; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
 .approval-head { font-weight: 650; color: var(--warn); margin-bottom: 4px; }
 .approval-what { font-family: var(--mono); font-size: 12px; margin-bottom: 2px; word-break: break-word; }
+.live { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 4px 10px 8px; margin-bottom: 12px; }
+.live p { margin: 6px 0 0; }
+.live[data-state="listening"], .live[data-state="acting"], .live[data-state="thinking"], .live[data-state="asking"] { border-color: #2e4a35; }
+#mic[aria-pressed="true"] { background: var(--accent); }
+.heard { font-size: 15px; line-height: 1.4; }
+.heard[data-final="false"] { color: var(--muted); }
+.micpage { max-width: 520px; margin: 12vh auto 0; font-size: 15px; }
+.micpage h1 { font-size: 24px; margin: 0 0 8px; }
 .steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .steps li { border-left: 2px solid var(--line); padding: 4px 0 4px 10px; }
 .steps li.ok { border-color: #2e4a35; }

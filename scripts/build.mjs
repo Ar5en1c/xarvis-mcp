@@ -14,6 +14,7 @@ const common = { bundle: true, target: 'chrome121', minify: process.argv.include
 await build({ ...common, entryPoints: { background: 'extension/src/background.ts' }, format: 'esm', outdir: OUT });
 await build({ ...common, entryPoints: { offscreen: 'extension/src/offscreen/offscreen.ts' }, format: 'esm', outdir: OUT });
 await build({ ...common, entryPoints: { sidepanel: 'extension/src/sidepanel/sidepanel.ts' }, format: 'esm', outdir: OUT });
+await build({ ...common, entryPoints: { mic: 'extension/src/sidepanel/mic.ts' }, format: 'esm', outdir: OUT });
 await build({ ...common, entryPoints: { content: 'extension/src/content/index.ts' }, format: 'iife', outdir: OUT });
 // The listener recorder runs in the page's MAIN world at document_start (manifest content_scripts, world MAIN).
 await build({ ...common, entryPoints: { recorder: 'extension/src/content/recorder.ts' }, format: 'iife', outdir: OUT });

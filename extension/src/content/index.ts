@@ -9,12 +9,26 @@ import type { ContentRequest } from '../shared/messages.ts';
 
 declare global { interface Window { __xarvisContent?: boolean } }
 
+/** A spoken scroll: the page, or the tallest scrolling area on screen when the page itself does not scroll. */
+function scrollPage(dir: 'down' | 'up' | 'top' | 'bottom'): { ok: boolean; detail: string } {
+  const root = document.scrollingElement ?? document.documentElement;
+  let el: Element = root;
+  if (root.scrollHeight <= root.clientHeight + 4) {
+    let best = 0;
+    for (const x of document.querySelectorAll('main, section, div, ul, [role=main], [role=feed]')) if (x.scrollHeight > x.clientHeight + 40 && x.clientHeight > Math.max(best, 200) && /auto|scroll/.test(getComputedStyle(x).overflowY)) { best = x.clientHeight; el = x; }
+  }
+  const from = el.scrollTop, page = el === root ? innerHeight : el.clientHeight;
+  el.scrollTo({ top: dir === 'top' ? 0 : dir === 'bottom' ? el.scrollHeight : from + (dir === 'down' ? 0.8 : -0.8) * page, behavior: 'instant' });
+  return el.scrollTop !== from ? { ok: true, detail: `scrolled ${dir}` } : { ok: false, detail: `already at the ${dir === 'down' || dir === 'bottom' ? 'bottom' : 'top'}` };
+}
+
 async function dispatch(msg: ContentRequest): Promise<unknown> {
   try {
     if (msg?.type === 'snapshot') {
       const r = takeSnapshot({ goal: typeof msg.goal === 'string' ? msg.goal : undefined, maxTokens: typeof msg.maxTokens === 'number' ? msg.maxTokens : undefined });
       return { ok: true, gen: snapshotGen(), text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens };
     }
+    if (msg?.type === 'scroll') return scrollPage(msg.dir);
     if (msg?.type === 'execute') return await execute(msg.action, msg.approved === true, { label: msg.approvedLabel, option: msg.approvedOption, ctx: msg.approvedCtx, destructive: msg.approvedDestructive, shown: msg.approvedShown, url: msg.approvedUrl, gen: msg.gen });
     return { ok: false, detail: 'unknown request' };
   } catch (e) {

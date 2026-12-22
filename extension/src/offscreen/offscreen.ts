@@ -4,6 +4,7 @@
 import { loadDecoder, isMtpSafetensors, type DecoderEngine } from '../../vendor/youxai-webgpu/src/decoder/index.ts';
 import type { GenerateReply, ModelStatus, OffscreenRequest } from '../shared/messages.ts';
 import { opfsFetch } from './opfsFetch.ts';
+import { buildMessages, type ChatMsg } from '../contract/prompt.ts';
 
 const MTP_HOT = 16_384;
 const K = 2;
@@ -11,6 +12,10 @@ let engine: DecoderEngine | null = null;
 let status: ModelStatus = { state: 'idle' };
 let loading: Promise<ModelStatus> | null = null;
 let busy = false;
+/** Set by a cancel request: the person said stop, or said something that replaces what is being planned. */
+let cancelled = false;
+/** Prompt and reply of the last finished generation, for a follow-up turn that continues it. */
+let lastIds: number[] | null = null;
 
 function emit(s: Partial<ModelStatus>): void {
   status = { ...status, ...s };
@@ -31,6 +36,8 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
     emit({ state: 'loading', phase: 'weights', loaded: 0, error: undefined });
     const eng = await loadDecoder(req.modelBase, {
       maxContext: 4096, prefillChunk: 512, fetch: get,
+      // Saved prompts: the fixed system prompt, and in live mode the page the last step already read.
+      prefixCache: { maxSlots: 4, maxBytes: 256 * 1024 * 1024 },
       onProgress: (p) => emit({ phase: p.phase, loaded: p.loaded, total: p.total }),
     });
     emit({ phase: 'drafter' });
@@ -44,6 +51,7 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
     emit({ phase: 'compile' });
     await eng.warmup();
     engine = eng;
+    await saveSystemPrompt(eng);
     const a = eng.adapterInfo;
     // fromOpfs only when nothing had to be downloaded: every model file was already complete in OPFS.
     emit({ state: 'ready', phase: 'ready', adapter: `${a.vendor} ${a.architecture} (${a.reduce})`.trim(), loadMs: Math.round(performance.now() - t0),
@@ -53,6 +61,31 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
     emit({ state: 'error', error: (e as Error).message });
   }
   return status;
+}
+
+/**
+ * Every prompt starts with the same system text, so its state is computed once and restored for each step. A recurrent
+ * model can only restore a prefix it saved at exactly that length: the shared part is found by comparing two prompts.
+ */
+let systemTokens = 0;
+async function saveSystemPrompt(eng: DecoderEngine): Promise<void> {
+  const ids = (task: string) => eng.tok.encodePrompt(buildMessages(task, 1, 12, [], ''), { escapeSpecialTokens: true });
+  const a = ids('open the page'), b = ids('Fill 3 fields');
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  // Through the drafter's own path, so the saved state also holds the drafter's rows and later steps still draft.
+  for await (const _ of eng.generateIds(a.slice(0, n), { maxNewTokens: 1, draft: K, drafter: 'mtp', pinPrefix: true })) break;
+  systemTokens = n;
+}
+
+/** The part of a read-ahead prompt that does not depend on the task: up to where the last message's text starts to differ. */
+function sharedStart(eng: DecoderEngine, messages: ChatMsg[]): number {
+  const last = messages[messages.length - 1];
+  const ids = (t: string) => eng.tok.encodePrompt([...messages.slice(0, -1), { ...last, content: last.content + t }], { escapeSpecialTokens: true });
+  const a = ids('open the page'), b = ids('Fill 3 fields');
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return n;
 }
 
 /** Contract key spans in canonical compact form: {"thought":" ... ,"action":" ... ,"target": ... ,"value":" ... ,"requires_approval": */
@@ -67,29 +100,38 @@ function teleport(): { open: number[]; afterComma: number[][] } {
 async function generate(req: Extract<OffscreenRequest, { type: 'generate' }>): Promise<GenerateReply> {
   if (!engine) return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: 'model not loaded' };
   if (busy) return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: 'model busy' };
-  busy = true;
+  busy = true; cancelled = false;
   try {
     // Page text is untrusted: control token strings inside user content are neutralized before tokenizing.
-    const ids = engine.tok.encodePrompt(req.messages, { escapeSpecialTokens: true });
+    const fresh = engine.tok.encodePrompt(req.messages, { escapeSpecialTokens: true });
+    // continueWith: one more user turn on the exact tokens of the last reply, so only that turn has to be read.
+    const turn = req.continueWith !== undefined && lastIds ? engine.tok.encodePrompt([{ role: 'system', content: '' }, { role: 'user', content: req.continueWith }], { escapeSpecialTokens: true }) : null;
+    const ids = turn && lastIds ? [...lastIds, ...engine.tok.encode('<|im_end|>\n'), ...turn.slice(engine.tok.encode('<|im_start|>system\n<|im_end|>\n').length)] : fresh;
     // structured: the contract's keys are forced in canonical compact form (engine JSON teleport). The engine runs that
     // path without a drafter, so it is the repair turn's mode, not the default.
     const tp = req.structured ? teleport() : null;
     const opts = tp ? { draft: 0, teleport: tp } : req.turbo ? { draft: K, drafter: 'mtp' as const } : { draft: 0 };
     engine.lastEagleStats = null;
+    // A follow-up extends this exact prompt, so all of it is kept. A page read ahead is kept up to where the task will go.
+    const save = req.readAhead ? { savePrefix: true, savePrefixTokens: sharedStart(engine, req.messages) } : req.keepPage ? { savePrefix: true } : { savePrefix: false };
     const t0 = performance.now();
     const times: number[] = [];
     const out: number[] = [];
     let text = '';
-    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: req.jsonMode ?? true, ...opts })) {
+    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: req.jsonMode ?? true, ...opts, ...save })) {
       times.push(performance.now() - t0);
       out.push(ch.token);
       text = ch.text;
+      if (cancelled) break;
     }
+    if (cancelled) return { ok: false, text: '', tokens: times.length, tps: 0, ttftMs: 0, ms: performance.now() - t0, tau: null, stop: 'cancelled', error: 'cancelled' };
+    lastIds = [...ids, ...out];
     const n = times.length;
     const tps = n > 1 ? ((n - 1) / (times[n - 1] - times[0])) * 1000 : 0;
     const st = engine.lastEagleStats as { tokens: number; passes: number } | null;
     const idsSha256 = hex(await crypto.subtle.digest('SHA-256', new Uint32Array(out)));
     return { ok: true, text, tokens: n, tps, ttftMs: n ? times[0] : 0, ms: performance.now() - t0, tau: st && st.passes ? st.tokens / st.passes : null, stop: engine.lastStopReason ?? '', idsSha256,
+      promptTokens: ids.length, reusedTokens: engine.lastReusedTokens, systemTokens, draftOff: engine.lastMtpInfo?.fallback ?? undefined,
       mode: tp ? 'structured' : req.turbo ? 'mtp' : 'plain' };
   } catch (e) {
     return { ok: false, text: '', tokens: 0, tps: 0, ttftMs: 0, ms: 0, tau: null, stop: '', error: (e as Error).message };
@@ -100,6 +142,7 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, sender, reply) => {
   if (sender.id !== chrome.runtime.id || msg?.to !== 'offscreen') return false;
   if (msg.type === 'status') { reply(status); return false; }
   if (msg.type === 'load') { loading ??= load(msg).finally(() => { loading = null; }); loading.then(reply); return true; }
+  if (msg.type === 'cancel') { cancelled = busy; reply({ cancelled: busy }); return false; }
   if (msg.type === 'generate') { generate(msg).then(reply); return true; }
   return false;
 });

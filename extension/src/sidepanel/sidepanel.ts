@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Human side panel: type a task, watch each local step, approve or reject destructive steps.
 import type { AgentEvent } from '../shared/messages.ts';
+import { hush, listen, MicBlocked, say } from '../live/listen.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const port = chrome.runtime.connect({ name: 'xarvis-panel' });
@@ -25,6 +26,44 @@ function showApproval(): void {
   $('apUrl').textContent = ev.url;
 }
 let running = false;
+
+/** Set while the mic is on: turns it off. */
+let micOff: (() => void) | null = null;
+const LIVE_TEXT = { listening: 'Listening', acting: 'Doing it', thinking: 'Working on it', asking: 'Waiting for your answer', off: 'Mic off' } as const;
+function showLive(state: keyof typeof LIVE_TEXT, detail?: string): void {
+  $('live').dataset.state = state;
+  $('liveState').textContent = detail || LIVE_TEXT[state];
+}
+function actLi(ev: Extract<AgentEvent, { type: 'live-act' }>): HTMLLIElement {
+  const li = document.createElement('li'); li.className = ev.ok ? 'ok' : 'bad';
+  const top = document.createElement('div'); top.className = 'step-top';
+  const act = document.createElement('span'); act.className = 'act'; act.textContent = ev.what;
+  const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = `${ev.ms} ms, no model`;
+  top.append(act, meta);
+  const out = document.createElement('div'); out.className = 'out'; out.textContent = ev.detail;
+  li.append(top, out);
+  return li;
+}
+async function toggleMic(): Promise<void> {
+  if (micOff) { micOff(); return; }
+  const b = $<HTMLButtonElement>('mic'); b.disabled = true;
+  $('micAllow').hidden = true;
+  try {
+    micOff = await listen({
+      onText: (text, final) => port.postMessage({ type: 'live-hear', text, final }),
+      onState: (s, detail) => {
+        if (s === 'installing') showLive('off', 'Installing Chrome\'s on-device speech, once');
+        if (s === 'off') { micOff = null; hush(); port.postMessage({ type: 'live-stop' }); b.setAttribute('aria-pressed', 'false'); b.textContent = 'Talk to this page'; showLive('off', detail); }
+      },
+    });
+    $('steps').replaceChildren(); $('result').hidden = true;
+    port.postMessage({ type: 'live-start' });
+    b.setAttribute('aria-pressed', 'true'); b.textContent = 'Turn mic off';
+  } catch (e) {
+    $('micAllow').hidden = !(e instanceof MicBlocked);
+    showLive('off', (e as Error).message);
+  } finally { b.disabled = false; }
+}
 
 function setRunning(on: boolean): void {
   running = on;
@@ -65,8 +104,18 @@ port.onMessage.addListener((ev: AgentEvent) => {
   } else if (ev.type === 'bridge') {
     $('bridge').dataset.state = ev.connected ? 'on' : 'off';
     $('bridge').textContent = `bridge: ${ev.connected ? 'on' : 'off'}`;
+  } else if (ev.type === 'live-state') {
+    showLive(ev.state);
+  } else if (ev.type === 'live-heard') {
+    const h = $('heard'); h.hidden = false; h.textContent = ev.text; h.dataset.final = String(ev.final);
+  } else if (ev.type === 'live-act') {
+    if (ev.what === 'stop') hush();
+    $('steps').append(actLi(ev));
+  } else if (ev.type === 'live-say') {
+    $('heard').hidden = false; $('heard').textContent = ev.text; $('heard').dataset.final = 'true';
+    say(ev.text);
   } else if (ev.type === 'run-start') {
-    $('steps').replaceChildren();
+    if (!micOff) $('steps').replaceChildren();
     $('result').hidden = true;
     $('perf').textContent = ev.source === 'bridge' ? 'agent task' : '';
     setRunning(true);
@@ -79,6 +128,7 @@ port.onMessage.addListener((ev: AgentEvent) => {
     r.textContent = `${ev.status}: ${ev.summary}`;
   } else if (ev.type === 'approval') {
     if (!queue.some((q) => q.approvalId === ev.approvalId)) queue.push(ev);
+    if (micOff) say(`Check this one: ${ev.option ?? ev.label}. Click approve, or say no.`);
     showApproval();
   } else if (ev.type === 'approval-closed') {
     const i = queue.findIndex((q) => q.approvalId === ev.approvalId);
@@ -96,6 +146,8 @@ $('pair').addEventListener('click', () => {
   const token = $<HTMLInputElement>('bridgeToken').value.trim();
   if (token) { port.postMessage({ type: 'pair', token }); $<HTMLInputElement>('bridgeToken').value = ''; }
 });
+$('mic').addEventListener('click', () => { void toggleMic(); });
+$('micAllow').addEventListener('click', () => { void chrome.tabs.create({ url: chrome.runtime.getURL('mic.html') }); });
 $('stop').addEventListener('click', () => port.postMessage({ type: 'stop' }));
 $('load').addEventListener('click', () => port.postMessage({ type: 'load' }));
 $('approve').addEventListener('click', () => { if (currentApproval) port.postMessage({ type: 'decide', approvalId: currentApproval, approved: true }); });

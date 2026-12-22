@@ -16,10 +16,16 @@ export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data
 export const SHOWN_KINDS = new Set<string>(['button', 'link', 'checkbox', 'radio']);
 export interface ApprovalCard { label: string; destructive: boolean; option?: string; ctx?: string; /** The text the target showed when the card was made (its shown text, else its label); the executor refuses if it changed. */ shown?: string }
 
+/**
+ * What a fast runtime needs to answer without reading the whole prompt again. follow is set when the page is the one the
+ * model already read, apart from the changed lines it lists: one short user turn then stands in for the full prompt.
+ */
+export interface Turn { task: string; step: number; page: string; follow?: string }
+
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
   /** structured: the repair turn, where the runtime may force the contract's key spans. */
-  generate(messages: ChatMsg[], o?: { structured?: boolean }): Promise<GenOut>;
+  generate(messages: ChatMsg[], o?: { structured?: boolean; turn?: Turn }): Promise<GenOut>;
   /**
    * card: what the human saw and approved. The executor refuses if the target's label, row or risk changed, and clicks
    * no destructive node other than the target and the one the card names.
@@ -53,6 +59,8 @@ export interface RunResult {
   summary: string;
   steps: StepRecord[];
   extracted: unknown[];
+  /** Every step so far in prompt form, for a run that continues this one after a spoken change. */
+  history?: HistoryStep[];
 }
 
 /** Whether this action must wait for a human: the model's flag (it may only raise the gate) or code's own rule. */
@@ -68,22 +76,40 @@ export function dataText(data: unknown): string {
   return clip(t, 300);
 }
 
-export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Promise<RunResult> {
-  const history: HistoryStep[] = [];
+/** The follow-up turn after a step, or undefined when the page gained, lost or renamed anything (ids may have moved). */
+export function followTurn(before: string, after: string, outcome: string): string | undefined {
+  const a = before.split('\n'), b = after.split('\n');
+  const name = (l: string): string => /^\[e\d+\] \S+(?: label="(?:[^"\\]|\\.)*")?/.exec(l)?.[0] ?? l;
+  if (a.length !== b.length || a.some((l, i) => name(l) !== name(b[i]))) return undefined;
+  const changed = b.filter((l, i) => l !== a[i]);
+  return changed.length ? `${outcome}. Changed:\n${changed.join('\n')}\nNext step.` : `${outcome}. Next step.`;
+}
+
+export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, before: HistoryStep[] = []): Promise<RunResult> {
+  const history: HistoryStep[] = [...before];
+  let read: { page: string; outcome: string } | null = null; // the page the model last read, and how its step went
   const steps: StepRecord[] = [];
   const extracted: unknown[] = [];
   let lastKey = '', repeats = 0, invalidRun = 0;
-  const end = (status: RunResult['status'], summary: string): RunResult => ({ status, summary, steps, extracted });
+  const end = (status: RunResult['status'], summary: string): RunResult => ({ status, summary, steps, extracted, history });
   for (let step = 1; step <= maxSteps; step++) {
     if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     const snap = await deps.snapshot();
     const msgs = buildMessages(task, step, maxSteps, history, snap.text);
-    let gen = await deps.generate(msgs);
+    const follow = read ? followTurn(read.page, snap.text, read.outcome) : undefined;
+    read = null;
+    // A stop drops the model's reply midway, which arrives here as an error: end the run and keep its history.
+    const ask = async (m: ChatMsg[], o?: { structured?: boolean; turn?: Turn }): Promise<GenOut | null> => {
+      try { return await deps.generate(m, o); } catch (e) { if (deps.shouldStop?.()) return null; throw e; }
+    };
+    let gen = await ask(msgs, { turn: { task, step, page: snap.text, follow } });
+    if (!gen || deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     let v = verifyAction(gen.text, snap.index);
     let repaired = false, tokens = gen.tokens;
     const tps = gen.tps, ttftMs = gen.ttftMs, tau = gen.tau ?? null;
     if (!v.ok) {
-      gen = await deps.generate(repairMessages(msgs, gen.text, v.errors[0]), { structured: true });
+      gen = await ask(repairMessages(msgs, gen.text, v.errors[0]), { structured: true });
+      if (!gen) return end('stopped', 'stopped by the user');
       tokens += gen.tokens;
       v = verifyAction(gen.text, snap.index);
       repaired = true;
@@ -97,6 +123,8 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
       continue;
     }
     invalidRun = 0;
+    // Stop can arrive while the repair turn runs; nothing planned before it may still act.
+    if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     const a = v.action;
     rec.label = a.target ? snap.index[a.target]?.label ?? '' : '';
     if (a.action === 'done' || a.action === 'ask_user') {
@@ -124,6 +152,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;
       if (!approved) return reject();
+      if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     }
     let r = await deps.execute(a, approved, approved ? card : undefined);
     // The executor found a destructive node on the way (a combobox option, a label), or the target turned destructive:
@@ -144,6 +173,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     const dt = r.ok && r.data !== undefined ? dataText(r.data) : '';
     const seen = dt ? `${rec.outcome}: ${dt}` : rec.outcome;
     history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
+    if (!repaired) read = { page: snap.text, outcome: seen };
     steps.push(rec); deps.onStep?.(rec);
   }
   return end('max_steps', `reached ${maxSteps} steps`);
