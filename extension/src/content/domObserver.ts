@@ -4,8 +4,8 @@
 import type { Kind, ElState } from '../contract/contract.ts';
 import { classifyRisk, normText } from '../contract/risk.ts';
 import { clip, elementBody, formatSnapshot, indexEntry, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
-import { scoreForGoal, type RankDoc } from '../contract/rank.ts';
-import { SNAPSHOT_MAX_TOKENS } from '../contract/contract.ts';
+import { scoreForGoal, words, type RankDoc } from '../contract/rank.ts';
+import { CONTRACT, SNAPSHOT_MAX_TOKENS } from '../contract/contract.ts';
 
 const INTERACTIVE = [
   'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
@@ -143,6 +143,51 @@ export function rankContext(el: Element, own: string, memo: Map<Element, string>
     for (let i = 0; s && i < 4 && !head; s = s.previousElementSibling, i++) if (/^H[1-4]$/.test(s.tagName) || roleOf(s) === 'heading') head = txt(s.textContent);
   }
   return [head && head !== own && !row.includes(head) ? head : '', row.replace(own, '')].filter(Boolean).join(' ');
+}
+
+/**
+ * For a spoken command: the text around el that shares the most words with what was said, so eight "More actions" or
+ * two "Revoke" buttons can be told apart. Looks at the row, card or line el sits in (up to six levels, at most 260
+ * characters), at the line just before it (a list that puts titles and links in separate rows), and at the nearest
+ * heading. A block that holds another element of the same name (peers) is not this one's row. '' when nothing around it
+ * says more than its own name.
+ */
+export function spokenContext(el: Element, own: string, said: Set<string>, peers: Element[] = [], memo: Map<Element, string> = new Map()): string {
+  const others = (p: Element): boolean => peers.some((q) => q !== el && p.contains(q));
+  const textOf = (p: Element): string => {
+    let t = memo.get(p);
+    if (t === undefined) { t = (p.textContent?.length ?? 0) > 5000 ? ' '.repeat(261) : txt((p as HTMLElement).innerText ?? p.textContent); memo.set(p, t); }
+    return t;
+  };
+  const shared = (t: string): number => new Set(words(t).filter((w) => said.has(w))).size;
+  const ownShare = shared(own);
+  let best = '', most = -1;
+  const offer = (t: string): void => { if (t.length > 2 && t.length <= 260) { const n = shared(t); if (n > most) { most = n; best = t; } } };
+  for (let p = el.parentElement, up = 0; p && p !== document.body && up < 6; p = p.parentElement, up++) {
+    const t = textOf(p);
+    if (t.length > 260 || others(p)) break;
+    if (t.length <= own.length + 2) continue;
+    offer(t);
+    const before = p.previousElementSibling;
+    if (before && !others(before)) offer(textOf(before));
+  }
+  let head = '';
+  for (let p: Element | null = el, up = 0; p && !head && up < 8; p = p.parentElement, up++) {
+    if (p.matches('fieldset')) head = txt(p.querySelector('legend')?.textContent);
+    let s = p.previousElementSibling;
+    for (let i = 0; s && i < 8 && !head; s = s.previousElementSibling, i++) if (/^H[1-4]$/.test(s.tagName) || roleOf(s) === 'heading') head = txt(s.textContent);
+  }
+  if (head && head !== own && shared(head) > Math.max(most, ownShare)) best = head;
+  return best === own ? '' : best;
+}
+
+/** t cut to max characters around the first word that was said, own name dropped. */
+function around(t: string, own: string, said: Set<string>, max: number): string {
+  const s = txt(own && t.startsWith(own) ? t.slice(own.length) : t.replace(` ${own}`, ''));
+  if (s.length <= max) return s;
+  const at = s.split(' ').reduce<{ pos: number; hit: number }>((a, w) => ({ pos: a.pos + w.length + 1, hit: a.hit < 0 && words(w).some((x) => said.has(x)) ? a.pos : a.hit }), { pos: 0, hit: -1 }).hit;
+  const from = Math.max(0, Math.min(at - 12, s.length - max));
+  return clip(from ? s.slice(s.indexOf(' ', from) + 1) : s, max);
 }
 
 /** What the page shows for an element, CSS generated text included (for approval cards). */
@@ -595,20 +640,33 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const maxTokens = Math.max(200, Math.min(4000, Math.round(want)));
   let scores: number[] | undefined;
   const goal = opts.goal?.trim() || opts.more?.trim();
+  const said = new Set(words(opts.more)), near = new Map<number, string>();
+  // Same kind, same name, numbers aside: "88 comments" and "210 comments" need their row as much as two "Revoke" do.
+  const key = (e: ElementDesc): string => `${e.kind}|${normText(e.label).replace(/\d+/g, '#')}`;
+  const peers = new Map<string, Element[]>();
+  if (opts.more?.trim()) for (const it of items) if (it.t === 'el') { const k = key(it.el), l = peers.get(k); if (l) l.push(els[it.el.ref]); else peers.set(k, [els[it.el.ref]]); }
   if (goal) {
     const memo = new Map<Element, string>();
-    const docs: RankDoc[] = items.map((it) => it.t === 'ctx'
+    if (opts.more?.trim()) items.forEach((it, i) => { if (it.t === 'el') near.set(i, spokenContext(els[it.el.ref], it.el.label, said, peers.get(key(it.el)), memo)); });
+    const docs: RankDoc[] = items.map((it, i) => it.t === 'ctx'
       ? { name: it.text, inViewport: it.inViewport }
-      : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label, memo), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
+      : { name: it.el.label, ctx: near.get(i) ?? rankContext(els[it.el.ref], it.el.label, memo), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
     scores = scoreForGoal(goal, docs);
   }
   const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, opts.goal?.trim() ? scores : undefined);
   // more: the page text stays what it is without a goal, so it may have been read ahead; the best matches that did not
-  // fit are listed after it, with the ids that follow.
-  if (opts.more?.trim() && scores && result.omitted) {
-    const shown = new Set(Object.values(result.refs)), sc = scores;
-    const best = items.map((it, i) => ({ it, s: sc[i] })).filter((x): x is { it: Extract<SnapItem, { t: 'el' }>; s: number } => x.it.t === 'el' && !shown.has(x.it.el.ref) && x.s > 0).sort((a, b) => b.s - a.s).slice(0, MORE_MAX);
-    const lines = best.map(({ it }) => { const id = `e${++result.elements}`; result.index[id] = indexEntry(it.el); result.refs[id] = it.el.ref; return `[${id}] ${elementBody(it.el)}`; });
+  // fit are listed after it, with the ids that follow. A match that shares its name with other elements is listed with
+  // the text around it, under its own id when the page text already has it.
+  if (opts.more?.trim() && scores) {
+    const idOf = new Map(Object.entries(result.refs).map(([id, ref]) => [ref, id])), sc = scores;
+    const many = (e: ElementDesc): boolean => peers.get(key(e))!.length > 1;
+    const best = items.map((it, i) => ({ it, s: sc[i], i })).filter((x): x is { it: Extract<SnapItem, { t: 'el' }>; s: number; i: number } => x.it.t === 'el' && x.s > 0 && (!idOf.has(x.it.el.ref) || many(x.it.el))).sort((a, b) => b.s - a.s).slice(0, MORE_MAX);
+    const lines = best.map(({ it, i }) => {
+      let id = idOf.get(it.el.ref);
+      if (!id) { id = `e${++result.elements}`; result.index[id] = indexEntry(it.el); result.refs[id] = it.el.ref; }
+      const row = many(it.el) && !it.el.group ? around(near.get(i) ?? '', it.el.label, said, CONTRACT.snapshot.attributes.group.max_chars) : '';
+      return `[${id}] ${elementBody(row ? { ...it.el, group: row } : it.el)}`;
+    });
     if (lines.length) result.more = lines.join('\n');
   }
   const byId = new Map<string, Element>();
