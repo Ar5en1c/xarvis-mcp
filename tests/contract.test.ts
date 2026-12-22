@@ -73,6 +73,24 @@ test('verifier rejects malformed and out of contract actions', () => {
   }
 });
 
+test('click and targeted scroll take a null or missing value as empty; other actions still need one', () => {
+  const { value: _drop, ...noValue } = base;
+  for (const o of [{ ...base, value: null }, { ...base, value: undefined }, noValue, { ...noValue, action: 'scroll' }, { ...base, action: 'scroll', value: null }]) {
+    const r = verifyAction(J(o), index);
+    assert.ok(r.ok, `${J(o)}: ${r.errors.join('; ')}`);
+    assert.equal(r.action!.value, '');
+  }
+  // The approval rule still applies.
+  const d = verifyAction(J({ ...base, target: 'e4', value: null }), index);
+  assert.ok(d.ok && d.action!.requires_approval && d.approval_forced);
+  // Where the value decides what happens, nothing is guessed.
+  for (const o of [{ ...base, action: 'fill', target: 'e1' }, { ...base, action: 'select', target: 'e2' }, { ...base, action: 'check', target: 'e3' }, { ...base, action: 'scroll', target: null }]) {
+    assert.match(verifyAction(J({ ...o, value: null }), index).errors.join(), /value must be a string/);
+    assert.match(verifyAction(J({ ...o, value: undefined }), index).errors.join(), /missing key "value"/);
+  }
+  assert.equal(verifyAction(J({ ...base, value: 5 }), index).ok, false);
+});
+
 test('select matches options case insensitively and trimmed', () => {
   assert.ok(verifyAction(J({ ...base, action: 'select', target: 'e2', value: ' ca ' }), index).ok);
 });

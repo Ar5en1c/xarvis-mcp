@@ -44,6 +44,8 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return fail('top level value is not an object');
   const obj = o as Record<string, unknown>;
   const errors: string[] = [];
+  // click and targeted scroll ignore their value, so null or a missing one is "" (1.0.4). Agents often send null there.
+  if ((obj.action === 'click' || (obj.action === 'scroll' && typeof obj.target === 'string')) && (obj.value === null || obj.value === undefined)) obj.value = '';
   for (const k of Object.keys(obj)) if (!(KEY_ORDER as string[]).includes(k)) errors.push(`unknown key "${k}"`);
   for (const k of KEY_ORDER) if (!(k in obj)) errors.push(`missing key "${k}"`);
   if (errors.length) return fail(...errors);

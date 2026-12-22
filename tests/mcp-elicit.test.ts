@@ -51,6 +51,22 @@ test('gate: a destructive click is put to the human and runs only after approval
   assert.equal(consumed, true);
 });
 
+test('gate: a click with value null or no value runs first time, and a destructive one still asks', async () => {
+  const { value: _drop, ...noValue } = act('click', 'e1');
+  for (const raw of [{ ...noValue, value: null }, { ...noValue, value: undefined }, noValue]) {
+    const { deps, log } = fake([]);
+    const { result } = await actWithGate(raw, snapOf(), deps);
+    assert.equal(result.ok, true);
+    assert.equal(log.ran.length, 1);
+    assert.equal(log.ran[0].a.value, '');
+    const no = fake([false]);
+    const { result: r2 } = await actWithGate({ ...raw, target: 'e2' }, snapOf(), no.deps);
+    assert.equal(no.log.asked.length, 1);
+    assert.equal(no.log.ran.length, 0);
+    assert.equal(r2.rejected, true);
+  }
+});
+
 test('gate: a declined destructive click never reaches the page, and the snapshot stays usable', async () => {
   const { deps, log } = fake([false]);
   const { result, consumed } = await actWithGate(act('click', 'e2'), snapOf(), deps);

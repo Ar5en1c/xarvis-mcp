@@ -53,9 +53,11 @@ The one that gets through is a visible comment, which a person reads too. When a
 
 `xarvis_navigate`, `xarvis_tabs`, `xarvis_snapshot`, `xarvis_act`, `xarvis_extract`, `xarvis_status`, `xarvis_run_local_task`. A snapshot takes an optional goal and a token budget (800 by default), and keeps the lines that match the goal when the page doesn't fit.
 
-## What we haven't shown yet
+## Tokens with a real agent
 
-@playwright/mcp 0.0.88 ships `browser_find`, which finds elements by text without a full snapshot. Our 10-task comparison ([`eval/shootout/REPORT.md`](eval/shootout/REPORT.md)) only measured its full snapshot, so this README makes no token savings claim. Next is a run with a real agent (Claude Code) on 48 goals, measuring billed tokens and task success against @playwright/mcp with `browser_find`.
+With Claude Code on 48 goals, xarvis-mcp billed 7% more tokens than @playwright/mcp, cost 19% less, and got 44 goals right against 48, so we make no token savings claim. The run used 0.1.0, and @playwright/mcp 0.0.88 had `browser_find` available. Every number, miss and limit is in [`eval/REAL_AGENT_48GOALS.md`](eval/REAL_AGENT_48GOALS.md).
+
+That run also turned up a bug: xarvis-mcp refused clicks sent with `value: null`, and the agent had to send them again. 0.1.1 fixes it. We haven't rerun the 48 goals since.
 
 ## Modes
 

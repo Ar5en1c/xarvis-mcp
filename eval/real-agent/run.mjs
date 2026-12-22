@@ -68,7 +68,7 @@ const ARMS = {
   'agent-browser': { label: 'agent-browser 0.45.1', allow: ['Bash(agent-browser:*)'],
     // The two lines its README says to add to the project's instructions.
     claudeMd: 'Use `agent-browser` for browser automation. Before the first use, run\n`agent-browser skills get core` and follow it.\n' },
-  xarvis: { label: 'xarvis-mcp 0.1.0', allow: ['mcp__xarvis'],
+  xarvis: { label: `xarvis-mcp ${JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/xarvis-mcp/package.json'), 'utf8')).version}`, allow: ['mcp__xarvis'],
     mcp: (t, dir) => ({ xarvis: { command: process.execPath, args: [path.join(ROOT, 'eval/real-agent/relay.mjs'), path.join(dir, '..', 'approvals.jsonl'), JSON.stringify(APPROVE[t.id] ?? []), process.execPath, path.join(ROOT, 'dist/xarvis-mcp/cli.mjs'), '--headless', '--executable-path', CHROME] } }) },
 };
 const armNames = opt('arms', Object.keys(ARMS).filter((a) => a !== 'agent-browser' || AB).join(',')).split(',');

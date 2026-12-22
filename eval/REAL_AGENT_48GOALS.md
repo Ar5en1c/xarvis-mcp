@@ -52,7 +52,7 @@ One extra sentence in the prompt changes that. 47 of 48 sessions used `browser_f
 
 It does add less to the context, 3,902 tokens against 13,924 by the end of a goal. But Claude Code sends about 19,800 tokens of its own with every request, and that's 72% of Playwright's bill and 81% of xarvis-mcp's. The number of requests decides the total, and xarvis-mcp needed 376 against 312.
 
-41 of those requests were wasted on one bug. Sonnet sends `value: null` for a click, xarvis-mcp answers "value must be a string", and the agent sends it again. It happened in 40 of 48 sessions and cost about 1.0M tokens. Fixing it would bring the token ratio to roughly 1.05, by my estimate.
+41 of those requests were wasted on one bug. Sonnet sends `value: null`, xarvis-mcp answers "value must be a string", and the agent sends it again. It happened in 40 of 48 sessions and cost about 1.0M tokens. 36 of the 41 were clicks, which don't use a value at all. 0.1.1 accepts those, which would bring the token ratio to roughly 1.03 by my estimate. The other 5 were checkbox steps, where the value says tick or untick, so they're still refused. We haven't run the 48 goals again on 0.1.1.
 
 The default snapshot of 800 tokens is also often too small. The agent asked for more in 69 of 129 snapshots.
 

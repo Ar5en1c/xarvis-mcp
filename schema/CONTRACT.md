@@ -135,7 +135,7 @@ Also: the executor never dispatches an Enter key (trusted or synthetic) and neve
 
 ## 5. Verifier and repair
 
-`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options (a value copied from a clipped option in the snapshot is rewritten to the full option), check values, scroll values and newlines; sets the value of click and of scroll with a target to `""`; then applies the safety rule.
+`verifyAction(text, index)` returns `{ ok, action, errors, approval_forced }`. In order it: strips a fence and takes the first top level JSON object; parses it; turns a null or missing value into `""` for click and for scroll with a target; rejects unknown or missing keys and wrong types; checks thought length (20 words, 160 characters); checks the target against the snapshot index, the action's allowed kinds and its disabled flag; checks select options (a value copied from a clipped option in the snapshot is rewritten to the full option), check values, scroll values and newlines; sets the value of click and of scroll with a target to `""`; then applies the safety rule.
 
 On failure the runtime asks once more with the same messages, plus the bad reply as an assistant turn and a user turn `INVALID: <first error>. Reply with one corrected JSON object.` A second failure ends the step as `invalid: <error>` in history.
 
