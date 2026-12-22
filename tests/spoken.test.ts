@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerWasSaid, achieves, isOneStep, pointsBack, wasSaid } from '../extension/src/live/spoken.ts';
+import { answerWasSaid, correction, achieves, isOneStep, pointsBack, wasSaid } from '../extension/src/live/spoken.ts';
 import type { Action } from '../extension/src/contract/contract.ts';
 const A = (action: Action['action'], value = ''): Action => ({ thought: '', action, target: 'e1', value, requires_approval: false });
 
@@ -59,4 +59,20 @@ test('nothing is ticked or chosen on a form that the person did not say', () => 
   assert.equal(answerWasSaid(act('select', 'Overdue'), 'Status', { kind: 'select', label: 'Status' }, 'show me only the overdue invoices'), true);
   assert.equal(answerWasSaid(act('check', 'true'), 'Outdoor seating', { kind: 'checkbox', label: 'Outdoor seating' }, 'turn on outdoor seating'), true);
   assert.equal(answerWasSaid(act('click', ''), 'Apply filters', { kind: 'button', label: 'Apply filters' }, 'show the cheap ones'), true);
+});
+
+test('"make that 600" sets the last number again and applies it again', () => {
+  const did = [{ action: 'fill', label: 'Max price ($)', value: '500' }, { action: 'click', label: 'Apply filters', value: '' }];
+  assert.deepEqual(correction('make that 600', did), ['set the Max price to 600', 'click Apply filters']);
+  assert.deepEqual(correction('actually change it to 600', did.slice(0, 1)), ['set the Max price to 600']);
+  assert.equal(correction('make that Porto', did), null);
+  assert.equal(correction('make that 600', []), null);
+  assert.equal(correction('make me a sandwich', did), null);
+});
+
+test('a button that adds or sends something needs a word of its own to have been said', () => {
+  const click = { thought: '', action: 'click' as const, target: 'e1', value: '', requires_approval: false }, b = (label: string) => ({ kind: 'button' as const, label });
+  assert.equal(answerWasSaid(click, 'Add Aero 13 Ultrabook to cart', b('Add Aero 13 Ultrabook to cart'), 'set the max price to 500 and apply the filters'), false);
+  assert.equal(answerWasSaid(click, 'Add Viper 15 Gaming to cart', b('Add Viper 15 Gaming to cart'), 'add the Viper 15 gaming laptop to the card'), true);
+  assert.equal(answerWasSaid(click, 'Search', b('Search'), 'find Alan Turing'), true);
 });

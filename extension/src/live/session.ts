@@ -8,7 +8,7 @@ import type { PageSnapshot, RunOptions, RunResult } from '../agent/loop.ts';
 import { words } from '../contract/rank.ts';
 import { isDestructiveText } from '../contract/risk.ts';
 import { clauses, gatedElement, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
-import { achieves, answerWasSaid, isOneStep, pointsBack } from './spoken.ts';
+import { achieves, answerWasSaid, correction, isOneStep, pointsBack, type Did } from './spoken.ts';
 
 export type LiveEvent =
   | { type: 'live-state'; state: 'listening' | 'acting' | 'thinking' | 'asking' | 'off' }
@@ -172,6 +172,8 @@ export class LiveSession {
         }
         // The model's turn. A one step command that is complete goes now; anything else waits for the end of the sentence.
         if (!q.u.final && !(q.closed && this.early(q.text))) { if (!q.closed) this.d.prime(tidy(q.text)); await new Promise<void>((res) => { this.wake = res; }); this.wake = null; continue; }
+        const again = q.u.final || q.closed ? correction(q.text, this.did) : null;
+        if (again) { this.queue.splice(0, 1, ...again.map((text) => ({ ...q, text, closed: true }))); continue; }
         const mine = [this.queue.shift()!];
         // "open it" means something only together with the words before it.
         while (this.queue[0]?.u === q.u && q.u.final && pointsBack(this.queue[0].text) && !isOneStep(q.text)) mine.push(this.queue.shift()!);
@@ -189,6 +191,8 @@ export class LiveSession {
 
   /** The last two commands, for one that points back at them. */
   private last: string[] = [];
+  /** The last steps that worked, for "make that 600". */
+  private did: Did[] = [];
   private read: RunResult['read'] = null;
 
   /** Run one command through the agent loop. False when the rest of the sentence should not go on after it. */
@@ -208,6 +212,7 @@ export class LiveSession {
         refuse: (a, label, entry) => (!answerWasSaid(a, label, entry, spoken()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
       }, () => epoch !== this.epoch).catch((e): RunResult => ({ status: epoch !== this.epoch ? 'stopped' : 'error', summary: (e as Error).message, steps: [], extracted: [] }));
       this.running = null;
+      this.did = [...this.did, ...r.steps.filter((s) => s.action && s.outcome.startsWith('ok')).map((s) => ({ action: s.action!.action, label: s.label, value: s.action!.value }))].slice(-8);
       this.read = r.read ?? null;
       const change = this.pendingChange as string | null;
       if (change && this.on) {

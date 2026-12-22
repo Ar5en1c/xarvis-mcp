@@ -70,13 +70,32 @@ export function wasSaid(value: string, heard: string): boolean {
 export function answerWasSaid(a: Action, label: string, entry: IndexEntry | undefined, heard: string): boolean {
   if (a.action === 'fill') return wasSaid(a.value, heard) || asksToWrite(heard);
   const ticks = a.action === 'check' || (a.action === 'click' && (entry?.kind === 'checkbox' || entry?.kind === 'radio'));
+  const said = new Set(words(spokenWords(heard)));
+  // "Add Aero 13 to cart" needs a word of its own to have been said. Buttons that only move the page along do not.
+  if (a.action === 'click' && /^(?:add|buy|order|book|reserve|send|post|publish|share|save|remove|delete|follow|unfollow|subscribe|like|upvote|join|invite|accept|submit|apply now|sign)\b/i.test(label)) return words(spokenWords(label)).some((w) => said.has(w) && !GENERIC.has(w));
   if (a.action !== 'select' && !ticks) return true;
-  const said = new Set(words(spokenWords(heard))), choice = ticks ? label : a.value;
+  const choice = ticks ? label : a.value;
   if (/\d/.test(choice) && !wasSaid(choice, heard) && !(choice.match(/\d+/g) ?? []).every((n) => said.has(n))) return false;
   const shared = (t: string): number => new Set(words(spokenWords(t)).filter((w) => said.has(w) && !GENERIC.has(w))).size;
   // The question around a "Yes" is long, so one word in common ("work") is not enough to have meant it.
   return shared(choice) > 0 || shared(label) > 0 || (ticks && shared(entry?.ctx ?? '') >= 2);
 }
+/** What was done lately, for a correction that points back at it. */
+export interface Did { action: string; label: string; value: string }
+/**
+ * "make that 600" as plain commands: the last value of the same kind that was set, set again, and what applied it
+ * pressed again. Null when nothing before it fits, and then the model reads the sentence itself.
+ */
+export function correction(clause: string, did: Did[]): string[] | null {
+  const v = tidy(clause).match(/^(?:no |oh |actually |sorry )*(?:make|change) (?:that|it)(?: to| into| be)? (.+)$/i)?.[1]?.trim();
+  if (!v) return null;
+  const num = (s: string): boolean => /^\D{0,2}\d[\d,.]*\D{0,9}$/.test(s.trim());
+  const at = did.map((d, i) => ((d.action === 'fill' || d.action === 'select') && d.value && num(d.value) === num(v) ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
+  if (at < 0) return null;
+  const applied = did.slice(at + 1).filter((d) => d.action === 'click' && /^(?:apply|filter|search|update|refresh|go|show results)\b/i.test(d.label)).map((d) => `click ${d.label}`);
+  return [`set the ${did[at].label.replace(/\s*[(*:].*$/, '')} to ${v}`, ...new Set(applied)];
+}
+
 /** Words too common in commands and questions to show that this one was meant. */
 const GENERIC = new Set(['set', 'fill', 'my', 'name', 'form', 'page', 'whole', 'me', 'show', 'only', 'yes', 'no', 'select', 'choose', 'add', 'all', 'have', 'do', 'will', 'can']);
 
