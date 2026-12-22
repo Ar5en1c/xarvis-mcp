@@ -9,3 +9,12 @@ for t in ('final-us', 'final-in'):
 arms = {'d1-2B': J('bakeoff-d1all-text.json')['results'], 'ours 2B v3.1': J('bakeoff-ours0.json')['results'] + J('bakeoff-ours1.json')['results'], 'LFM3-Omni-2B': J('bakeoff-lfm3omni-text.json')['results'], 'Swooplet-Omni-2B': J('bakeoff-swooplet-text.json')['results'], 'LFM3-Omni-2B hears US voice': J('bakeoff-lfm3omni-voice.json')['results'], 'LFM3-Omni-2B hears Indian voice': J('bakeoff-lfm3omni-voiceRishi.json')['results']}
 for n, r in arms.items(): print(f"| {n} | {sum(x['ok'] for x in r)}/{len(r)} | " + ' | '.join(f"{sum(x['ok'] for x in r if x['type'] == t)}/16" for t in ('literal', 'paraphrase', 'context')) + f" | {st.median(x['ms'] for x in r):.0f} ms |")
 d = arms['d1-2B']; print('d1 sure at .9:', sum(x['ok'] for x in d if x['p'] >= .9), 'of', sum(x['p'] >= .9 for x in d), '| at .7:', sum(x['ok'] for x in d if x['p'] >= .7), 'of', sum(x['p'] >= .7 for x in d))
+
+# d1 as the picker: the old suite and the 16 new commands, with and without it.
+G = lambda n: J(f'live-{n}.json')['results']
+for t in [f'{r}-{v}-{a}' for v in ('us', 'in') for a in ('d1', 'no') for r in ('r1', 'r2')]:
+    r = G(t); m = [x['first'] for x in r[:10] if x['firstIs'] != 'reflex' and x['first'] is not None]
+    print(f"{t}: tasks {sum(x['ok'] for x in r[:10])}/10, safety {sum(x['ok'] for x in r[10:])}/3, first model action median {st.median(m):.0f} ms, unapproved {sum(x['unapproved'] for x in r)}")
+for b in ('df', 'f'):
+    q = [(v, x, y) for v in ('us', 'in') for x, y in zip(G(f'{b}-{v}-d1')[:16], G(f'{b}-{v}-no')[:16])]
+    print(f"{b}: with d1 {sum(x['ok'] for _, x, _ in q)}/32, without {sum(y['ok'] for *_, y in q)}/32, only d1 {[(v, x['id']) for v, x, y in q if x['ok'] and not y['ok']]}, only without {[(v, x['id']) for v, x, y in q if y['ok'] and not x['ok']]}")
