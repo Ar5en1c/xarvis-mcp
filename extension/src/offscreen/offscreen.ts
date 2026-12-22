@@ -78,11 +78,12 @@ async function saveSystemPrompt(eng: DecoderEngine): Promise<void> {
   systemTokens = n;
 }
 
-/** The part of a read-ahead prompt that does not depend on the task: up to where the last message's text starts to differ. */
+/** The part of a read-ahead prompt that does not depend on the task: up to where the last message's text starts. */
 function sharedStart(eng: DecoderEngine, messages: ChatMsg[]): number {
   const last = messages[messages.length - 1];
-  const ids = (t: string) => eng.tok.encodePrompt([...messages.slice(0, -1), { ...last, content: last.content + t }], { escapeSpecialTokens: true });
-  const a = ids('open the page'), b = ids('Fill 3 fields');
+  // The last message starts with the task, or with more of the page when the page did not fit: nothing of it is shared.
+  const ids = (t: string) => eng.tok.encodePrompt([...messages.slice(0, -1), { ...last, content: t }], { escapeSpecialTokens: true });
+  const a = ids('TASK: open the page'), b = ids('Also on the page');
   let n = 0;
   while (n < a.length && a[n] === b[n]) n++;
   return n;
