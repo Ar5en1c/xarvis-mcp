@@ -36,3 +36,11 @@ test('typing a query does not finish a search command', () => {
   assert.equal(achieves('search Wikipedia for Alan Turing', a, 'Search Wikipedia'), false);
   assert.equal(achieves('search Wikipedia for Alan Turing', { ...a, action: 'click', value: '' }, 'Search'), true);
 });
+
+test('a field that covers only part of the sentence does not finish it', () => {
+  const a = { thought: '', action: 'fill' as const, target: 'e1', value: 'Lisbon', requires_approval: false };
+  assert.equal(achieves('Set the city to Lisbon the date December 24 2026', a, 'City'), false);
+  assert.equal(achieves('Set the city to Lisbon', a, 'City'), true);
+  assert.equal(achieves('set the max price to 500 dollars', { ...a, value: '500' }, 'Max price ($)'), true);
+  assert.equal(achieves('show me only the overdue invoices', { ...a, action: 'select', value: 'Overdue' }, 'Status'), true);
+});

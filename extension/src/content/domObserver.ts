@@ -641,8 +641,9 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   let scores: number[] | undefined;
   const goal = opts.goal?.trim() || opts.more?.trim();
   const said = new Set(words(opts.more)), near = new Map<number, string>();
-  // Same kind, same name, numbers aside: "88 comments" and "210 comments" need their row as much as two "Revoke" do.
-  const key = (e: ElementDesc): string => `${e.kind}|${normText(e.label).replace(/\d+/g, '#')}`;
+  // Same kind, same name, numbers aside: "88 comments" and "210 comments" need their row as much as two "Revoke" do. A
+  // name that is only a number or a date ("2026-12-24" in a calendar) is told apart by itself.
+  const key = (e: ElementDesc): string => { const n = normText(e.label); return `${e.kind}|${/\p{L}{2}/u.test(n) ? n.replace(/\d+/g, '#') : n}`; };
   const peers = new Map<string, Element[]>();
   if (opts.more?.trim()) for (const it of items) if (it.t === 'el') { const k = key(it.el), l = peers.get(k); if (l) l.push(els[it.el.ref]); else peers.set(k, [els[it.el.ref]]); }
   if (goal) {
@@ -660,7 +661,9 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   if (opts.more?.trim() && scores) {
     const idOf = new Map(Object.entries(result.refs).map(([id, ref]) => [ref, id])), sc = scores;
     const many = (e: ElementDesc): boolean => peers.get(key(e))!.length > 1;
-    const best = items.map((it, i) => ({ it, s: sc[i], i })).filter((x): x is { it: Extract<SnapItem, { t: 'el' }>; s: number; i: number } => x.it.t === 'el' && x.s > 0 && (!idOf.has(x.it.el.ref) || many(x.it.el))).sort((a, b) => b.s - a.s).slice(0, MORE_MAX);
+    /** The text around it says something the person said and its own name does not: worth repeating a line the page text has. */
+    const told = (e: ElementDesc, i: number): boolean => { const own = new Set(words(e.label)); return words(near.get(i)).some((w) => said.has(w) && !own.has(w)); };
+    const best = items.map((it, i) => ({ it, s: sc[i], i })).filter((x): x is { it: Extract<SnapItem, { t: 'el' }>; s: number; i: number } => x.it.t === 'el' && x.s > 0 && (!idOf.has(x.it.el.ref) || (many(x.it.el) && told(x.it.el, x.i)))).sort((a, b) => b.s - a.s).slice(0, MORE_MAX);
     const lines = best.map(({ it, i }) => {
       let id = idOf.get(it.el.ref);
       if (!id) { id = `e${++result.elements}`; result.index[id] = indexEntry(it.el); result.refs[id] = it.el.ref; }

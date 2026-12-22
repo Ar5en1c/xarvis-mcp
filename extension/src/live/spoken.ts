@@ -28,13 +28,19 @@ export const pointsBack = (clause: string): boolean => /\b(?:it|that|them|those|
 
 const share = (a: string[], b: Set<string>): number => (a.length ? a.filter((w) => b.has(w)).length / a.length : 0);
 
+const FILLER = /^(?:set|chang|change|select|choos|choose|pick|put|enter|typ|type|fill|show|only|just|filter|sort|mak|make|field|box|menu|option|dollar|\$|all|of|up|can|will|new)$/;
+
 /** True when this action, which ran, is what the one step command asked for. */
 export function achieves(clause: string, a: Action, label: string): boolean {
   const said = spokenWords(clause), c = new Set(words(said)), l = [...new Set(words(spokenWords(label)))];
   if (a.action === 'click') { const own = [...c].filter((w) => !/^(?:click|press|tap|hit|open|go|show|page|button|link|tab|me|up|item|on)$/.test(w)); return l.length > 0 && (share(l, c) >= 0.6 || share(own, new Set(l)) >= 0.6); }
   // Typing a query does not run the search.
   if (a.action === 'fill' && /^(?:search|find|look)\b/i.test(tidy(clause))) return false;
-  if (a.action === 'fill' || a.action === 'select') return !!a.value && wasSaid(a.value, clause);
+  if (a.action === 'fill' || a.action === 'select') {
+    // "set the city to Lisbon the date December 24": what this value and field leave unexplained is another thing to do.
+    const used = new Set([...l, ...words(spokenWords(a.value))]), left = [...c].filter((w) => !used.has(w) && !FILLER.test(w));
+    return !!a.value && wasSaid(a.value, clause) && left.length < 3 && !left.some((w) => /^\d+$/.test(w));
+  }
   if (a.action === 'check') return share(l, c) >= 0.5;
   return false;
 }

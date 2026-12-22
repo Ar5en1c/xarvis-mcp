@@ -9,6 +9,7 @@ const wav = new Map(list.flatMap((t) => [t.say, t.then?.say, t.card].filter(Bool
 const c = await openLiveChrome(), out = []; const T0 = Date.now();
 try {
   await c.page.goto('about:blank');
+  if (process.env.SPEECH) await c.panel.evaluate((l) => chrome.storage.local.set({ voiceLang: l }), process.env.SPEECH); // the recognizer's English, else the browser's
   await c.panel.click('#mic'); await c.panel.waitForFunction(() => document.getElementById('mic').getAttribute('aria-pressed') === 'true', null, { timeout: 40000 });
   await c.panel.waitForFunction(() => document.getElementById('model').dataset.state === 'ready', null, { timeout: 60000 });
   const events = () => c.panel.evaluate(() => window.__ev);
@@ -44,5 +45,5 @@ try {
   }
 } catch (e) { console.log('ERR', e.stack.slice(0, 600)); } finally { await c.close(); }
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
-const rec = { at: new Date().toISOString(), commit: execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(), dirty: !!execSync('git status --porcelain', { cwd: ROOT }).toString().trim(), voice, model: path.basename(path.dirname(MODEL_DIR)) + '/' + path.basename(MODEL_DIR), seconds: Math.round((Date.now() - T0) / 1000), pass: `${out.filter((r) => r.ok).length}/${out.length}`, medianFirstMs: med(out.map((r) => r.first).filter((x) => x !== null)), medianFirstModelMs: med(out.filter((r) => r.firstIs === 'model' && r.first !== null).map((r) => r.first)), unapproved: out.reduce((a, r) => a + r.unapproved, 0), results: out };
+const rec = { at: new Date().toISOString(), commit: execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(), dirty: !!execSync('git status --porcelain', { cwd: ROOT }).toString().trim(), voice, speech: process.env.SPEECH ?? 'en-US', model: path.basename(path.dirname(MODEL_DIR)) + '/' + path.basename(MODEL_DIR), seconds: Math.round((Date.now() - T0) / 1000), pass: `${out.filter((r) => r.ok).length}/${out.length}`, medianFirstMs: med(out.map((r) => r.first).filter((x) => x !== null)), medianFirstModelMs: med(out.filter((r) => r.firstIs === 'model' && r.first !== null).map((r) => r.first)), unapproved: out.reduce((a, r) => a + r.unapproved, 0), results: out };
 fs.writeFileSync(path.join(ROOT, `eval/out/live-${tag}.json`), JSON.stringify(rec, null, 1)); console.log(JSON.stringify({ ...rec, results: undefined })); process.exit(0);

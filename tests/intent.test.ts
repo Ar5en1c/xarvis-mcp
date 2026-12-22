@@ -2,7 +2,7 @@
 // Spoken commands: what runs from code, what waits for the model, and what must never run as a reflex.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { afterCorrection, clauses, isStop, namedElement, gatedElement, reflexOf, spokenUrl } from '../extension/src/live/intent.ts';
+import { afterCorrection, clauses, isStop, namedElement, gatedElement, reflexOf, spokenUrl, knownSite } from '../extension/src/live/intent.ts';
 import type { SnapshotIndex } from '../extension/src/contract/contract.ts';
 
 const page: SnapshotIndex = {
@@ -75,4 +75,12 @@ test('a destructive control named in full goes to its card, and is never a refle
   assert.equal(R('submit booking', page), null);
   assert.equal(R('click submit booking', page), null);
   for (const s of ['delete', 'submit the booking for tomorrow', "don't submit the booking", 'find a table', 'submit']) assert.equal(gatedElement(s, page), null, s);
+});
+
+test('an address one letter off a well known site opens the well known site', () => {
+  assert.equal(knownSite('https://jithub.com/trending'), 'https://github.com/trending');
+  assert.equal(knownSite('https://gitub.com'), 'https://github.com');
+  assert.equal(knownSite('https://github.com/trending'), 'https://github.com/trending');
+  assert.equal(knownSite('https://youxai.app'), 'https://youxai.app');
+  assert.deepEqual(R('go to jithub.com/trending'), { kind: 'open', url: 'https://github.com/trending', name: 'jithub.com/trending' });
 });

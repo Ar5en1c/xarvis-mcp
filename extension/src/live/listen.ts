@@ -11,7 +11,6 @@ interface ResultEvent extends Event { resultIndex: number; results: ArrayLike<Ar
 export interface ListenDeps { onText(text: string, final: boolean): void; onState(s: 'starting' | 'installing' | 'on' | 'off', detail?: string): void }
 export class MicBlocked extends Error {}
 
-const LANG = 'en-US';
 /** How strongly the page's own names are expected. 1 to 3 heard them right in tests; 8 made the recognizer invent them. */
 const BOOST = 1.5;
 let speaking = 0;
@@ -22,10 +21,14 @@ export async function listen(d: ListenDeps): Promise<Listener> {
   const R = (globalThis as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass });
   const Rec = R.SpeechRecognition ?? R.webkitSpeechRecognition;
   if (!Rec?.available || !Rec.install) throw Error('This Chrome has no on-device speech. Voice needs Google Chrome 139 or newer.');
-  const o = { langs: [LANG], processLocally: true };
   d.onState('starting');
+  // The English the person speaks, where Chrome has an on-device pack for it: American English hears an Indian accent badly.
+  const set = (await chrome.storage.local.get('voiceLang')).voiceLang as string | undefined;
+  let lang = 'en-US';
+  for (const l of [set, ...navigator.languages].filter((x): x is string => !!x && /^en-/i.test(x))) if (await Rec.available({ langs: [l], processLocally: true }).catch(() => 'unavailable') !== 'unavailable') { lang = l; break; }
+  const o = { langs: [lang], processLocally: true };
   if (await Rec.available(o) !== 'available') {
-    d.onState('installing');
+    d.onState('installing', lang);
     if (!await Rec.install(o)) throw Error('Chrome could not install its on-device English speech pack, so voice stays off. Nothing was sent anywhere.');
   }
   let stream: MediaStream;
@@ -42,7 +45,7 @@ export async function listen(d: ListenDeps): Promise<Listener> {
   const begin = (): void => {
     const began = performance.now();
     rec = new Rec();
-    rec.lang = LANG; rec.continuous = true; rec.interimResults = true; rec.processLocally = true; hint(rec);
+    rec.lang = lang; rec.continuous = true; rec.interimResults = true; rec.processLocally = true; hint(rec);
     rec.addEventListener('result', (ev) => {
       const e = ev as ResultEvent;
       let tail = '';

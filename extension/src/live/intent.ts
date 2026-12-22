@@ -102,6 +102,25 @@ export function gatedElement(clause: string, index: SnapshotIndex): { id: string
   return hit.length === 1 && hit[0][1].risk === 'destructive' ? { id: hit[0][0], label: hit[0][1].label } : null;
 }
 
+/** One letter more, less or different. */
+function oneOff(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+/**
+ * "GitHub" can be heard as "jithub.com", and addresses one letter away from a well known site are what phishing pages
+ * register. A heard address that close to a known site opens the known site.
+ */
+export function knownSite(url: string): string {
+  const u = new URL(url), hosts = new Set(Object.values(SITES).map((s) => new URL(s).hostname.replace(/^www\./, '')));
+  if (hosts.has(u.hostname)) return url;
+  const near = [...hosts].filter((h) => h.split('.')[0].length >= 5 && oneOff(u.hostname, h));
+  if (near.length !== 1) return url;
+  u.hostname = near[0];
+  return u.toString().replace(/\/$/, '');
+}
+
 /** The reflex for one clause, or null when it needs the model. */
 export function reflexOf(clause: string, index: SnapshotIndex): Reflex | null {
   const c = tidy(clause);
@@ -125,7 +144,7 @@ export function reflexOf(clause: string, index: SnapshotIndex): Reflex | null {
     const name = m[1].trim(), key = name.toLowerCase().replace(/\s+(?:website|site|homepage|home page|dot com)$/, '');
     const here = namedElement(name, index);
     if (here) return { kind: 'click', target: here.id, label: here.label };
-    const url = SITES[key] ?? spokenUrl(name);
+    const heard = SITES[key] ? null : spokenUrl(name), url = SITES[key] ?? (heard && knownSite(heard));
     return url ? { kind: 'open', url, name } : null;
   }
   if ((m = c.match(/^(?:click|press|tap|hit|select|choose)(?: on)?(?: the)? (.+)$/i))) {
