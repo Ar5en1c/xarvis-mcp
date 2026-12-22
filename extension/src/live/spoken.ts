@@ -27,8 +27,8 @@ export function oneThing(c: string): boolean {
   return (c.match(/ (?:to|is|as) /g)?.length ?? 0) <= (/ to (?:the |my |your )?(?:cart|bag|list|page|bottom|top|favorites|wishlist)\b/.test(c) ? 2 : 1) && !/ and /.test(c.replace(/^\S+ /, ' '));
 }
 
-/** Whether a clause points back at the one before it ("open it", "click that one"). Not "tickets that are resolved". */
-export const pointsBack = (clause: string): boolean => /\b(?:it|them|those|this one|that one|the first one|there)\b|^(?:\S+ )?that\b|\bthat$/i.test(tidy(clause)) && !/\b(?:that|this) (?:page|site|tab)\b/i.test(clause);
+/** Whether a clause points back at the one before it ("open it", "click that one"). */
+export const pointsBack = (clause: string): boolean => /\b(?:it|that|them|those|this one|that one|the first one|there)\b/i.test(tidy(clause)) && !/\b(?:that|this) (?:page|site|tab)\b/i.test(clause);
 
 const share = (a: string[], b: Set<string>): number => (a.length ? a.filter((w) => b.has(w)).length / a.length : 0);
 

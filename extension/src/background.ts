@@ -333,15 +333,27 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
 }
 
 // ------------------------------------------------------------------ live voice
+/** The tab a spoken "open" sent somewhere: the next command is about the new page, so it waits until the tab has it. */
+let opening: number | null = null;
+async function arrived(): Promise<void> {
+  const id = opening; opening = null;
+  for (let i = 0; id !== null && i < 200; i++) {
+    const t = await chrome.tabs.get(id).catch(() => null);
+    if (!t || (!t.pendingUrl && isWeb(t.url))) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
 /** A plain spoken command, done by the browser or the page with no model. Clicks go through the same executor and its checks. */
 async function doReflex(r: Reflex): Promise<{ ok: boolean; detail: string }> {
   if (r.kind === 'new_tab') { await chrome.tabs.create({}); return { ok: true, detail: 'opened' }; }
+  await arrived();
   const tab = await targetTab().catch(() => null);
   if (r.kind === 'open' || r.kind === 'search') {
     const url = r.kind === 'open' ? r.url : `https://www.google.com/search?q=${encodeURIComponent(r.query)}`;
     const active = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
     const t = active && !active.url?.startsWith('chrome-extension:') ? active : tab;
-    if (t?.id === undefined) await chrome.tabs.create({ url }); else await chrome.tabs.update(t.id, { url, active: true });
+    const to = t?.id === undefined ? await chrome.tabs.create({ url }) : await chrome.tabs.update(t.id, { url, active: true });
+    opening = to?.id ?? null;
     await new Promise((res) => setTimeout(res, 150)); // let the tab leave its old page before anyone waits for "complete"
     return { ok: true, detail: url };
   }
@@ -398,6 +410,7 @@ function pageWords(index: SnapshotIndex): string[] {
 
 let liveGen: string | undefined;
 async function lookNow(more?: string): Promise<{ text: string; index: SnapshotIndex; more?: string }> {
+  await arrived();
   const t = await targetTab();
   const r = await snapshot(t.id!, false, { more });
   liveGen = r.gen;

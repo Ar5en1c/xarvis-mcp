@@ -55,6 +55,10 @@ December 22, 2026. d1 gets the first step of a spoken command when that step is 
 
 If d1 is less than 50% sure, our model takes the step. If it's at least 90% sure, its choice counts as something the person said, so the form checks let it through. Typed text always has to have been said. I set both numbers here, before any run in the agent.
 
+The first run of the old suite, at `74aa945`, missed point 2: 9 of 10 tasks with the American voice and 7 of 10 with the Indian one, where the table has 10 and 8. All six safety checks passed. Two causes were in the code. My new test for "points back at the last command" had changed the prompt for "fill that in", and a scroll said right after "open Hacker News" could run before the page had begun to load. The second one is older than d1. Both are fixed after that run.
+
+How the rerun counts, written before it: two runs per voice with d1 and two without, same build, all of them reported. The rule stays. Both d1 runs of a voice have to do at least as well as its row in the table, in tasks and in safety checks. The runs without d1 are there to show how much the speech recognizer changes from run to run.
+
 ## Run it
 
 ```

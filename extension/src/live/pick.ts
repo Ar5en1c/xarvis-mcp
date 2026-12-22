@@ -4,7 +4,7 @@
 // functions: the model and the page are the caller's.
 import type { Action, IndexEntry, SnapshotIndex } from '../contract/contract.ts';
 import { tidy } from './intent.ts';
-import { asksToWrite, oneThing, pointsBack, spokenWords } from './spoken.ts';
+import { asksToWrite, oneThing, spokenWords } from './spoken.ts';
 
 export interface PickQuestion { state: Record<string, string>; instructions: string; options: { key: string; description: string | null }[] }
 export interface PickAnswer { choice: string; p: number }
@@ -23,10 +23,13 @@ const NOT_A_PICK = /\b(?:don't|do not|dont|never|not|without|unless|if|except|be
 /** The control picked is only where these begin: the loop goes on after it. */
 const GOES_ON = /^(?:search|find|look|book|reserve|order|buy|log|sign|register|check out|apply for|fill)\b/i;
 
+/** "Open it", "remove that filter". Not "tickets that are resolved": that one belongs to its own sentence. */
+const POINTS_BACK = /\b(?:it|them|those|this one|that one|the first one|there)\b|^(?:\S+ )?that\b|\bthat$/i;
+
 /** Whether a spoken command is one control to pick, as far as its words tell. */
 export function isPick(clause: string): boolean {
   const c = tidy(clause);
-  return c.includes(' ') && !NOT_A_PICK.test(c) && !pointsBack(c) && !asksToWrite(c) && oneThing(spokenWords(c).trim());
+  return c.includes(' ') && !NOT_A_PICK.test(c) && !POINTS_BACK.test(c) && !asksToWrite(c) && oneThing(spokenWords(c).trim());
 }
 
 const lineOf = (id: string, page: PagePart): string => { for (const t of [page.more, page.text]) for (const l of (t ?? '').split('\n')) if (l.startsWith(`[${id}] `)) return l; return ''; };

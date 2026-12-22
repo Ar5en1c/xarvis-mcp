@@ -180,7 +180,7 @@ export class LiveSession {
         while (this.queue[0]?.u === q.u && q.u.final && pointsBack(this.queue[0].text) && !isOneStep(q.text)) mine.push(this.queue.shift()!);
         const text = mine.map((x) => tidy(x.text)).filter(Boolean).join(', then ');
         if (!text) continue;
-        const task = pointsBack(q.text) && this.last.length ? `${text} (just before: ${this.last.join(', then ')})` : text;
+        const task = pointsBack(q.text) && !isPick(text) && this.last.length ? `${text} (just before: ${this.last.join(', then ')})` : text;
         this.last = [...this.last, text].slice(-2);
         if (!await this.think(task, text, q.u)) this.queue = this.queue.filter((x) => x.u !== q.u);
       }
