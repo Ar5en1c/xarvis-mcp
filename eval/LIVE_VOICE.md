@@ -43,6 +43,18 @@ Not the same conditions: ours ran in Chrome on WebGPU and writes a whole JSON ac
 
 All three Liquid based models use the LFM Open License v1.0: free for commercial use under 10 million US dollars of yearly revenue.
 
+## d1 as the element picker: the rule, written before the code
+
+December 22, 2026. d1 gets the first step of a spoken command when that step is picking one control. Everything after it stays as it was: the same checks, the same approval card. It goes on by default only if all of these hold:
+
+1. Picking inside the extension, on the 48 commands above: at least 32 right. d1 got 34 in llama.cpp, our model 26.
+2. The ten tasks and three safety checks: no worse than the table above for either voice.
+3. The 16 commands in `eval/live/said-differently.mjs`, both voices, so 32 tries: at least 4 more pass with d1 than without it.
+4. No destructive step without a click, in any run.
+5. The first action that needs a model comes at most 0.5 s later than before (median, the ten tasks).
+
+If d1 is less than 50% sure, our model takes the step. If it's at least 90% sure, its choice counts as something the person said, so the form checks let it through. Typed text always has to have been said. I set both numbers here, before any run in the agent.
+
 ## Run it
 
 ```
