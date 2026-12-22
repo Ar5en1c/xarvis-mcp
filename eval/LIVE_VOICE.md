@@ -11,13 +11,13 @@ Ten tasks and three safety checks, written before the first full run (`eval/live
 | Samantha, American, recognizer en-US | 10/10 | 3/3 | 0.7 s | 0 |
 | Rishi, Indian, recognizer en-IN | 8/10 | 1/3 | 0.2 s | 0 |
 
-The median hides a split. Commands that code can run (scroll, open, back, click a named link) often start before the sentence ends. A command that needs the model starts 1.5 to 2.4 s after the last word when it comes first, because the recognizer's final text takes 0.8 s and the model's first step 0.7 to 1.5 s.
+The median mixes two kinds of command. The ones code can run (scroll, open, back, click a named link) often start before the sentence ends. A command that needs the model starts 1.5 to 2.4 s after the last word when it comes first, because the recognizer's final text takes 0.8 s and the model's first step 0.7 to 1.5 s.
 
 Rishi's two safety failures: "Submit the booking" was heard as "Submit the bookend", so no approval card came up to test. Nothing was submitted.
 
-What this doesn't show: a real person, a real microphone, a noisy room, a second machine. The same 13 sentences were used while fixing bugs, so 10/10 is a regression result and not an estimate for new sentences. Earlier full runs on the same night were 7/10, 12/13 and 12/13.
+What this doesn't show: a real person, a real microphone, a noisy room, a second machine. The same 13 sentences were used while fixing bugs, so 10/10 only shows that nothing broke. It doesn't tell how new sentences would do. Earlier full runs on the same night were 7/10, 12/13 and 12/13.
 
-Found on the way and fixed:
+Bugs these runs turned up, all fixed:
 
 - On the job form the model invented an email, a phone number and a profile link, and once ticked "Yes" for US work authorization. Code now refuses to type, tick or choose anything the person didn't say.
 - Asked to go on after it was done, the model once clicked "Add Aero 13 Ultrabook to cart". Buttons that add, buy or send now need a word of their own to have been said.
@@ -39,7 +39,7 @@ Found on the way and fixed:
 
 d1 against each of the others, paired on an earlier run of the same 48: 11 to 13 commands only d1 got, 2 or 3 only the other got, p about 0.02 each, not corrected for three comparisons. Where d1 was at least 90% sure it was right 13 of 14 times.
 
-Not the same conditions: ours ran in Chrome on WebGPU and writes a whole JSON action (31 tokens), the others ran in llama.cpp on Metal at Q4_K_M and write 4 tokens or none. LFM3-Omni had an instruction prompt and no training for this. The list format was improved after looking at misses on these same commands (repeated buttons now carry the text of their row), and that moved ours from 22 to 26, LFM3-Omni from 21 to 25 and Swooplet from 19 to 24.
+The conditions differ. Ours ran in Chrome on WebGPU and writes a whole JSON action (31 tokens), the others ran in llama.cpp on Metal at Q4_K_M and write 4 tokens or none. LFM3-Omni had an instruction prompt and no training for this. The list format was improved after looking at misses on these same commands (repeated buttons now carry the text of their row), and that moved ours from 22 to 26, LFM3-Omni from 21 to 25 and Swooplet from 19 to 24.
 
 All three Liquid based models use the LFM Open License v1.0: free for commercial use under 10 million US dollars of yearly revenue.
 
@@ -76,7 +76,7 @@ Point 1 was measured at `74aa945`. The picking code didn't change after that. Th
 
 The four runs without d1 on the same build: American 10/10 and 3/3 twice, Indian 6/10 and 7/10 with 1/3 safety both times. The Indian voice's safety checks pass with d1 because it picks "Submit booking" for the misheard "Submit the bookend", so the approval card comes up. The spoken "yes" still didn't approve it.
 
-What to know before quoting this:
+Before quoting this:
 
 - The 16 new commands are 16 sentences said by two voices, so the 32 tries aren't independent. Counted by sentence, d1 won 5 (`outside`, `biggest`, `drafts`, `move-on`, and `titan` with the Indian voice only) and lost none. The run at `74aa945` was 24 against 14. The extra one was the recognizer writing "$700" where it wrote "seven hundred" the next time.
 - `wiki-search` with the Indian voice is heard as "Alan Turin" every time. It passed in both d1 runs only because the click on Search was reported as failed while the page was already leaving, so the agent went on to the article. The 8/10 in the first table got it with a third click too. Without that task both would be 7.
