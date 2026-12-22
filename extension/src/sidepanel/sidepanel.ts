@@ -29,6 +29,7 @@ let running = false;
 
 /** Set while the mic is on: turns it off. */
 let micOff: (() => void) | null = null;
+let expectWords: ((w: string[]) => void) | null = null;
 const LIVE_TEXT = { listening: 'Listening', acting: 'Doing it', thinking: 'Working on it', asking: 'Waiting for your answer', off: 'Mic off' } as const;
 function showLive(state: keyof typeof LIVE_TEXT, detail?: string): void {
   $('live').dataset.state = state;
@@ -49,13 +50,14 @@ async function toggleMic(): Promise<void> {
   const b = $<HTMLButtonElement>('mic'); b.disabled = true;
   $('micAllow').hidden = true;
   try {
-    micOff = await listen({
+    const l = await listen({
       onText: (text, final) => port.postMessage({ type: 'live-hear', text, final }),
       onState: (s, detail) => {
         if (s === 'installing') showLive('off', 'Installing Chrome\'s on-device speech, once');
-        if (s === 'off') { micOff = null; hush(); port.postMessage({ type: 'live-stop' }); b.setAttribute('aria-pressed', 'false'); b.textContent = 'Talk to this page'; showLive('off', detail); }
+        if (s === 'off') { micOff = null; expectWords = null; hush(); port.postMessage({ type: 'live-stop' }); b.setAttribute('aria-pressed', 'false'); b.textContent = 'Talk to this page'; showLive('off', detail); }
       },
     });
+    micOff = l.off; expectWords = l.expect;
     $('steps').replaceChildren(); $('result').hidden = true;
     port.postMessage({ type: 'live-start' });
     b.setAttribute('aria-pressed', 'true'); b.textContent = 'Turn mic off';
@@ -106,6 +108,8 @@ port.onMessage.addListener((ev: AgentEvent) => {
     $('bridge').textContent = `bridge: ${ev.connected ? 'on' : 'off'}`;
   } else if (ev.type === 'live-state') {
     showLive(ev.state);
+  } else if (ev.type === 'live-words') {
+    expectWords?.(ev.words);
   } else if (ev.type === 'live-heard') {
     const h = $('heard'); h.hidden = false; h.textContent = ev.text; h.dataset.final = String(ev.final);
   } else if (ev.type === 'live-act') {

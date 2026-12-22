@@ -23,6 +23,13 @@ const SITES: Record<string, string> = {
 
 const VERB = '(?:please )?(?:scroll|go|open|click|press|tap|hit|search|look|find|type|enter|fill|select|choose|pick|check|uncheck|tick|set|add|remove|delete|send|submit|show|read|reload|refresh|close|switch|play|book|buy|pay|apply|sort|filter|extract|write|put|accept|sign|log|next|previous|navigate|visit|take|new|turn|mark|scroll)';
 const JOIN = new RegExp(`(?:[.!?;]\\s+|,?\\s+(?:and then|then|after that|and after that|and|also)\\s+)(?=${VERB}\\b)`, 'gi');
+/** Negation, a condition or a doubt: never act on part of the sentence, let the model read all of it. */
+const HEDGED = /\b(?:don't|do not|dont|never|not|without|unless|if|except|before|instead|until|when|maybe|should i|how do|how to|what|which|why|who|where)\b/i;
+
+/** People run commands together with no "and": "set the price to 500 apply the filters". A strong verb with its object starts a new one. */
+const RUN_ON = /\s+(?=(?:apply|click|press|tap|open|scroll|set|add|remove|select|choose|turn on|turn off|submit|uncheck|sort|filter)\s+(?:the|my|on|to|all|down|up|by|a|this|that)\b)/gi;
+/** Clauses whose own words may contain a verb: a query, dictated text. */
+const FREE_TEXT = /^(?:search|google|look up|type|write|say|enter|find)\b/i;
 const POLITE = /^(?:(?:hey |ok |okay )?(?:xarvis|jarvis)[, ]+|okay[, ]+|ok[, ]+|so[, ]+|um+[, ]+|uh+[, ]+|now[, ]+|and[, ]+|then[, ]+|also[, ]+|please[, ]+|just[, ]+|can you[, ]+|could you[, ]+|would you[, ]+|i want you to[, ]+|i want to[, ]+|let's[, ]+|go ahead and[, ]+)+/i;
 const TAIL = /[\s,.!?]+(?:please|for me|thanks|thank you|now|real quick)?[\s,.!?]*$/i;
 
@@ -30,7 +37,7 @@ export const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim().replace
 
 /** The transcript as clauses, in spoken order. All but the last are finished: another command has started after them. */
 export function clauses(transcript: string): string[] {
-  return afterCorrection(transcript).replace(/\s+/g, ' ').trim().split(JOIN).map((c) => c.trim()).filter(Boolean);
+  return afterCorrection(transcript).replace(/\s+/g, ' ').trim().split(JOIN).flatMap((c) => (FREE_TEXT.test(tidy(c)) || HEDGED.test(c) ? [c] : c.split(RUN_ON))).map((c) => c.trim()).filter(Boolean);
 }
 
 /** Words that end what is happening, heard at the start of a clause or on their own at the end. */
@@ -48,12 +55,9 @@ export function afterCorrection(text: string): string {
   return new RegExp(`^${VERB}\\b`, 'i').test(rest) ? rest : text;
 }
 
-/** Negation, a condition or a doubt: never act on part of the sentence, let the model read all of it. */
-const HEDGED = /\b(?:don't|do not|dont|never|not|without|unless|if|except|before|instead|until|when|maybe|should i|how do|how to|what|which|why|who|where)\b/i;
-
 /** "hacker news dot com" and "example.com/docs" as a URL, else null. */
 export function spokenUrl(name: string): string | null {
-  const s = name.toLowerCase().replace(/\s+dot\s+/g, '.').replace(/\s+slash\s+/g, '/').replace(/^(?:https?:\/\/)?(?:www\.)?/, '').trim();
+  const s = name.toLowerCase().replace(/\s+dot\s+/g, '.').replace(/^(\S+\.(?:com|org|net|io|ai|app|dev|co|edu|gov)) ([a-z0-9-]+)$/, '$1/$2').replace(/\s+slash\s+/g, '/').replace(/^(?:https?:\/\/)?(?:www\.)?/, '').trim();
   if (/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|app|dev|co|edu|gov|us|uk|in|me|tv|xyz|so|ly)(?:\/[\w\-./]*)?$/.test(s)) return `https://${s}`;
   return null;
 }

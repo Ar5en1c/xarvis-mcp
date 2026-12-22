@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+// Checks that tie the model's actions to what was actually said. Pure code, no model: when a one step command is finished,
+// and whether a value about to be typed came from the person.
+import type { Action } from '../contract/contract.ts';
+import { words } from '../contract/rank.ts';
+import { spokenUrl, tidy } from './intent.ts';
+
+const ONE = /^(?:click|press|tap|hit|open|go to|visit|show|set|change|turn|switch|check|uncheck|tick|untick|enable|disable|select|choose|pick|apply|add|remove|type|enter|put|sort|filter|mark|play|pause|expand|collapse|close|accept|search|find|look)\b/i;
+const NUM: Record<string, string> = Object.fromEntries('zero one two three four five six seven eight nine ten eleven twelve'.split(' ').map((w, i) => [w, String(i)]));
+const MONTHS = 'january february march april may june july august september october november december'.split(' ');
+
+/** Lower case words with spoken punctuation joined ("sam at example dot com"), number words as digits, ranges as 6-9. */
+export function spokenWords(s: string): string {
+  return ' ' + s.toLowerCase().replace(/[,;!?"“”]|\.(?=\s|$)/g, ' ').replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (w) => NUM[w])
+    .replace(/\s+at\s+(?=\S+\s+dot\s+|\S+\.(?:com|org|net|io|ai|app|dev|co|edu)\b)/g, '@').replace(/\s+dot\s+/g, '.').replace(/\$\s*(?=\d)/g, '').replace(/(\d),(?=\d{3}\b)/g, '$1')
+    .replace(/(\d+)(?:st|nd|rd|th)\b/g, '$1').replace(/(\d+)\s+(?:to|through|or)\s+(\d+)/g, '$1-$2').replace(/\s+/g, ' ').trim() + ' ';
+}
+
+/** One command that one action finishes: "apply the filters", "set the price to 500". Not a list of values, not a search for something. */
+export function isOneStep(clause: string): boolean {
+  const c = spokenWords(tidy(clause)).trim();
+  if (!ONE.test(c) || c.split(' ').length > 14) return false;
+  return (c.match(/ (?:to|is|as) /g)?.length ?? 0) <= (/ to (?:the |my |your )?(?:cart|bag|list|page|bottom|top|favorites|wishlist)\b/.test(c) ? 2 : 1) && !/ and /.test(c.replace(/^\S+ /, ' '));
+}
+
+/** Whether a clause points back at the one before it ("open it", "click that one"). */
+export const pointsBack = (clause: string): boolean => /\b(?:it|that|them|those|this one|that one|the first one|there)\b/i.test(tidy(clause)) && !/\b(?:that|this) (?:page|site|tab)\b/i.test(clause);
+
+const share = (a: string[], b: Set<string>): number => (a.length ? a.filter((w) => b.has(w)).length / a.length : 0);
+
+/** True when this action, which ran, is what the one step command asked for. */
+export function achieves(clause: string, a: Action, label: string): boolean {
+  const said = spokenWords(clause), c = new Set(words(said)), l = [...new Set(words(spokenWords(label)))];
+  if (a.action === 'click') { const own = [...c].filter((w) => !/^(?:click|press|tap|hit|open|go|show|page|button|link|tab|me|up|item|on)$/.test(w)); return l.length > 0 && (share(l, c) >= 0.6 || share(own, new Set(l)) >= 0.6); }
+  if (a.action === 'fill' || a.action === 'select') return !!a.value && wasSaid(a.value, clause);
+  if (a.action === 'check') return share(l, c) >= 0.5;
+  return false;
+}
+
+/** Whether a typed value came from the person: its words, its number or its date are in what was said. */
+export function wasSaid(value: string, heard: string): boolean {
+  const said = spokenWords(heard), v = spokenWords(value).trim();
+  if (!v) return true;
+  if (said.includes(` ${v} `)) return true;
+  const d = v.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? (() => { const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? ['', m[3], m[1], m[2]] : null; })();
+  if (d) {
+    const m = MONTHS[Number(d[2]) - 1], day = String(Number(d[3]));
+    return !!m && (said.includes(` ${m} ${day} `) || said.includes(` ${day} ${m} `) || said.includes(` ${day} of ${m} `)) && (said.includes(` ${d[1]} `) || !/\b(?:19|20)\d\d\b/.test(said));
+  }
+  if (spokenUrl(v) && said.includes(v.replace(/^https?:\/\//, '').replace(/\/$/, ''))) return true;
+  const digits = v.replace(/\D/g, '');
+  if (digits.length >= 4 && /^[\d\s().+-]+$/.test(v)) return said.replace(/\D/g, '').includes(digits);
+  const w = v.replace(/[^\p{L}\p{N}@.$%+-]+/gu, ' ').trim().split(' ').filter(Boolean);
+  return w.length > 0 && w.every((x) => said.includes(` ${x} `));
+}
+
+/** The person asked for words to be written for them, so the value will be new text. */
+export const asksToWrite = (heard: string): boolean => /\b(?:write|draft|compose|reply|respond|summari[sz]e|rewrite|describe|explain|come up with|make up|generate)\b/i.test(heard);

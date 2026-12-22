@@ -5,11 +5,11 @@ import type { ChatMsg } from '../contract/prompt.ts';
 import type { LiveEvent } from '../live/session.ts';
 
 export type ContentRequest =
-  | { to: 'content'; type: 'snapshot'; goal?: string; maxTokens?: number }
+  | { to: 'content'; type: 'snapshot'; goal?: string; maxTokens?: number; more?: string }
   | { to: 'content'; type: 'scroll'; dir: 'down' | 'up' | 'top' | 'bottom' }
   | { to: 'content'; type: 'execute'; action: Action; approved: boolean; approvedLabel?: string; approvedOption?: string; approvedCtx?: string; approvedDestructive?: boolean; approvedShown?: string; approvedUrl?: string; gen?: string };
 
-export interface SnapshotReply { ok: boolean; gen?: string; text: string; index: SnapshotIndex; elements: number; omitted: number; chars: number; tokens: number; detail?: string }
+export interface SnapshotReply { ok: boolean; gen?: string; text: string; index: SnapshotIndex; elements: number; omitted: number; chars: number; tokens: number; more?: string; detail?: string }
 
 export type OffscreenRequest =
   | { to: 'offscreen'; type: 'load'; modelBase: string; mtpUrl: string; mtpSha256: string; opfs: boolean }

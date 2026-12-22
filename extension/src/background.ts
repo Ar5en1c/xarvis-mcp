@@ -5,8 +5,8 @@ import type { Action, SnapshotIndex } from './contract/contract.ts';
 import { runTask, type ApprovalCard, type RunResult, type StepRecord } from './agent/loop.ts';
 import { actWithGate } from './agent/actgate.ts';
 import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, SnapshotReply } from './shared/messages.ts';
-import { buildMessages, type ChatMsg, type HistoryStep } from './contract/prompt.ts';
-import type { Turn } from './agent/loop.ts';
+import { buildMessages, type ChatMsg } from './contract/prompt.ts';
+import type { RunOptions, Turn } from './agent/loop.ts';
 import { LiveSession } from './live/session.ts';
 import type { Reflex } from './live/intent.ts';
 
@@ -99,9 +99,9 @@ async function waitForLoad(tabId: number, ms = 8000): Promise<void> {
   }
 }
 
-async function snapshot(tabId: number, forBridge = false, opts: { goal?: string; maxTokens?: number } = {}): Promise<SnapshotReply> {
+async function snapshot(tabId: number, forBridge = false, opts: { goal?: string; maxTokens?: number; more?: string } = {}): Promise<SnapshotReply> {
   await waitForLoad(tabId);
-  const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot', goal: opts.goal, maxTokens: opts.maxTokens });
+  const r = await sendContent<SnapshotReply>(tabId, { to: 'content', type: 'snapshot', goal: opts.goal, maxTokens: opts.maxTokens, more: opts.more });
   if (!r?.ok) throw Error(r?.detail ?? 'snapshot failed');
   // A new snapshot renumbers the page, so whatever ids the bridge agent holds are void unless this is its own.
   if (forBridge) bridgeSnap = { tabId, index: r.index, gen: r.gen }; else bridgeSnap = null;
@@ -118,9 +118,12 @@ async function executeOn(tabId: number, action: Action, approved: boolean, card:
     return r ?? { ok: false, detail: 'no reply from the page' };
   } catch (e) {
     // A click that navigates tears down the content script before it can answer.
-    await new Promise((r) => setTimeout(r, 300));
-    const t = await chrome.tabs.get(tabId).catch(() => null);
-    if (t && t.url !== url0) return { ok: true, detail: 'navigated' };
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      const t = await chrome.tabs.get(tabId).catch(() => null);
+      // A slow site shows its new address late, but the tab is already loading it.
+      if (t && (t.url !== url0 || t.status === 'loading')) return { ok: true, detail: 'navigated' };
+    }
     return { ok: false, detail: `page error: ${(e as Error).message}` };
   }
 }
@@ -155,7 +158,7 @@ async function unloadModel(): Promise<void> {
 
 /** A page read before its task is known. The model's own question stands before the task, so the page comes first and can be kept. */
 const READY = '{"thought":"No task was given yet.","action":"ask_user","target":null,"value":"What should I do on this page?","requires_approval":false}';
-const aheadMessages = (page: string, task: string): ChatMsg[] => [...buildMessages('(the user will say it next)', 1, 12, [], page), { role: 'assistant', content: READY }, { role: 'user', content: `TASK: ${task}` }];
+const aheadMessages = (page: string, task: string, more?: string): ChatMsg[] => [...buildMessages('(the user will say it next)', 1, 12, [], page), { role: 'assistant', content: READY }, { role: 'user', content: `${more ? `Also on the page:\n${more}\n` : ''}TASK: ${task}` }];
 let ahead: { page: string; done: Promise<unknown> } | null = null;
 /** The model runs one request at a time; callers wait for the one before. */
 let gpu: Promise<unknown> = Promise.resolve();
@@ -169,14 +172,32 @@ async function readPageAhead(page: string): Promise<void> {
   if (!r?.ok && ahead === mine) ahead = null;
 }
 
-function generate(messages: ChatMsg[], o: { structured?: boolean; turn?: Turn } = {}): Promise<GenerateReply> { return inTurn(() => generateNow(messages, o)); }
+/** The first reply to a task, asked for before the sentence was final. Used only if the task and the page turn out the same. */
+let primed: { key: string; reply: Promise<GenerateReply | undefined> } | null = null;
+const primeKey = (task: string, page: string, more?: string): string => JSON.stringify([task, page, more ?? '']);
+async function primeTask(task: string): Promise<void> {
+  if (model.state !== 'ready' || busy || run || pending.size) return;
+  const p = await whenFree('look', () => lookNow(task));
+  const key = primeKey(task, p.text, p.more);
+  if (primed?.key === key || ahead?.page !== p.text) return;
+  dropPrimed();
+  const s = await settings();
+  primed = { key, reply: inTurn(() => chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages: aheadMessages(p.text, task, p.more), maxNewTokens: s.maxNewTokens, turbo: s.turbo, keepPage: true })) as Promise<GenerateReply | undefined> };
+}
+function dropPrimed(): void { if (primed) { primed = null; chrome.runtime.sendMessage({ to: 'offscreen', type: 'cancel' }).catch(() => {}); } }
+
+async function generate(messages: ChatMsg[], o: { structured?: boolean; turn?: Turn } = {}): Promise<GenerateReply> {
+  const t = o.turn, hit = primed && t && t.step === 1 && t.follow === undefined && primed.key === primeKey(t.task, t.page, t.more) ? primed : null;
+  if (hit) { primed = null; const r = await hit.reply; if (r?.ok) return r; } else dropPrimed();
+  return inTurn(() => generateNow(messages, o));
+}
 async function generateNow(messages: ChatMsg[], o: { structured?: boolean; turn?: Turn }): Promise<GenerateReply> {
   if (model.state !== 'ready') { const st = await loadModel(); if (st.state !== 'ready') throw Error(`model not ready: ${st.error ?? st.state}`); }
   const s = await settings();
   const t = s.fastTurns ? o.turn : undefined;
   const fast = !t ? {} : t.follow !== undefined ? { continueWith: t.follow, keepPage: true } : { keepPage: true };
   // The first step of a task on the page that was read while the person was talking.
-  const msgs = t && t.step === 1 && t.follow === undefined && ahead?.page === t.page ? aheadMessages(t.page, t.task) : messages;
+  const msgs = t && t.step === 1 && t.follow === undefined && ahead?.page === t.page ? aheadMessages(t.page, t.task, t.more) : messages;
   const r: GenerateReply = await chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages: msgs, maxNewTokens: s.maxNewTokens, turbo: s.turbo, structured: o.structured === true, ...fast });
   if (!r?.ok) throw Error(r?.error ?? 'generate failed');
   return r;
@@ -225,7 +246,7 @@ async function exclusive<T>(what: string, fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } finally { busy = null; }
 }
 
-interface RunOpts { before?: HistoryStep[]; stopped?: () => boolean }
+interface RunOpts extends RunOptions { stopped?: () => boolean; live?: boolean }
 function runOnTab(task: string, tabHint: string | undefined, source: 'panel' | 'bridge', maxSteps?: number, o: RunOpts = {}) {
   return exclusive('task', () => runOnTabInner(task, tabHint, source, maxSteps, o));
 }
@@ -244,7 +265,7 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
   try {
     result = await runTask(task, {
       // The task is the goal: when the page does not fit the budget, the snapshot keeps what matches the task.
-      snapshot: async () => { const r = await snapshot(tabId, false, { goal: task }); gen = r.gen; return { text: r.text, index: r.index }; },
+      snapshot: async () => { const r = await snapshot(tabId, false, o.live ? { more: task } : { goal: task }); gen = r.gen; return { text: r.text, index: r.index, more: r.more }; },
       generate: async (m, g0) => { const g = await generate(m, g0); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
       execute: (a, approved, card) => executeOn(tabId, a, approved, card && { ...card, url: approvedUrl }, gen),
       requestApproval: async (a, card) => { approvedUrl = (await chrome.tabs.get(tabId)).url; return requestApproval(id, a, card, approvedUrl ?? '', source); },
@@ -253,7 +274,7 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
         emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail });
       },
       shouldStop: () => run?.id !== id || run.stop || o.stopped?.() === true,
-    }, Math.max(1, Math.min(40, Math.floor(maxSteps ?? s.maxSteps))), o.before);
+    }, Math.max(1, Math.min(40, Math.floor(maxSteps ?? s.maxSteps))), o);
   } catch (e) {
     // A stop cancels the model mid reply, which reaches here as an error; it is a stop, not a failure.
     result = { status: o.stopped?.() || run?.stop ? 'stopped' : 'error', summary: (e as Error).message, steps: run?.steps ?? [], extracted: [] };
@@ -299,25 +320,38 @@ async function whenFree<T>(what: string, fn: () => Promise<T>): Promise<T> {
   return exclusive(what, fn);
 }
 
+/** Short names on the page for the recognizer to expect. Never a destructive one: a page must not make those easier to hear. */
+function pageWords(index: SnapshotIndex): string[] {
+  const out = new Set<string>();
+  for (const e of Object.values(index)) {
+    if (e.risk) continue;
+    for (const t of [e.label, ...(e.opts ?? []).slice(0, 12)]) { const w = t.replace(/[^\p{L}\p{N}$%&.' -]+/gu, ' ').replace(/\s+/g, ' ').trim(); if (w.length > 2 && w.split(' ').length <= 5) out.add(w); }
+    if (out.size >= 80) break;
+  }
+  return [...out];
+}
+
 let liveGen: string | undefined;
-async function lookNow(): Promise<{ text: string; index: SnapshotIndex; omitted: number }> {
+async function lookNow(more?: string): Promise<{ text: string; index: SnapshotIndex; more?: string }> {
   const t = await targetTab();
-  const r = await snapshot(t.id!);
+  const r = await snapshot(t.id!, false, { more });
   liveGen = r.gen;
-  return { text: r.text, index: r.index, omitted: r.omitted };
+  if (more === undefined) emit({ type: 'live-words', words: pageWords(r.index) });
+  return { text: r.text, index: r.index, more: r.more };
 }
 
 let live: LiveSession | null = null;
 function startLive(): void {
   if (live) return;
   live = new LiveSession({
-    look: () => whenFree('look', lookNow),
+    look: (command) => whenFree('look', () => lookNow(command)),
+    prime: (task) => { primeTask(task).catch(() => {}); },
     reflex: (r) => whenFree('command', () => doReflex(r)),
-    run: async (task, before, stopped) => { for (let i = 0; i < 80 && busy; i++) await new Promise((r) => setTimeout(r, 25)); return runOnTab(task, undefined, 'panel', undefined, { before, stopped }); },
-    cancel: () => { chrome.runtime.sendMessage({ to: 'offscreen', type: 'cancel' }).catch(() => {}); },
+    run: async (task, o, stopped) => { for (let i = 0; i < 80 && busy; i++) await new Promise((r) => setTimeout(r, 25)); return runOnTab(task, undefined, 'panel', undefined, { ...o, stopped, live: true }); },
+    cancel: () => { primed = null; chrome.runtime.sendMessage({ to: 'offscreen', type: 'cancel' }).catch(() => {}); },
     rejectApproval: () => { const ids = [...pending.keys()]; for (const id of ids) decide(id, false); return ids.length > 0; },
     approvalOpen: () => pending.size > 0,
-    readAhead: async () => { if (busy || run || pending.size) return; const p = await exclusive('look', lookNow); if (!p.omitted) await readPageAhead(p.text); },
+    readAhead: async () => { if (busy || run || pending.size) return; const p = await exclusive('look', () => lookNow()); await readPageAhead(p.text); },
     emit, now: () => performance.now(),
     later: (ms, fn) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); },
   });
@@ -331,7 +365,7 @@ let aheadTimer: ReturnType<typeof setTimeout> | undefined;
 function aheadSoon(): void {
   if (!live) return;
   clearTimeout(aheadTimer);
-  aheadTimer = setTimeout(async () => { if (live && !live.busy && !busy && !run && !pending.size) { const p = await exclusive('look', lookNow).catch(() => null); if (p && !p.omitted) await readPageAhead(p.text).catch(() => {}); } }, 250);
+  aheadTimer = setTimeout(async () => { if (live && !live.busy && !busy && !run && !pending.size) { const p = await exclusive('look', () => lookNow()).catch(() => null); if (p) await readPageAhead(p.text).catch(() => {}); } }, 250);
 }
 chrome.tabs.onActivated.addListener(aheadSoon);
 chrome.tabs.onUpdated.addListener((_id, info, tab) => { if (tab.active && info.status === 'complete') aheadSoon(); });

@@ -4,21 +4,27 @@
 //
 // Speech can start, change and stop work. It can never approve a destructive step: a video or another person in the
 // room can say "yes" too, so that takes a click in the side panel.
-import type { PageSnapshot, RunResult } from '../agent/loop.ts';
-import type { HistoryStep } from '../contract/prompt.ts';
+import type { PageSnapshot, RunOptions, RunResult } from '../agent/loop.ts';
+import { isDestructiveText } from '../contract/risk.ts';
 import { clauses, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
+import { achieves, asksToWrite, isOneStep, pointsBack, wasSaid } from './spoken.ts';
 
 export type LiveEvent =
   | { type: 'live-state'; state: 'listening' | 'acting' | 'thinking' | 'asking' | 'off' }
   | { type: 'live-heard'; text: string; final: boolean }
   | { type: 'live-act'; what: string; ok: boolean; detail: string; early: boolean; ms: number }
-  | { type: 'live-say'; text: string };
+  | { type: 'live-say'; text: string }
+  /** Names on the page now, so the recognizer can expect them. */
+  | { type: 'live-words'; words: string[] };
 
 export interface LiveDeps {
-  look(): Promise<PageSnapshot>;
+  /** The page now. command: list what matches these words even when the page is too big to list whole. */
+  look(command?: string): Promise<PageSnapshot>;
   reflex(r: Reflex): Promise<{ ok: boolean; detail: string }>;
   /** Run the agent loop. stopped() turns true when this run must not act again. */
-  run(task: string, before: HistoryStep[], stopped: () => boolean): Promise<RunResult>;
+  run(task: string, o: RunOptions, stopped: () => boolean): Promise<RunResult>;
+  /** Start planning a task before it is certain. Nothing runs from it until run() asks for the same task on the same page. */
+  prime(task: string): void;
   /** Drop whatever the model is generating. */
   cancel(): void;
   /** Close an open approval card as a no. False when none was open. */
@@ -35,7 +41,7 @@ export interface LiveDeps {
 export const SETTLE_MS = 300;
 
 interface Utterance { id: number; text: string; final: boolean; taken: number; dead: boolean; startedAt: number; /** What already ran, by clause number. */ ran: Map<number, Reflex> }
-interface Item { u: Utterance; i: number; text: string; early: boolean; heardAt: number }
+interface Item { u: Utterance; i: number; text: string; early: boolean; heardAt: number; /** Another command started after it, so it will not grow. */ closed: boolean }
 
 const describe = (r: Reflex): string => r.kind === 'scroll' ? `scroll ${r.dir}` : r.kind === 'open' ? `open ${r.name}` : r.kind === 'search' ? `search "${r.query}"` : r.kind === 'click' ? `click "${r.label}"` : r.kind.replace('_', ' ');
 
@@ -49,6 +55,8 @@ export class LiveSession {
   private settle: (() => void) | null = null;
   private wake: (() => void) | null = null;
   private on = true;
+  /** What was said lately: the only source for values that get typed. */
+  private said = '';
 
   private readonly d: LiveDeps;
   constructor(d: LiveDeps) { this.d = d; }
@@ -59,11 +67,13 @@ export class LiveSession {
   hear(raw: string, final: boolean): void {
     const text = raw.replace(/\s+/g, ' ').trim();
     if (!this.on || (!text && !final)) return;
+    // The first words of a sentence: make sure the page the model has read is the page as it is now.
+    if (!this.u && !final && !this.pumping) void this.d.readAhead().catch(() => {});
     const u = (this.u ??= { id: ++this.seq, text: '', final: false, taken: 0, dead: false, startedAt: this.d.now(), ran: new Map() });
     this.settle?.(); this.settle = null;
     const before = u.text;
     u.text = text; u.final = final;
-    if (final) this.u = null;
+    if (final) { this.u = null; this.said = `${this.said} ${text}`.slice(-1200); }
     this.d.emit({ type: 'live-heard', text, final });
     if (u.dead) return;
     if (isStop(text)) { u.dead = true; this.stop(); return; }
@@ -73,16 +83,35 @@ export class LiveSession {
     if (this.running) { if (final && tidy(text)) this.change(text); return; }
     const cs = clauses(text), prev = clauses(before);
     // Words added to a clause that is still waiting belong to it ("click add" ... "viper 15").
-    for (const q of this.queue) if (q.u === u && cs[q.i] !== undefined) q.text = cs[q.i];
+    for (const q of this.queue) if (q.u === u && cs[q.i] !== undefined) { q.text = cs[q.i]; q.closed = final || q.i < cs.length - 1; }
     // A clause that ran early and then grew into something else is done again as what it became.
-    if (final) for (const [i, r] of [...u.ran]) if (cs[i] !== undefined && describe(reflexOf(cs[i], {}) ?? r) !== describe(r)) { u.ran.delete(i); this.queue.push({ u, i, text: cs[i], early: false, heardAt: this.d.now() }); }
+    if (final) for (const [i, r] of [...u.ran]) if (cs[i] !== undefined && this.grew(cs[i], r)) { u.ran.delete(i); this.queue.push({ u, i, text: cs[i], early: false, heardAt: this.d.now(), closed: true }); }
     if (final) { this.take(u, cs, cs.length, false); this.wake?.(); return; }
     // A clause is done once another command has started after it, if the result before this one already had its words.
     let n = u.taken;
-    while (n < cs.length - 1 && (prev[n] ?? '').startsWith(cs[n]) && this.plain(cs[n])) n++;
+    while (n < cs.length - 1 && (prev[n] ?? '').startsWith(cs[n]) && (this.plain(cs[n]) || this.early(cs[n]))) n++;
     this.take(u, cs, n, true);
     const last = cs.length - 1;
-    if (u.taken === last && this.plain(cs[last])) this.settle = this.d.later(SETTLE_MS, () => { this.settle = null; if (!u.dead && !u.final && u.text === text) this.take(u, cs, cs.length, true); });
+    if (u.taken >= last) this.settle = this.d.later(SETTLE_MS, () => {
+      this.settle = null;
+      if (u.dead || u.final || u.text !== text) return;
+      // An address can still grow ("github.com" ... "slash trending"), so it waits; anything for the model gets a head start.
+      if (u.taken > last) { if (this.wake && this.queue[0]?.u === u && this.queue[0].i === last) this.d.prime(tidy(cs[last])); return; }
+      if (this.plain(cs[last]) && !/^(?:open|go to|visit)\b.*\S\.\S|\bdot\b/i.test(tidy(cs[last]))) this.take(u, cs, cs.length, true);
+      else if (!this.pumping && !reflexOf(cs[last], {})) this.d.prime(tidy(cs[last]));
+    });
+  }
+
+  /** A clause that ran early became another command by the end of the sentence. */
+  private grew(now: string, ran: Reflex): boolean {
+    const r = reflexOf(now, {});
+    if (ran.kind === 'click') return false; // it was matched to one element by its full name
+    return r === null || describe(r).toLowerCase() !== describe(ran).toLowerCase();
+  }
+
+  /** A finished one step command the model may do while the person goes on talking. Nothing that could need approval. */
+  private early(c: string): boolean {
+    return isOneStep(c) && !pointsBack(c) && !isDestructiveText([c]) && !/\b(?:don't|dont|not|never|unless|if|without|except|instead|when|until)\b/i.test(c);
   }
 
   /** Whether a clause has the shape of a reflex. Names are matched later, against the page as it is then. */
@@ -92,7 +121,7 @@ export class LiveSession {
   }
 
   private take(u: Utterance, cs: string[], upTo: number, early: boolean): void {
-    for (; u.taken < upTo; u.taken++) this.queue.push({ u, i: u.taken, text: cs[u.taken], early, heardAt: this.d.now() });
+    for (; u.taken < upTo; u.taken++) this.queue.push({ u, i: u.taken, text: cs[u.taken], early, closed: u.final || u.taken < cs.length - 1, heardAt: this.d.now() });
     if (this.queue.length) void this.pump();
   }
 
@@ -125,10 +154,11 @@ export class LiveSession {
       while (this.queue.length && this.on) {
         const q = this.queue[0], epoch = this.epoch;
         this.d.emit({ type: 'live-state', state: 'acting' });
-        const page = await this.d.look().catch(() => null);
+        const page = await this.d.look(tidy(q.text)).catch(() => null);
         if (epoch !== this.epoch) continue;
         const r = reflexOf(q.text, page?.index ?? {});
         if (r) {
+          this.read = null; // the page moves without the model seeing it
           this.queue.shift();
           if (!q.u.final) q.u.ran.set(q.i, r);
           const t = this.d.now();
@@ -136,11 +166,16 @@ export class LiveSession {
           this.d.emit({ type: 'live-act', what: describe(r), ok: x.ok, detail: x.detail, early: !q.u.final || q.early, ms: Math.round(this.d.now() - Math.min(t, q.heardAt)) });
           continue;
         }
-        // Not a reflex on this page: the model takes this clause and the rest of the sentence, once it is complete.
-        if (!q.u.final) { await new Promise<void>((res) => { this.wake = res; }); this.wake = null; continue; }
-        const rest = this.queue.filter((x) => x.u === q.u).map((x) => tidy(x.text)).filter(Boolean);
-        this.queue = this.queue.filter((x) => x.u !== q.u);
-        if (rest.length) await this.think(rest.join(', then '));
+        // The model's turn. A one step command that is complete goes now; anything else waits for the end of the sentence.
+        if (!q.u.final && !(q.closed && this.early(q.text))) { if (!q.closed) this.d.prime(tidy(q.text)); await new Promise<void>((res) => { this.wake = res; }); this.wake = null; continue; }
+        const mine = [this.queue.shift()!];
+        // "open it" means something only together with the words before it.
+        while (this.queue[0]?.u === q.u && q.u.final && pointsBack(this.queue[0].text) && !isOneStep(q.text)) mine.push(this.queue.shift()!);
+        const text = mine.map((x) => tidy(x.text)).filter(Boolean).join(', then ');
+        if (!text) continue;
+        const task = pointsBack(q.text) && this.last ? `${text} (just before: ${this.last})` : text;
+        this.last = text;
+        if (!await this.think(task, text, q.u)) this.queue = this.queue.filter((x) => x.u !== q.u);
       }
     } finally {
       this.pumping = false;
@@ -148,24 +183,37 @@ export class LiveSession {
     }
   }
 
-  private async think(first: string): Promise<void> {
-    let task = first, before: HistoryStep[] = [];
+  private last = '';
+  private read: RunResult['read'] = null;
+
+  /** Run one command through the agent loop. False when the rest of the sentence should not go on after it. */
+  private async think(first: string, clause: string, u: Utterance): Promise<boolean> {
+    let task = first, before: RunResult['history'] = [], heard = '';
     for (;;) {
       const epoch = this.epoch;
       this.running = { task, epoch };
       this.pendingChange = null;
       this.d.emit({ type: 'live-state', state: 'thinking' });
-      const r = await this.d.run(task, before, () => epoch !== this.epoch);
+      const words = (): string => `${this.said} ${u.text} ${heard}`;
+      const one = task === first && isOneStep(clause);
+      const r: RunResult = await this.d.run(task, {
+        before, read: this.read,
+        finished: one ? (a, label) => achieves(clause, a, label) : undefined,
+        refuse: (a) => (a.action === 'fill' && !wasSaid(a.value, words()) && !asksToWrite(words()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
+      }, () => epoch !== this.epoch).catch((e): RunResult => ({ status: epoch !== this.epoch ? 'stopped' : 'error', summary: (e as Error).message, steps: [], extracted: [] }));
       this.running = null;
+      this.read = r.read ?? null;
       const change = this.pendingChange as string | null;
-      if (!change || !this.on) {
-        if (r.status === 'done') this.d.emit({ type: 'live-say', text: r.summary || 'Done.' });
-        else if (r.status === 'ask_user') { this.d.emit({ type: 'live-state', state: 'asking' }); this.d.emit({ type: 'live-say', text: r.summary }); }
-        else if (r.status !== 'stopped' && r.status !== 'rejected') this.d.emit({ type: 'live-say', text: `I got stuck: ${r.summary}` });
-        return;
+      if (change && this.on) {
+        heard = `${heard} ${change}`;
+        task = `${first}. The user now says: ${change}`;
+        before = r.history ?? before;
+        continue;
       }
-      task = `${task}. CHANGE: ${change}`;
-      before = r.history ?? before;
+      if (r.status === 'done' && r.summary && !this.queue.length) this.d.emit({ type: 'live-say', text: r.summary });
+      else if (r.status === 'ask_user') { this.d.emit({ type: 'live-state', state: 'asking' }); this.d.emit({ type: 'live-say', text: r.summary }); }
+      else if (r.status !== 'done' && r.status !== 'stopped' && r.status !== 'rejected') this.d.emit({ type: 'live-say', text: `I got stuck: ${r.summary}` });
+      return r.status === 'done';
     }
   }
 }

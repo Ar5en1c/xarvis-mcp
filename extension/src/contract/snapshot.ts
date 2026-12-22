@@ -49,6 +49,8 @@ export interface SnapshotResult {
   refs: Record<string, number>;
   elements: number;
   omitted: number;
+  /** Lines for the best matches of a spoken command that did not fit the budget. */
+  more?: string;
   chars: number;
   /** estimateTokens(text): an upper bound on the real token count. */
   tokens: number;
@@ -117,6 +119,18 @@ const header = (m: PageMeta): string[] => [
 
 const ctxLine = (it: Extract<SnapItem, { t: 'ctx' }>): string => `${it.prefix} ${clip(it.text, it.isText ? TEXT_MAX : CLIP.context_line)}`;
 
+/** What code keeps about a listed element, for the verifier and the approval card. */
+export function indexEntry(el: ElementDesc): IndexEntry {
+  const entry: IndexEntry = { kind: el.kind, label: clip(el.label || '', LABEL_MAX) };
+  if (el.opts) entry.opts = el.opts.slice();
+  if (el.risk) entry.risk = el.risk;
+  if (el.disabled) entry.disabled = true;
+  if (el.ctx) entry.ctx = el.ctx;
+  if (el.shown) entry.shown = el.shown;
+  if (el.optText) entry.optText = el.optText.slice();
+  return entry;
+}
+
 /**
  * Render items (document order) into a snapshot that fits the budget. Priority when cutting: alerts, then items in the
  * viewport (elements and headings before text blocks), then the rest (again text blocks last). With scores (a goal
@@ -158,14 +172,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
     if (it.t === 'ctx') { lines.push(ctxLine(it)); return; }
     const id = `e${++n}`;
     lines.push(`[${id}] ${elementBody(it.el)}`);
-    const entry: IndexEntry = { kind: it.el.kind, label: clip(it.el.label || '', LABEL_MAX) };
-    if (it.el.opts) entry.opts = it.el.opts.slice();
-    if (it.el.risk) entry.risk = it.el.risk;
-    if (it.el.disabled) entry.disabled = true;
-    if (it.el.ctx) entry.ctx = it.el.ctx;
-    if (it.el.shown) entry.shown = it.el.shown;
-    if (it.el.optText) entry.optText = it.el.optText.slice();
-    index[id] = entry;
+    index[id] = indexEntry(it.el);
     refs[id] = it.el.ref;
   });
   if (omitted > 0) lines.push(`... ${omitted} more elements (scroll to see)`);

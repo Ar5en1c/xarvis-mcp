@@ -11,7 +11,12 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function gpuLock(owner) {
   for (let i = 0; i < 600; i++) {
-    try { fs.mkdirSync(LOCK); fs.writeFileSync(path.join(LOCK, 'owner'), `${owner} ${process.pid}\n`); process.on('exit', () => fs.rmSync(LOCK, { recursive: true, force: true })); return; } catch { await sleep(1000); }
+    try { fs.mkdirSync(LOCK); fs.writeFileSync(path.join(LOCK, 'owner'), `${owner} ${process.pid}\n`); process.on('exit', () => fs.rmSync(LOCK, { recursive: true, force: true })); for (const s of ['SIGINT', 'SIGTERM', 'SIGALRM', 'SIGHUP']) process.on(s, () => process.exit(2)); return; } catch {
+      // A lock of this suite whose process is gone is stale; any other owner is waited for.
+      const m = (() => { try { return fs.readFileSync(path.join(LOCK, 'owner'), 'utf8').match(/^xarvis-live (\d+)$/m); } catch { return null; } })();
+      if (m) try { process.kill(Number(m[1]), 0); } catch { fs.rmSync(LOCK, { recursive: true, force: true }); continue; }
+      await sleep(1000);
+    }
   }
   throw Error('GPU lock busy for 10 minutes');
 }

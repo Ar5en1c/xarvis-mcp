@@ -3,7 +3,7 @@
 // with processLocally, and when the on-device pack is missing and can't be installed this fails instead of using a server.
 import { isStop } from './intent.ts';
 
-type Recognition = EventTarget & { lang: string; continuous: boolean; interimResults: boolean; processLocally: boolean; start(track?: MediaStreamTrack): void; abort(): void };
+type Recognition = EventTarget & { lang: string; continuous: boolean; interimResults: boolean; processLocally: boolean; phrases?: unknown; start(track?: MediaStreamTrack): void; abort(): void };
 type Availability = 'available' | 'downloadable' | 'downloading' | 'unavailable';
 interface RecognitionClass { new (): Recognition; available?(o: object): Promise<Availability>; install?(o: object): Promise<boolean> }
 interface ResultEvent extends Event { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }
@@ -12,9 +12,13 @@ export interface ListenDeps { onText(text: string, final: boolean): void; onStat
 export class MicBlocked extends Error {}
 
 const LANG = 'en-US';
+/** How strongly the page's own names are expected. 1 to 3 heard them right in tests; 8 made the recognizer invent them. */
+const BOOST = 1.5;
 let speaking = 0;
 
-export async function listen(d: ListenDeps): Promise<() => void> {
+export interface Listener { off(): void; /** Names on the page now. */ expect(words: string[]): void }
+
+export async function listen(d: ListenDeps): Promise<Listener> {
   const R = (globalThis as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass });
   const Rec = R.SpeechRecognition ?? R.webkitSpeechRecognition;
   if (!Rec?.available || !Rec.install) throw Error('This Chrome has no on-device speech. Voice needs Google Chrome 139 or newer.');
@@ -32,10 +36,13 @@ export async function listen(d: ListenDeps): Promise<() => void> {
   const track = stream.getAudioTracks()[0];
   let on = true, rec: Recognition | null = null, quick = 0;
   const off = (why?: string): void => { if (!on) return; on = false; rec?.abort(); for (const t of stream.getTracks()) t.stop(); d.onState('off', why); };
+  let names: string[] = [];
+  const Phrase = (globalThis as unknown as { SpeechRecognitionPhrase?: new (p: string, boost: number) => unknown }).SpeechRecognitionPhrase;
+  const hint = (r: Recognition): void => { if (!Phrase || !names.length) return; try { r.phrases = names.map((w) => new Phrase(w, BOOST)); } catch { /* an older Chrome, or a pack without hints */ } };
   const begin = (): void => {
     const began = performance.now();
     rec = new Rec();
-    rec.lang = LANG; rec.continuous = true; rec.interimResults = true; rec.processLocally = true;
+    rec.lang = LANG; rec.continuous = true; rec.interimResults = true; rec.processLocally = true; hint(rec);
     rec.addEventListener('result', (ev) => {
       const e = ev as ResultEvent;
       let tail = '';
@@ -48,6 +55,7 @@ export async function listen(d: ListenDeps): Promise<() => void> {
     });
     rec.addEventListener('error', (ev) => {
       const code = (ev as Event & { error?: string }).error ?? '';
+      if (code === 'phrases-not-supported') { names = []; return; }
       if (code === 'not-allowed' || code === 'language-not-supported' || code === 'service-not-allowed') off(`speech stopped: ${code}`);
     });
     // The recognizer ends by itself after a long silence; listening goes on until the person turns it off.
@@ -62,7 +70,7 @@ export async function listen(d: ListenDeps): Promise<() => void> {
   begin();
   track.addEventListener('ended', () => off('the microphone was disconnected'));
   d.onState('on');
-  return () => off();
+  return { off: () => off(), expect: (w) => { names = w; if (rec) hint(rec); } };
 }
 
 /** Say a short line with a voice that is on this machine; silent when there is none. */

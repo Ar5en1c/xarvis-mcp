@@ -25,8 +25,8 @@ function scrollPage(dir: 'down' | 'up' | 'top' | 'bottom'): { ok: boolean; detai
 async function dispatch(msg: ContentRequest): Promise<unknown> {
   try {
     if (msg?.type === 'snapshot') {
-      const r = takeSnapshot({ goal: typeof msg.goal === 'string' ? msg.goal : undefined, maxTokens: typeof msg.maxTokens === 'number' ? msg.maxTokens : undefined });
-      return { ok: true, gen: snapshotGen(), text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens };
+      const r = takeSnapshot({ goal: typeof msg.goal === 'string' ? msg.goal : undefined, maxTokens: typeof msg.maxTokens === 'number' ? msg.maxTokens : undefined, more: typeof msg.more === 'string' ? msg.more : undefined });
+      return { ok: true, gen: snapshotGen(), text: r.text, index: r.index, elements: r.elements, omitted: r.omitted, chars: r.chars, tokens: r.tokens, more: r.more };
     }
     if (msg?.type === 'scroll') return scrollPage(msg.dir);
     if (msg?.type === 'execute') return await execute(msg.action, msg.approved === true, { label: msg.approvedLabel, option: msg.approvedOption, ctx: msg.approvedCtx, destructive: msg.approvedDestructive, shown: msg.approvedShown, url: msg.approvedUrl, gen: msg.gen });

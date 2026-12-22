@@ -3,7 +3,7 @@
 // descriptors, format them with the shared formatter, and keep the id -> element map of the latest snapshot.
 import type { Kind, ElState } from '../contract/contract.ts';
 import { classifyRisk, normText } from '../contract/risk.ts';
-import { clip, formatSnapshot, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
+import { clip, elementBody, formatSnapshot, indexEntry, type ElementDesc, type SnapItem, type SnapshotResult } from '../contract/snapshot.ts';
 import { scoreForGoal, type RankDoc } from '../contract/rank.ts';
 import { SNAPSHOT_MAX_TOKENS } from '../contract/contract.ts';
 
@@ -513,9 +513,14 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
 export interface SnapshotOptions {
   /** What the agent is about to do: with a goal, the budget keeps the items that match it best (Tier 1, rank.ts). */
   goal?: string;
+  /** A spoken command: keep the page text as it is without a goal, and list the best matches that did not fit after it. */
+  more?: string;
   /** Token budget (contract default 800); the character budget scales with it at 4 characters a token. */
   maxTokens?: number;
 }
+
+/** Most matches listed after the page text for a spoken command. */
+const MORE_MAX = 8;
 
 export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
   try { return snapshotOnce(opts); } finally { displayCache.clear(); readableCache.clear(); }
@@ -589,14 +594,23 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const want = typeof opts.maxTokens === 'number' && Number.isFinite(opts.maxTokens) ? opts.maxTokens : SNAPSHOT_MAX_TOKENS;
   const maxTokens = Math.max(200, Math.min(4000, Math.round(want)));
   let scores: number[] | undefined;
-  if (opts.goal && opts.goal.trim()) {
+  const goal = opts.goal?.trim() || opts.more?.trim();
+  if (goal) {
     const memo = new Map<Element, string>();
     const docs: RankDoc[] = items.map((it) => it.t === 'ctx'
       ? { name: it.text, inViewport: it.inViewport }
       : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label, memo), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
-    scores = scoreForGoal(opts.goal, docs);
+    scores = scoreForGoal(goal, docs);
   }
-  const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, scores);
+  const result = formatSnapshot(meta, items, maxTokens * 4, maxTokens, opts.goal?.trim() ? scores : undefined);
+  // more: the page text stays what it is without a goal, so it may have been read ahead; the best matches that did not
+  // fit are listed after it, with the ids that follow.
+  if (opts.more?.trim() && scores && result.omitted) {
+    const shown = new Set(Object.values(result.refs)), sc = scores;
+    const best = items.map((it, i) => ({ it, s: sc[i] })).filter((x): x is { it: Extract<SnapItem, { t: 'el' }>; s: number } => x.it.t === 'el' && !shown.has(x.it.el.ref) && x.s > 0).sort((a, b) => b.s - a.s).slice(0, MORE_MAX);
+    const lines = best.map(({ it }) => { const id = `e${++result.elements}`; result.index[id] = indexEntry(it.el); result.refs[id] = it.el.ref; return `[${id}] ${elementBody(it.el)}`; });
+    if (lines.length) result.more = lines.join('\n');
+  }
   const byId = new Map<string, Element>();
   for (const [id, ref] of Object.entries(result.refs)) byId.set(id, els[ref]);
   current = { byId, result, gen: uuid(), clickables: clickKept, kinds };

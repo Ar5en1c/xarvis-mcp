@@ -7,7 +7,7 @@ import { verifyAction } from '../contract/verify.ts';
 import { needsApproval } from '../contract/risk.ts';
 import { clip } from '../contract/snapshot.ts';
 
-export interface PageSnapshot { text: string; index: SnapshotIndex }
+export interface PageSnapshot { text: string; index: SnapshotIndex; /** Extra matches listed after the page text (domObserver more). */ more?: string }
 export interface GenOut { text: string; tokens: number; tps: number; ttftMs: number; tau?: number | null }
 export interface ExecOut { ok: boolean; detail: string; repaired?: boolean; data?: unknown; needsApproval?: boolean; option?: string }
 
@@ -20,7 +20,17 @@ export interface ApprovalCard { label: string; destructive: boolean; option?: st
  * What a fast runtime needs to answer without reading the whole prompt again. follow is set when the page is the one the
  * model already read, apart from the changed lines it lists: one short user turn then stands in for the full prompt.
  */
-export interface Turn { task: string; step: number; page: string; follow?: string }
+export interface Turn { task: string; step: number; page: string; more?: string; follow?: string }
+/** The page the model last read and how the step on it went, handed from one spoken command to the next. */
+export interface ReadState { page: string; outcome: string }
+export interface RunOptions {
+  before?: HistoryStep[];
+  read?: ReadState | null;
+  /** Code's own check that this action, which ran, is all the task asked for. */
+  finished?(a: Action, label: string): boolean;
+  /** A reason not to run this action, told to the model as the step's outcome. */
+  refuse?(a: Action, label: string): string | null;
+}
 
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
@@ -61,6 +71,7 @@ export interface RunResult {
   extracted: unknown[];
   /** Every step so far in prompt form, for a run that continues this one after a spoken change. */
   history?: HistoryStep[];
+  read?: ReadState | null;
 }
 
 /** Whether this action must wait for a human: the model's flag (it may only raise the gate) or code's own rule. */
@@ -85,24 +96,26 @@ export function followTurn(before: string, after: string, outcome: string): stri
   return changed.length ? `${outcome}. Changed:\n${changed.join('\n')}\nNext step.` : `${outcome}. Next step.`;
 }
 
-export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, before: HistoryStep[] = []): Promise<RunResult> {
-  const history: HistoryStep[] = [...before];
-  let read: { page: string; outcome: string } | null = null; // the page the model last read, and how its step went
+export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts: RunOptions = {}): Promise<RunResult> {
+  const history: HistoryStep[] = [...(opts.before ?? [])];
+  let read: ReadState | null = opts.read ?? null;
+  let refused = 0;
   const steps: StepRecord[] = [];
   const extracted: unknown[] = [];
   let lastKey = '', repeats = 0, invalidRun = 0;
-  const end = (status: RunResult['status'], summary: string): RunResult => ({ status, summary, steps, extracted, history });
+  const end = (status: RunResult['status'], summary: string): RunResult => ({ status, summary, steps, extracted, history, read });
   for (let step = 1; step <= maxSteps; step++) {
     if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     const snap = await deps.snapshot();
-    const msgs = buildMessages(task, step, maxSteps, history, snap.text);
-    const follow = read ? followTurn(read.page, snap.text, read.outcome) : undefined;
+    const msgs = buildMessages(task, step, maxSteps, history, snap.more ? `${snap.text}\n${snap.more}` : snap.text);
+    let follow = read ? followTurn(read.page, snap.text, read.outcome) : undefined;
+    if (follow !== undefined && step === 1) follow = `${follow.slice(0, -'Next step.'.length)}${snap.more ? `Also on the page:\n${snap.more}\n` : ''}TASK: ${task}`;
     read = null;
     // A stop drops the model's reply midway, which arrives here as an error: end the run and keep its history.
     const ask = async (m: ChatMsg[], o?: { structured?: boolean; turn?: Turn }): Promise<GenOut | null> => {
       try { return await deps.generate(m, o); } catch (e) { if (deps.shouldStop?.()) return null; throw e; }
     };
-    let gen = await ask(msgs, { turn: { task, step, page: snap.text, follow } });
+    let gen = await ask(msgs, { turn: { task, step, page: snap.text, more: snap.more, follow } });
     if (!gen || deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     let v = verifyAction(gen.text, snap.index);
     let repaired = false, tokens = gen.tokens;
@@ -137,6 +150,15 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, befo
     if (repeats >= 2) {
       rec.outcome = 'failed: same step three times'; steps.push(rec); deps.onStep?.(rec);
       return end('stuck', `stopped: ${a.action} ${a.target ?? ''} repeated three times`);
+    }
+    const no = opts.refuse?.(a, rec.label);
+    if (no) {
+      rec.outcome = `failed: ${no}`; rec.detail = no;
+      history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
+      steps.push(rec); deps.onStep?.(rec);
+      if (++refused >= 3) return end('done', '');
+      if (!repaired) read = { page: snap.text, outcome: rec.outcome };
+      continue;
     }
     let approved = false;
     const reject = (): RunResult => {
@@ -175,6 +197,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, befo
     history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
     if (!repaired) read = { page: snap.text, outcome: seen };
     steps.push(rec); deps.onStep?.(rec);
+    if (r.ok && opts.finished?.(a, rec.label)) return end('done', '');
   }
   return end('max_steps', `reached ${maxSteps} steps`);
 }

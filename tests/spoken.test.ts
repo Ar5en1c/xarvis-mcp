@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { achieves, isOneStep, pointsBack, wasSaid } from '../extension/src/live/spoken.ts';
+import type { Action } from '../extension/src/contract/contract.ts';
+const A = (action: Action['action'], value = ''): Action => ({ thought: '', action, target: 'e1', value, requires_approval: false });
+
+test('one step commands', () => {
+  for (const s of ['apply the filters', 'set the max price to 500', 'add the Viper 15 gaming laptop to the cart', 'open the talk page', 'turn on outdoor seating', 'set my experience to six to nine years', 'show me only the overdue invoices']) assert.equal(isOneStep(s), true, s);
+  for (const s of ['set the city to Lisbon the date to December 24 2026', 'fill in the form with my details', 'my first name is Sam', 'book a table for four at Casa Azul', 'add milk and eggs to the list']) assert.equal(isOneStep(s), false, s);
+});
+test('an action finishes the command it was asked for, and only that', () => {
+  assert.ok(achieves('apply the filters', A('click'), 'Apply filters'));
+  assert.ok(achieves('open the talk page', A('click'), 'Talk'));
+  assert.ok(achieves('add the viper 15 gaming laptop to the card', A('click'), 'Add Viper 15 Gaming to cart'));
+  assert.ok(achieves('set the max price to five hundred', A('fill', '500'), 'Max price ($)') === false); // "five hundred" arrives as 500 from the recognizer
+  assert.ok(achieves('set the max price to 500', A('fill', '500'), 'Max price ($)'));
+  assert.ok(achieves('show me only the overdue invoices', A('select', 'Overdue'), 'Status'));
+  assert.ok(achieves('set my experience to 6 to 9 years', A('select', '6-9'), 'Years of experience'));
+  assert.ok(achieves('turn on outdoor seating', A('check', 'true'), 'Outdoor seating'));
+  assert.ok(!achieves('add the viper 15 to the cart', A('click'), 'Apply filters'));
+  assert.ok(!achieves('open the talk page', A('scroll', 'down'), ''));
+});
+test('only what was said can be typed', () => {
+  const h = 'My first name is Sam, last name Rivera, email sam at example dot com, phone 555 010 4477, six to nine years, December 24th 2026';
+  for (const v of ['Sam', 'Rivera', 'Sam Rivera', 'sam@example.com', '555-010-4477', '6-9', '2026-12-24', '12/24/2026']) assert.equal(wasSaid(v, h), true, v);
+  for (const v of ['sam.rivera@example.com', '555-555-0100', 'https://linkedin.com/in/samrivera', 'Samuel', '2026-12-25', 'I love building UIs']) assert.equal(wasSaid(v, h), false, v);
+  assert.equal(wasSaid('$1,500', 'set it to 1500'), true);
+});
+test('words that point back', () => {
+  assert.ok(pointsBack('open it')); assert.ok(pointsBack('click that one')); assert.ok(!pointsBack('reload this page')); assert.ok(!pointsBack('apply the filters'));
+});

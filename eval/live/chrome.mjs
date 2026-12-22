@@ -23,7 +23,7 @@ export async function openLiveChrome() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'xarvis-voice-')), port = 9700 + Math.floor(Math.random() * 200);
   const model = await startModelServer({ port: PORTS.model }), fixtures = await fixtureServer();
   const c = spawn(CHROME, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--autoplay-policy=no-user-gesture-required', '--window-size=1120,860', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
-  process.on('exit', () => c.kill());
+  process.on('exit', () => { c.kill('SIGKILL'); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch { /* still closing */ } });
   let buf = '', id = 0; const wait = new Map();
   c.stdio[4].on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\0')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m); } });
   const send = (method, params = {}) => new Promise((r) => { const n = ++id; wait.set(n, r); c.stdio[3].write(JSON.stringify({ id: n, method, params }) + '\0'); });
