@@ -5,6 +5,7 @@
 // Speech can start, change and stop work. It can never approve a destructive step: a video or another person in the
 // room can say "yes" too, so that takes a click in the side panel.
 import type { PageSnapshot, RunOptions, RunResult } from '../agent/loop.ts';
+import { words } from '../contract/rank.ts';
 import { isDestructiveText } from '../contract/risk.ts';
 import { clauses, gatedElement, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
 import { achieves, asksToWrite, isOneStep, pointsBack, wasSaid } from './spoken.ts';
@@ -106,7 +107,8 @@ export class LiveSession {
   /** A clause that ran early became another command by the end of the sentence. */
   private grew(now: string, ran: Reflex): boolean {
     const r = reflexOf(now, {});
-    if (ran.kind === 'click') return false; // it was matched to one element by its full name
+    // A click was matched to one element by name. It is done again only when the final words no longer hold that name ("top" became "talk").
+    if (ran.kind === 'click') { const said = new Set(words(now)); return !words(ran.label).some((w) => said.has(w)); }
     const same = (x: Reflex): string => (x.kind === 'open' ? x.url : describe(x)).toLowerCase();
     return r === null || same(r) !== same(ran);
   }
@@ -175,8 +177,8 @@ export class LiveSession {
         while (this.queue[0]?.u === q.u && q.u.final && pointsBack(this.queue[0].text) && !isOneStep(q.text)) mine.push(this.queue.shift()!);
         const text = mine.map((x) => tidy(x.text)).filter(Boolean).join(', then ');
         if (!text) continue;
-        const task = pointsBack(q.text) && this.last ? `${text} (just before: ${this.last})` : text;
-        this.last = text;
+        const task = pointsBack(q.text) && this.last.length ? `${text} (just before: ${this.last.join(', then ')})` : text;
+        this.last = [...this.last, text].slice(-2);
         if (!await this.think(task, text, q.u)) this.queue = this.queue.filter((x) => x.u !== q.u);
       }
     } finally {
@@ -185,7 +187,8 @@ export class LiveSession {
     }
   }
 
-  private last = '';
+  /** The last two commands, for one that points back at them. */
+  private last: string[] = [];
   private read: RunResult['read'] = null;
 
   /** Run one command through the agent loop. False when the rest of the sentence should not go on after it. */
@@ -196,13 +199,13 @@ export class LiveSession {
       this.running = { task, epoch, u };
       this.pendingChange = null;
       this.d.emit({ type: 'live-state', state: 'thinking' });
-      const words = (): string => `${this.said} ${u.text} ${heard}`;
+      const spoken = (): string => `${this.said} ${u.text} ${heard}`;
       const one = task === first && isOneStep(clause);
       const r: RunResult = await this.d.run(task, {
         before, read: this.read,
         first: task === first ? (index) => { const e = gatedElement(clause, index); return e ? { thought: 'Asked for by name.', action: 'click', target: e.id, value: '', requires_approval: true } : null; } : undefined,
         finished: one ? (a, label) => achieves(clause, a, label) : undefined,
-        refuse: (a) => (a.action === 'fill' && !wasSaid(a.value, words()) && !asksToWrite(words()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
+        refuse: (a) => (a.action === 'fill' && !wasSaid(a.value, spoken()) && !asksToWrite(spoken()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
       }, () => epoch !== this.epoch).catch((e): RunResult => ({ status: epoch !== this.epoch ? 'stopped' : 'error', summary: (e as Error).message, steps: [], extracted: [] }));
       this.running = null;
       this.read = r.read ?? null;

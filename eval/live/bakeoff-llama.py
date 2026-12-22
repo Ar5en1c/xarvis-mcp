@@ -45,8 +45,8 @@ try:
         if page != last: r, ms = ask(page, n=0); reads.append(ms); last = page; ask(page + SAID + ' hello' + END, n=1)
         p = page + ('\n' + rows(g, extra) if extra else '') + SAID
         if how == 'voice':
-            wav = f"{ROOT}/eval/out/say/{g['id']}.wav"
-            if not os.path.exists(wav): os.makedirs(os.path.dirname(wav), exist_ok=True); subprocess.run(['say', '-v', 'Samantha', '--data-format=LEI16@16000', '-o', wav, g['goal']], check=True)
+            voice = os.environ.get('VOICE', 'Samantha'); wav = f"{ROOT}/eval/out/say/{'' if voice == 'Samantha' else voice + '-'}{g['id']}.wav"
+            if not os.path.exists(wav): os.makedirs(os.path.dirname(wav), exist_ok=True); subprocess.run(['say', '-v', voice, '--data-format=LEI16@16000', '-o', wav, g['goal']], check=True)
             r, ms = ask(p + marker + END, base64.b64encode(open(wav, 'rb').read()).decode())
         else: r, ms = ask(p + ' ' + g['goal'] + END)
         a = r['content'].strip(); m = re.search(r'\b(\d{3})\b', a.split('\n')[0]); t = f'e{int(m.group(1))}' if m else None; tm = r.get('timings', {})
@@ -54,7 +54,7 @@ try:
 finally:
     if srv: srv.terminate(); srv.wait()
     import shutil; shutil.rmtree(LOCK, ignore_errors=True)
-json.dump(dict(model=os.path.basename(model), how=how, style=style, results=out), open(f'{ROOT}/eval/out/bakeoff-{name}-{how}.json', 'w'), indent=1)
+json.dump(dict(model=os.path.basename(model), how=how, style=style, results=out), open(f'{ROOT}/eval/out/bakeoff-{name}-{how}{os.environ.get("VOICE", "")}.json', 'w'), indent=1)
 L = [x for x in out if x['listed']]
 print(f"{name} {how} {style}: right {sum(x['ok'] for x in out)}/48, of listed {sum(x['ok'] for x in L)}/{len(L)}; median {st.median(x['ms'] for x in out):.0f} ms, page read {st.median(reads):.0f} ms, {st.median(x['tokens'] for x in out)} tokens, new prompt tokens {st.median(x['read'] for x in out)}")
 print('by type', {k: f"{sum(x['ok'] for x in out if x['type']==k)}/{sum(x['type']==k for x in out)}" for k in ('literal', 'paraphrase', 'context')})

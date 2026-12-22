@@ -105,6 +105,16 @@ test('an address the recognizer spells another way at the end is not opened twic
   assert.deepEqual(r.acts().map((x) => x.replace(/^@\d+ /, '')), ['open https://github.com/trending', 'scroll bottom']);
 });
 
+test('a click on a name that was misheard at first is made again as what was said', async () => {
+  const r = rig({ index: { e1: { kind: 'link', label: '(Top)' }, e2: { kind: 'link', label: 'Talk' } } });
+  for (const x of ['open', 'open the', 'open the top', 'open the top page']) { r.s.hear(x, false); await r.wait(150); }
+  await r.wait(600); r.s.hear('open the Talk page', true); await r.wait(300);
+  assert.deepEqual(r.acts().map((x) => x.replace(/^@\d+ /, '')), ['click (Top)', 'click Talk']);
+  const q = rig({ index: { e2: { kind: 'link', label: 'Talk' } } });
+  await q.speak('open the talk page'); await q.wait(300);
+  assert.equal(q.acts().length, 1);
+});
+
 test('a change takes over what was still waiting in the same sentence, once', async () => {
   const r = rig({ holdRun: true });
   await r.speak('set the maximum price to 500 dollars and apply the filters', true);

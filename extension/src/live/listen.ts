@@ -3,6 +3,8 @@
 // with processLocally, and when the on-device pack is missing and can't be installed this fails instead of using a server.
 import { isStop } from './intent.ts';
 
+import { SITE_NAMES } from './intent.ts';
+
 type Recognition = EventTarget & { lang: string; continuous: boolean; interimResults: boolean; processLocally: boolean; phrases?: unknown; start(track?: MediaStreamTrack): void; abort(): void };
 type Availability = 'available' | 'downloadable' | 'downloading' | 'unavailable';
 interface RecognitionClass { new (): Recognition; available?(o: object): Promise<Availability>; install?(o: object): Promise<boolean> }
@@ -39,7 +41,7 @@ export async function listen(d: ListenDeps): Promise<Listener> {
   const track = stream.getAudioTracks()[0];
   let on = true, rec: Recognition | null = null, quick = 0;
   const off = (why?: string): void => { if (!on) return; on = false; rec?.abort(); for (const t of stream.getTracks()) t.stop(); d.onState('off', why); };
-  let names: string[] = [];
+  let names: string[] = SITE_NAMES;
   const Phrase = (globalThis as unknown as { SpeechRecognitionPhrase?: new (p: string, boost: number) => unknown }).SpeechRecognitionPhrase;
   const hint = (r: Recognition): void => { if (!Phrase || !names.length) return; try { r.phrases = names.map((w) => new Phrase(w, BOOST)); } catch { /* an older Chrome, or a pack without hints */ } };
   const begin = (): void => {
@@ -73,7 +75,7 @@ export async function listen(d: ListenDeps): Promise<Listener> {
   begin();
   track.addEventListener('ended', () => off('the microphone was disconnected'));
   d.onState('on');
-  return { off: () => off(), expect: (w) => { names = w; if (rec) hint(rec); } };
+  return { off: () => off(), expect: (w) => { names = [...SITE_NAMES, ...w]; if (rec) hint(rec); } };
 }
 
 /** Say a short line with a voice that is on this machine; silent when there is none. */

@@ -21,13 +21,16 @@ const SITES: Record<string, string> = {
   facebook: 'https://www.facebook.com/', ebay: 'https://www.ebay.com/', 'stack overflow': 'https://stackoverflow.com/', bing: 'https://www.bing.com/', whatsapp: 'https://web.whatsapp.com/', notion: 'https://www.notion.so/',
 };
 
+/** Said out loud from any page, so the recognizer always expects them. */
+export const SITE_NAMES = ['Hacker News', 'GitHub', 'YouTube', 'Gmail', 'Reddit', 'LinkedIn', 'Wikipedia', 'Hugging Face', 'Stack Overflow', 'ChatGPT'];
+
 const VERB = '(?:please )?(?:scroll|go|open|click|press|tap|hit|search|look|find|type|enter|fill|select|choose|pick|check|uncheck|tick|set|add|remove|delete|send|submit|show|read|reload|refresh|close|switch|play|book|buy|pay|apply|sort|filter|extract|write|put|accept|sign|log|next|previous|navigate|visit|take|new|turn|mark|scroll)';
 const JOIN = new RegExp(`(?:[.!?;]\\s+|,?\\s+(?:and then|then|after that|and after that|and|also)\\s+)(?=${VERB}\\b)`, 'gi');
 /** Negation, a condition or a doubt: never act on part of the sentence, let the model read all of it. */
 const HEDGED = /\b(?:don't|do not|dont|never|not|without|unless|if|except|before|instead|until|when|maybe|should i|how do|how to|what|which|why|who|where)\b/i;
 
 /** People run commands together with no "and": "set the price to 500 apply the filters". A strong verb with its object starts a new one. */
-const RUN_ON = /\s+(?=(?:apply|click|press|tap|open|scroll|set|add|remove|select|choose|turn on|turn off|submit|uncheck|sort|filter)\s+(?:the|my|on|to|all|down|up|by|a|this|that)\b)/gi;
+const RUN_ON = /\s+(?=(?:apply|click|press|tap|open|scroll|set|add|remove|select|choose|turn on|turn off|submit|uncheck|sort|filter)\s+(?:the|my|on|to|all|down|up|by|a|this|that)\b|(?:no |oh |actually |sorry )?(?:make|change) (?:that|it)\b)/gi;
 /** Clauses whose own words may contain a verb: a query, dictated text. */
 const FREE_TEXT = /^(?:search|google|look up|type|write|say|enter|find)\b/i;
 const POLITE = /^(?:(?:hey |ok |okay )?(?:xarvis|jarvis)[, ]+|okay[, ]+|ok[, ]+|so[, ]+|um+[, ]+|uh+[, ]+|now[, ]+|and[, ]+|then[, ]+|also[, ]+|please[, ]+|just[, ]+|can you[, ]+|could you[, ]+|would you[, ]+|i want you to[, ]+|i want to[, ]+|let's[, ]+|go ahead and[, ]+)+/i;

@@ -49,6 +49,7 @@ test('clauses split where a new command starts, not at every and', () => {
   assert.deepEqual(clauses('set the max price to 500 apply the filters and add the viper to the cart'), ['set the max price to 500', 'apply the filters', 'add the viper to the cart']);
   assert.deepEqual(clauses('search for how to open the door'), ['search for how to open the door']);
   assert.deepEqual(clauses('turn on outdoor seating'), ['turn on outdoor seating']);
+  assert.deepEqual(clauses('set the max price to 500 and apply the filters make that 600'), ['set the max price to 500', 'apply the filters', 'make that 600']);
 });
 
 test('stop is heard on its own, and not inside other words', () => {
