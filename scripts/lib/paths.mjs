@@ -18,4 +18,6 @@ export const BASELINE_MODEL_DIR = path.join(os.homedir(), 'MyProjects/youxai-moo
 export const MTP_FILE = process.env.XARVIS_MTP_FILE
   ?? path.join(os.homedir(), 'MyProjects/youxai-moonshot-lab/native-mtp-chrome-demo/weights/mtp-q4-hot16k.safetensors');
 export const MTP_SHA256 = '034563b4ec7dfcc89040cf872722b9231e0f74e39f2b31791c93feb1ff8e6590';
+/** Liquid's d1-2B (LFM Open License), the control picker of live voice. Optional: without the file the agent plans every step itself. */
+export const PICK_FILE = process.env.XARVIS_PICK_FILE ?? path.join(os.homedir(), 'MyProjects/youxai-moonshot-lab/live-voice-models/d1/d1-2B-Q4_K_M.gguf');
 export const PORTS = { bridge: 17890, model: 17891, fixtures: 17892 };

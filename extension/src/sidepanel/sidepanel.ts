@@ -83,7 +83,7 @@ function stepLi(ev: Extract<AgentEvent, { type: 'step' }>): HTMLLIElement {
   const tgt = document.createElement('span'); tgt.className = 'tgt';
   tgt.textContent = ev.label || (ev.action?.value ? `"${ev.action.value}"` : '');
   const meta = document.createElement('span'); meta.className = 'meta';
-  meta.textContent = `${ev.tps.toFixed(1)} tok/s${ev.repaired ? ' repaired' : ''}`;
+  meta.textContent = ev.pick ? `picked, ${Math.round(ev.pick.p * 100)}% sure, ${(ev.pick.ms / 1000).toFixed(1)} s` : `${ev.tps.toFixed(1)} tok/s${ev.repaired ? ' repaired' : ''}`;
   top.append(act, tgt, meta);
   const th = document.createElement('div'); th.className = 'thought'; th.textContent = ev.thought;
   const out = document.createElement('div'); out.className = 'out';
@@ -125,7 +125,7 @@ port.onMessage.addListener((ev: AgentEvent) => {
     setRunning(true);
   } else if (ev.type === 'step') {
     $('steps').append(stepLi(ev));
-    $('perf').textContent = `${ev.tps.toFixed(1)} tok/s, ${ev.tokens} tok, ttft ${Math.round(ev.ttftMs)} ms`;
+    if (!ev.pick) $('perf').textContent = `${ev.tps.toFixed(1)} tok/s, ${ev.tokens} tok, ttft ${Math.round(ev.ttftMs)} ms`;
   } else if (ev.type === 'run-end') {
     setRunning(false);
     const r = $('result'); r.hidden = false;

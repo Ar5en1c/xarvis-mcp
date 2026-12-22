@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// Offscreen WebGPU host: loads youxai-webgpu (vendored at e3c2f7e, 0 B WASM) with the native MTP drafter and
-// answers generate requests from the worker. Model files come from the local model server through an OPFS cache.
-import { loadDecoder, isMtpSafetensors, type DecoderEngine } from '../../vendor/youxai-webgpu/src/decoder/index.ts';
-import type { GenerateReply, ModelStatus, OffscreenRequest } from '../shared/messages.ts';
+// Offscreen WebGPU host: loads youxai-webgpu (vendored, 0 B WASM) with the native MTP drafter and answers generate
+// requests from the worker, and d1, the decision model that picks a control in live voice. Model files come from the
+// local model server through an OPFS cache.
+import { loadDecoder, isMtpSafetensors, Lfm3Engine, type DecoderEngine } from '../../vendor/youxai-webgpu/src/decoder/index.ts';
+import type { GenerateReply, ModelStatus, OffscreenRequest, PickReply } from '../shared/messages.ts';
+import { closedString } from '../live/pick.ts';
 import { opfsFetch } from './opfsFetch.ts';
 import { buildMessages, type ChatMsg } from '../contract/prompt.ts';
 
@@ -63,6 +65,37 @@ async function load(req: Extract<OffscreenRequest, { type: 'load' }>): Promise<M
   return status;
 }
 
+let picker: Lfm3Engine | null = null;
+let pickerLoading: Promise<ModelStatus> | null = null;
+/** d1 is loaded after the planning model and never holds it up: until it is ready, or if it can't load, steps are planned as before. */
+async function loadPicker(req: Extract<OffscreenRequest, { type: 'load-picker' }>): Promise<ModelStatus> {
+  if (picker) return status;
+  const t0 = performance.now(), base = req.url.slice(0, req.url.lastIndexOf('/') + 1);
+  emit({ picker: { state: 'loading' } });
+  try {
+    const get = req.opfs ? opfsFetch([base], (i, o) => fetch(i, o), () => {}).fetch : undefined;
+    const e = await Lfm3Engine.loadGguf(req.url, { maxContext: 2048, fetch: get });
+    const q = (n: number) => ({ state: { page: '', 'the person said': 'open the first page' }, instructions: 'Which control on the page does the person want to use first?', options: Array.from({ length: n }, (_, i) => ({ key: `e${i + 1}`, description: `link "page ${i + 1}"` })) });
+    await e.decide(q(4)); await e.decide(q(30)); // compile the kernels now, for a short and a usual length
+    picker = e;
+    emit({ picker: { state: 'ready', loadMs: Math.round(performance.now() - t0), bufferMB: Math.round(e.bufferBytes / 1e6) } });
+  } catch (e) {
+    emit({ picker: { state: 'error', error: (e as Error).message } });
+  }
+  return status;
+}
+
+async function pick(req: Extract<OffscreenRequest, { type: 'pick' }>): Promise<PickReply> {
+  const no = (error: string): PickReply => ({ ok: false, choice: '', p: 0, ms: 0, error });
+  if (!picker) return no('picker not loaded');
+  if (busy) return no('model busy');
+  busy = true; cancelled = false;
+  try {
+    const a = await picker.decide(req.question);
+    return cancelled ? no('cancelled') : { ok: true, choice: a.choice, p: a.probabilities[a.choice], ms: Math.round(a.ms), promptTokens: a.promptTokens };
+  } catch (e) { return no((e as Error).message); } finally { busy = false; }
+}
+
 /**
  * Every prompt starts with the same system text, so its state is computed once and restored for each step. A recurrent
  * model can only restore a prefix it saved at exactly that length: the shared part is found by comparing two prompts.
@@ -108,6 +141,7 @@ async function generate(req: Extract<OffscreenRequest, { type: 'generate' }>): P
     // continueWith: one more user turn on the exact tokens of the last reply, so only that turn has to be read.
     const turn = req.continueWith !== undefined && lastIds ? engine.tok.encodePrompt([{ role: 'system', content: '' }, { role: 'user', content: req.continueWith }], { escapeSpecialTokens: true }) : null;
     const ids = turn && lastIds ? [...lastIds, ...engine.tok.encode('<|im_end|>\n'), ...turn.slice(engine.tok.encode('<|im_start|>system\n<|im_end|>\n').length)] : fresh;
+    if (req.replyStart) ids.push(...engine.tok.encode(req.replyStart));
     // structured: the contract's keys are forced in canonical compact form (engine JSON teleport). The engine runs that
     // path without a drafter, so it is the repair turn's mode, not the default.
     const tp = req.structured ? teleport() : null;
@@ -119,14 +153,15 @@ async function generate(req: Extract<OffscreenRequest, { type: 'generate' }>): P
     const times: number[] = [];
     const out: number[] = [];
     let text = '';
-    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: req.jsonMode ?? true, ...opts, ...save })) {
+    for await (const ch of engine.generateIds(ids, { maxNewTokens: req.maxNewTokens, jsonMode: req.replyStart ? false : req.jsonMode ?? true, ...opts, ...save })) {
       times.push(performance.now() - t0);
       out.push(ch.token);
       text = ch.text;
-      if (cancelled) break;
+      if (cancelled || (req.replyStart && closedString(text) !== null)) break;
     }
+    if (req.replyStart) text = closedString(text) ?? '';
     if (cancelled) return { ok: false, text: '', tokens: times.length, tps: 0, ttftMs: 0, ms: performance.now() - t0, tau: null, stop: 'cancelled', error: 'cancelled' };
-    lastIds = [...ids, ...out];
+    lastIds = req.replyStart ? null : [...ids, ...out];
     const n = times.length;
     const tps = n > 1 ? ((n - 1) / (times[n - 1] - times[0])) * 1000 : 0;
     const st = engine.lastEagleStats as { tokens: number; passes: number } | null;
@@ -145,5 +180,7 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, sender, reply) => {
   if (msg.type === 'load') { loading ??= load(msg).finally(() => { loading = null; }); loading.then(reply); return true; }
   if (msg.type === 'cancel') { cancelled = busy; reply({ cancelled: busy }); return false; }
   if (msg.type === 'generate') { generate(msg).then(reply); return true; }
+  if (msg.type === 'load-picker') { pickerLoading ??= loadPicker(msg).finally(() => { pickerLoading = null; }); pickerLoading.then(reply); return true; }
+  if (msg.type === 'pick') { pick(msg).then(reply); return true; }
   return false;
 });

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Public surface of the decoder family engine: Llama 3.2, Qwen3, Phi-4-mini and SmolLM3 over
-// purrview-g32 weights (tools/export_g32.py). The model comes from the served config.json.
+// purrview-g32 weights (tools/export_g32.py), or straight from a standard .gguf (loadGguf). The model comes from the served
+// config.json, or from the GGUF's own metadata.
 import { Qwen3Engine, type EngineOptions } from './engine';
 export {
   Qwen3Engine, Qwen3Engine as DecoderEngine, type EngineOptions as DecoderEngineOptions, isSubgroupSizeSupported,
   DecoderVramTracker, decoderKvBytes, decoderKvRowBytes, decoderPrefixLayout, decoderScratchBytes, decoderActivationBytes,
-  resolvePrefixCacheOptions, resolveGemmOptions, createDecoderPrefixCopyBackend,
+  resolvePrefixCacheOptions, resolveGemmOptions, createDecoderPrefixCopyBackend, ggufFingerprintSource, generateManyBufferPlan,
   type DecoderVramReport, type DecoderVramCategory, type DecoderLiveKv, type DecoderPrefixRequest, type DecoderGenerateOptions,
 } from './engine';
 export {
@@ -47,3 +48,53 @@ export {
   parseScoreHead, applyScoreHead, f16ToF32,
   type LinearScoreHead,
 } from './scoreHead';
+
+// Unmerged LoRA hot-swap (src/decoder/lora.ts): Qwen3Engine.loadLoraAdapter / setActiveLora / unloadLoraAdapter / getActiveLora / listLoraAdapters over PEFT adapters.
+export {
+  parsePeftAdapter, createSyntheticLoraAdapter, exportPeftAdapter, readSafetensors, writeSafetensors, tensorToF32, loraModuleDims, loraLayerModules, loraScale, loraKey, loraStats, packLoraWeights, resolveLoraSource,
+  loraApplyRef, swigluLoraRef, loraDownWgsl, loraUpWgsl, loraSiluMulWgsl, loraDownParams, loraUpParams, loraDownGrid, loraUpGrid, loraName, loraTm, loraRj, transposeLoraB, buildLoraSitePack, LORA_SITE_MODS_MAX, loraToEngineOrder, deltaHeadSource, LORA_RJ_MAX, LORA_TM_MAX, LORA_WORKGROUP_BYTES, LORA_DENSE_MODULES, LORA_DELTA_MODULES,
+  type LoraSource, type LoraAdapterData, type LoraPair, type LoraKernelOpts, type LoraModuleName,
+} from './lora';
+export { verifyLoraKernels, type LoraSelfTestRow } from './gguf/loraSelftest';
+
+// v0.4 persistent prefix state (src/decoder/prefixState.ts, prefixOpfs.ts): Qwen3Engine.warm / exportPrefix / importPrefix, blobs kept in the browser's OPFS.
+export {
+  PREFIX_STATE_MAGIC, PREFIX_STATE_VERSION, PrefixStateError, prefixPayloadBytes, prefixPayloadParts, prefixFingerprint, encodePrefixState, decodePrefixState, validatePrefixState,
+  type PrefixStateLayout, type PrefixStateHeader, type PrefixStateErrorCode, type PrefixPayloadPart, type DecodedPrefixState, type PrefixStateExpect,
+} from './prefixState';
+export { hasOpfs, savePrefixToOpfs, loadPrefixFromOpfs, deletePrefixFromOpfs, listPrefixesInOpfs, prefixOpfsFileName, PREFIX_OPFS_DIR } from './prefixOpfs';
+
+// v0.4 generateMany (src/decoder/generateMany.ts): Qwen3Engine.generateMany (N streams, one batched trunk pass a step, per-column LoRA) and generateFields.
+export {
+  findStop, splitSharedPrefix, fieldQuestion, fieldStops, parseFieldValue, assembleFields, checkFields,
+  type GenerateManyStream, type GenerateManyOptions, type GenerateManyFinish, type GenerateManyStreamResult, type GenerateManyMetrics, type GenerateManyResult,
+  type FieldType, type FieldSpec, type FieldResult, type GenerateFieldsResult,
+} from './generateMany';
+export { planLoraColumnGroups, type LoraColumnGroup, type LoraColumnPlan } from './lora';
+export { MS_MAX_COLS } from './kernels/deltanet';
+
+// Direct GGUF loading (src/decoder/gguf): standard Hugging Face `.gguf` files with no export step; the weights stay in GGML blocks on the GPU.
+import type { GgufSource } from './gguf/reader';
+import type { GgufLoadOptions } from './gguf/load';
+export {
+  parseGguf, toByteSource, bytesSource, blobSource, httpRangeSource, GGML, GGML_TYPES, ggmlTypeName, rowBytes, type GgufSource, type GgufFile, type GgufTensorInfo, type ByteSource,
+} from './gguf/reader';
+export { ggufToConfig, GGUF_DENSE_ARCHS, GGUF_HYBRID_ARCHS, type GgufModelInfo } from './gguf/config';
+export { ggufTokenizer, preTokenizerFor } from './gguf/tokenizer';
+export { loadGgufModel, loadGgufMtpSideLoad, checkMtpSideLoadFile, checkMtpSideLoadFits, MTP_SIDELOAD_MATCH_KEYS, unpermuteRopeRows, type GgufModel, type GgufLoadOptions, type GgufMtpSideLoad } from './gguf/load';
+export { dequantTensor, repackForGpu, gpuQuant, GPU_QUANTS, SUPPORTED_GGML_TYPES, f16ToF32 as ggufF16ToF32, f32ToF16 as ggufF32ToF16 } from './gguf/dequant';
+export { ggmlGemvWgsl, ggmlGemvGenericWgsl, ggmlQ1GemvWgsl, ggmlQ2GemvWgsl, ggmlQ2McWgsl, q2McGeom, q2McEligible, Q2_MC_KL, GGML_GEMV_MAX_C, Q2_FAST, ggmlGemvRowTile, ggmlGemvGrid, ggmlGemvParams, ggmlEmbedWgsl, ggmlGemvName, type GgmlGemvOpts, type Q1FastVariant, type Q2FastVariant, type Q2McGeom } from './gguf/wgsl';
+export { ggmlGemmWgsl, ggmlGemmName, ggmlGemmGrid, ggmlGemmTile, ggmlGemmShort, GGML_GEMM_SHORT_T, type GgmlGemmOpts } from './gguf/gemm';
+export { ggmlBlkWgsl, ggmlBlkName, ggmlBlkGrid, ggmlBlkPlan, GGML_BLK_FULL, GGML_BLK_SHORT, ggmlBlkTile, ggmlBlkSharedBytes, type GgmlBlkOpts, type GgmlBlkGeom } from './gguf/gemmBlk';
+export { verifyGgmlKernels, randomBlocks, type SelfTestRow } from './gguf/selftest';
+export { readHadamardMeta, hadamardWgsl, hadamardParams, hadamardGrid, hadamardName, hadamardStages, HADAMARD_MAX_BLOCK, HADAMARD_STAGE_BLOCK, hadamardForwardRef, hadamardInverseRef, whtBlocksInPlace, signOffset, gdnPermSource, type HadamardMeta, type GdnPerm } from './gguf/hadamard';
+
+// Liquid LFM3 (src/decoder/lfm3): LFM3-Omni's text trunk and the d1 decision model, from their GGUFs.
+export { Lfm3Engine, type Lfm3Options, type Lfm3Checkpoint } from './lfm3/engine';
+export { readLfm3Config, type Lfm3Config } from './lfm3/config';
+export { decisionPrompt, decisionAnswer, type Lfm3Question, type Lfm3Answer } from './lfm3/decision';
+
+/** Load a standard `.gguf` (URL, ArrayBuffer, Blob / File) directly: no export step, no WASM. Defaults match `loadDecoder` (drafting off); GGUF prefill runs the tiled GGML GEMM in 256 token chunks. */
+export function loadGguf(source: GgufSource, opts: EngineOptions & GgufLoadOptions = {}): Promise<Qwen3Engine> {
+  return Qwen3Engine.loadGguf(source, { draft: 0, ...opts });
+}

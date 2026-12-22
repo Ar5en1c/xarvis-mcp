@@ -19,12 +19,16 @@ export function spokenWords(s: string): string {
 /** One command that one action finishes: "apply the filters", "set the price to 500". Not a list of values, not a search for something. */
 export function isOneStep(clause: string): boolean {
   const c = spokenWords(tidy(clause)).trim();
-  if (!ONE.test(c) || c.split(' ').length > 14) return false;
+  return ONE.test(c) && oneThing(c);
+}
+/** Not a list of values: at most one "to", "is" or "as", no "and". */
+export function oneThing(c: string): boolean {
+  if (c.split(' ').length > 14) return false;
   return (c.match(/ (?:to|is|as) /g)?.length ?? 0) <= (/ to (?:the |my |your )?(?:cart|bag|list|page|bottom|top|favorites|wishlist)\b/.test(c) ? 2 : 1) && !/ and /.test(c.replace(/^\S+ /, ' '));
 }
 
-/** Whether a clause points back at the one before it ("open it", "click that one"). */
-export const pointsBack = (clause: string): boolean => /\b(?:it|that|them|those|this one|that one|the first one|there)\b/i.test(tidy(clause)) && !/\b(?:that|this) (?:page|site|tab)\b/i.test(clause);
+/** Whether a clause points back at the one before it ("open it", "click that one"). Not "tickets that are resolved". */
+export const pointsBack = (clause: string): boolean => /\b(?:it|them|those|this one|that one|the first one|there)\b|^(?:\S+ )?that\b|\bthat$/i.test(tidy(clause)) && !/\b(?:that|this) (?:page|site|tab)\b/i.test(clause);
 
 const share = (a: string[], b: Set<string>): number => (a.length ? a.filter((w) => b.has(w)).length / a.length : 0);
 
@@ -43,6 +47,12 @@ export function achieves(clause: string, a: Action, label: string): boolean {
   }
   if (a.action === 'check') return share(l, c) >= 0.5;
   return false;
+}
+
+/** Whether every number in a command is in what was just done. One that isn't is another thing that was asked for. */
+export function answersNumbers(clause: string, label: string, value: string): boolean {
+  const has = spokenWords(`${label} ${value}`);
+  return (spokenWords(clause).match(/\d[\d.,-]*/g) ?? []).every((n) => has.includes(n));
 }
 
 /** Whether a typed value came from the person: its words, its number or its date are in what was said. */

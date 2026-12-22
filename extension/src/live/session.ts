@@ -8,6 +8,7 @@ import type { PageSnapshot, RunOptions, RunResult } from '../agent/loop.ts';
 import { words } from '../contract/rank.ts';
 import { isDestructiveText } from '../contract/risk.ts';
 import { clauses, gatedElement, isStop, reflexOf, tidy, type Reflex } from './intent.ts';
+import { isPick } from './pick.ts';
 import { achieves, answerWasSaid, correction, isOneStep, pointsBack, type Did } from './spoken.ts';
 
 export type LiveEvent =
@@ -204,10 +205,11 @@ export class LiveSession {
       this.pendingChange = null;
       this.d.emit({ type: 'live-state', state: 'thinking' });
       const spoken = (): string => `${this.said} ${u.text} ${heard}`;
-      const one = task === first && isOneStep(clause);
+      const pick = task === first && first === clause && isPick(clause), one = task === first && (pick || isOneStep(clause));
       const r: RunResult = await this.d.run(task, {
         before, read: this.read,
         first: task === first ? (index) => { const e = gatedElement(clause, index); return e ? { thought: 'Asked for by name.', action: 'click', target: e.id, value: '', requires_approval: true } : null; } : undefined,
+        pick,
         finished: one ? (a, label) => achieves(clause, a, label) : undefined,
         refuse: (a, label, entry) => (!answerWasSaid(a, label, entry, spoken()) ? 'the user did not say this. Leave it empty and do the rest of the TASK, or reply done' : null),
       }, () => epoch !== this.epoch).catch((e): RunResult => ({ status: epoch !== this.epoch ? 'stopped' : 'error', summary: (e as Error).message, steps: [], extracted: [] }));

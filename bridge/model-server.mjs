@@ -7,16 +7,17 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MODEL_DIR, MTP_FILE, PORTS } from '../scripts/lib/paths.mjs';
+import { MODEL_DIR, MTP_FILE, PICK_FILE, PORTS } from '../scripts/lib/paths.mjs';
 
 const MODEL_FILES = new Set(['config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja', 'vocab_keep.json', 'model.safetensors']);
 
-export function resolveFile(urlPath, modelDir = MODEL_DIR, mtpFile = MTP_FILE) {
+export function resolveFile(urlPath, modelDir = MODEL_DIR, mtpFile = MTP_FILE, pickFile = PICK_FILE) {
   const parts = urlPath.split('?')[0].split('/').filter(Boolean);
   if (parts.length !== 2) return null;
   const [dir, name] = parts;
   if (dir === 'model' && MODEL_FILES.has(name)) return path.join(modelDir, name);
   if (dir === 'mtp' && name === path.basename(mtpFile)) return mtpFile;
+  if (dir === 'pick' && name === path.basename(pickFile)) return pickFile;
   return null;
 }
 

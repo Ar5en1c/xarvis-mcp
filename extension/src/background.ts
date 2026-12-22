@@ -2,13 +2,15 @@
 // Service worker: one control surface for humans (side panel) and local agents (bridge WebSocket on 127.0.0.1).
 // Owns the agent loop, the approval gate, the offscreen WebGPU host and the content script plumbing.
 import type { Action, SnapshotIndex } from './contract/contract.ts';
-import { runTask, type ApprovalCard, type RunResult, type StepRecord } from './agent/loop.ts';
+import { runTask, type ApprovalCard, type PageSnapshot, type Picked, type RunResult, type StepRecord } from './agent/loop.ts';
 import { actWithGate } from './agent/actgate.ts';
-import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, SnapshotReply } from './shared/messages.ts';
+import type { AgentEvent, ContentRequest, GenerateReply, ModelStatus, PickReply, SnapshotReply } from './shared/messages.ts';
 import { buildMessages, type ChatMsg } from './contract/prompt.ts';
 import type { RunOptions, Turn } from './agent/loop.ts';
 import { LiveSession } from './live/session.ts';
 import type { Reflex } from './live/intent.ts';
+import { isPick, optionQuestion, PICK_MIN, PICK_SURE, pickedAction, pickQuestion, valueStart, type PickQuestion } from './live/pick.ts';
+import { answersNumbers } from './live/spoken.ts';
 
 const BRIDGE_URL = 'ws://127.0.0.1:17890';
 const DEFAULTS = {
@@ -21,6 +23,9 @@ const DEFAULTS = {
   maxNewTokens: 96,
   /** Answer follow-up steps on a page the model already read with one short turn instead of the whole prompt. */
   fastTurns: true,
+  /** Live voice: Liquid's d1 picks the first control of a command. Loaded after the planning model, about 1.4 GB more GPU memory. */
+  picker: true,
+  pickerUrl: 'http://127.0.0.1:17891/pick/d1-2B-Q4_K_M.gguf',
   /** Pairing secret for the local bridge (bridge/mcp-server.mjs --print-token). Empty: the bridge stays off. */
   bridgeToken: '',
 };
@@ -146,6 +151,12 @@ async function loadModel(): Promise<ModelStatus> {
   return model;
 }
 
+async function loadPicker(): Promise<void> {
+  const s = await settings();
+  if (!s.picker || model.state !== 'ready' || (model.picker && model.picker.state !== 'error')) return;
+  await chrome.runtime.sendMessage({ to: 'offscreen', type: 'load-picker', url: s.pickerUrl, opfs: s.opfs });
+}
+
 /** Drop the GPU model (closes the offscreen document); the next load reads the OPFS copy. */
 async function unloadModel(): Promise<void> {
   assertIdle();
@@ -173,13 +184,15 @@ async function readPageAhead(page: string): Promise<void> {
 }
 
 /** The first reply to a task, asked for before the sentence was final. Used only if the task and the page turn out the same. */
-let primed: { key: string; reply: Promise<GenerateReply | undefined> } | null = null;
+let primed: { key: string; reply?: Promise<GenerateReply | undefined>; pick?: Promise<Picked | null> } | null = null;
 const primeKey = (task: string, page: string, more?: string): string => JSON.stringify([task, page, more ?? '']);
 async function primeTask(task: string): Promise<void> {
   if (model.state !== 'ready' || busy || run || pending.size) return;
   const p = await whenFree('look', () => lookNow(task));
   const key = primeKey(task, p.text, p.more);
-  if (primed?.key === key || ahead?.page !== p.text) return;
+  if (primed?.key === key) return;
+  if (model.picker?.state === 'ready' && isPick(task)) { dropPrimed(); primed = { key, pick: pickNow(task, p).catch(() => null) }; return; }
+  if (ahead?.page !== p.text) return;
   dropPrimed();
   const s = await settings();
   primed = { key, reply: inTurn(() => chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages: aheadMessages(p.text, task, p.more), maxNewTokens: s.maxNewTokens, turbo: s.turbo, keepPage: true })) as Promise<GenerateReply | undefined> };
@@ -188,7 +201,7 @@ function dropPrimed(): void { if (primed) { primed = null; chrome.runtime.sendMe
 
 async function generate(messages: ChatMsg[], o: { structured?: boolean; turn?: Turn } = {}): Promise<GenerateReply> {
   const t = o.turn, hit = primed && t && t.step === 1 && t.follow === undefined && primed.key === primeKey(t.task, t.page, t.more) ? primed : null;
-  if (hit) { primed = null; const r = await hit.reply; if (r?.ok) return r; } else dropPrimed();
+  if (hit?.reply) { primed = null; const r = await hit.reply; if (r?.ok) return r; } else dropPrimed();
   return inTurn(() => generateNow(messages, o));
 }
 async function generateNow(messages: ChatMsg[], o: { structured?: boolean; turn?: Turn }): Promise<GenerateReply> {
@@ -201,6 +214,39 @@ async function generateNow(messages: ChatMsg[], o: { structured?: boolean; turn?
   const r: GenerateReply = await chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages: msgs, maxNewTokens: s.maxNewTokens, turbo: s.turbo, structured: o.structured === true, ...fast });
   if (!r?.ok) throw Error(r?.error ?? 'generate failed');
   return r;
+}
+
+/** One question to d1. Null when it can't answer or is more likely wrong than right. */
+async function ask(question: PickQuestion | null): Promise<PickReply | null> {
+  if (!question) return null;
+  const r: PickReply | undefined = await inTurn(() => chrome.runtime.sendMessage({ to: 'offscreen', type: 'pick', question }));
+  return r?.ok && r.p >= PICK_MIN ? r : null;
+}
+/** The first control of a command from d1, and what to do with it: the option of a menu from d1 too, text to type from the planning model. */
+async function pickNow(task: string, page: PageSnapshot): Promise<Picked | null> {
+  const t0 = performance.now(), a = await ask(pickQuestion(task, page));
+  const act = a && pickedAction(task, a.choice, page);
+  if (!a || !act) return null;
+  let value = act.value, p = a.p, ends = act.ends;
+  const entry = page.index[a.choice];
+  if (act.action === 'select') {
+    const o = await ask(optionQuestion(task, entry));
+    if (!o) return null;
+    value = o.choice; p = Math.min(p, o.p); ends = answersNumbers(task, entry.label, value);
+  } else if (value === null) {
+    const messages = ahead?.page === page.text ? aheadMessages(page.text, task, page.more) : buildMessages(task, 1, 12, [], page.more ? `${page.text}\n${page.more}` : page.text);
+    const r: GenerateReply | undefined = await inTurn(() => chrome.runtime.sendMessage({ to: 'offscreen', type: 'generate', messages, maxNewTokens: 48, turbo: true, replyStart: valueStart(a.choice) }));
+    if (!r?.ok || !r.text.trim()) return null;
+    value = r.text;
+  }
+  return { action: { thought: `Picked by d1, ${Math.round(p * 100)}% sure.`, action: act.action, target: a.choice, value: value ?? '', requires_approval: false }, p, ms: Math.round(performance.now() - t0), sure: p >= PICK_SURE, ends };
+}
+async function pickStep(task: string, page: PageSnapshot): Promise<Picked | null> {
+  if (model.picker?.state !== 'ready') return null;
+  const hit = primed?.pick && primed.key === primeKey(task, page.text, page.more) ? primed.pick : null;
+  if (hit) { primed = null; return hit; }
+  dropPrimed();
+  return pickNow(task, page);
 }
 
 // ------------------------------------------------------------------ approval gate
@@ -266,12 +312,13 @@ async function runOnTabInner(task: string, tabHint: string | undefined, source: 
     result = await runTask(task, {
       // The task is the goal: when the page does not fit the budget, the snapshot keeps what matches the task.
       snapshot: async () => { const r = await snapshot(tabId, false, o.live ? { more: task } : { goal: task }); gen = r.gen; return { text: r.text, index: r.index, more: r.more }; },
+      pick: o.live ? pickStep : undefined,
       generate: async (m, g0) => { const g = await generate(m, g0); perf.tokens += g.tokens; perf.genMs += g.ms; perf.tpsSum += g.tps; perf.gens++; return g; },
       execute: (a, approved, card) => executeOn(tabId, a, approved, card && { ...card, url: approvedUrl }, gen),
       requestApproval: async (a, card) => { approvedUrl = (await chrome.tabs.get(tabId)).url; return requestApproval(id, a, card, approvedUrl ?? '', source); },
       onStep: (r) => {
         run?.steps.push(r);
-        emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail });
+        emit({ type: 'step', runId: id, step: r.step, thought: r.action?.thought ?? '', action: r.action, label: r.label, outcome: r.outcome, tps: r.tps, tokens: r.tokens, ttftMs: r.ttftMs, repaired: r.repaired, approvalForced: r.approvalForced, detail: r.detail, pick: r.pick });
       },
       shouldStop: () => run?.id !== id || run.stop || o.stopped?.() === true,
     }, Math.max(1, Math.min(40, Math.floor(maxSteps ?? s.maxSteps))), o);
@@ -374,7 +421,7 @@ function startLive(): void {
     later: (ms, fn) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); },
   });
   emit({ type: 'live-state', state: 'listening' });
-  loadModel().then(() => aheadSoon()).catch(() => {});
+  loadModel().then(async () => { aheadSoon(); await loadPicker(); }).catch(() => {});
 }
 function stopLive(): void { live?.off(); live = null; }
 

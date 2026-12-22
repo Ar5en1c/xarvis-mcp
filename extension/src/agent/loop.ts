@@ -30,12 +30,25 @@ export interface RunOptions {
   first?(index: SnapshotIndex): Action | null;
   /** Code's own check that this action, which ran, is all the task asked for. */
   finished?(a: Action, label: string): boolean;
+  /** The task is one control to pick, so the picker gets the first step (AgentDeps.pick). */
+  pick?: boolean;
   /** A reason not to run this action, told to the model as the step's outcome. */
   refuse?(a: Action, label: string, entry?: SnapshotIndex[string]): string | null;
 }
 
+/** A first step from the decision model. It is verified and gated like any other action. */
+export interface Picked {
+  action: Action; p: number; ms: number;
+  /** Sure enough to count as said: the caller's refuse check is not asked, except about typed text. */
+  sure: boolean;
+  /** This step is all that was asked for. */
+  ends: boolean;
+}
+
 export interface AgentDeps {
   snapshot(): Promise<PageSnapshot>;
+  /** Null when it can't tell, and then generate takes the step. */
+  pick?(task: string, page: PageSnapshot): Promise<Picked | null>;
   /** structured: the repair turn, where the runtime may force the contract's key spans. */
   generate(messages: ChatMsg[], o?: { structured?: boolean; turn?: Turn }): Promise<GenOut>;
   /**
@@ -64,6 +77,8 @@ export interface StepRecord {
   approvalForced: boolean;
   approved: boolean | null;
   data?: unknown;
+  /** The decision model chose this step: how sure it was, and how long it took. */
+  pick?: { p: number; ms: number };
   /** When the page action began (Date.now()), if there was one. */
   startedAt?: number;
 }
@@ -120,7 +135,11 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
       try { return await deps.generate(m, o); } catch (e) { if (deps.shouldStop?.()) return null; throw e; }
     };
     const known = step === 1 ? opts.first?.(snap.index) : null;
-    let gen: GenOut | null = known ? { text: JSON.stringify(known), tokens: 0, tps: 0, ttftMs: 0 } : await ask(msgs, { turn: { task, step, page: snap.text, more: snap.more, follow } });
+    let picked = step === 1 && !known && opts.pick && deps.pick ? await deps.pick(task, snap).catch(() => null) : null;
+    if (deps.shouldStop?.()) return end('stopped', 'stopped by the user');
+    if (picked && !verifyAction(JSON.stringify(picked.action), snap.index).ok) picked = null;
+    const code = known ?? picked?.action;
+    let gen: GenOut | null = code ? { text: JSON.stringify(code), tokens: 0, tps: 0, ttftMs: picked?.ms ?? 0 } : await ask(msgs, { turn: { task, step, page: snap.text, more: snap.more, follow } });
     if (!gen || deps.shouldStop?.()) return end('stopped', 'stopped by the user');
     let v = verifyAction(gen.text, snap.index);
     let repaired = false, tokens = gen.tokens;
@@ -133,6 +152,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
       repaired = true;
     }
     const rec: StepRecord = { step, raw: gen.text, action: v.action, label: '', outcome: '', detail: '', tokens, tps, ttftMs, tau, repaired, approvalForced: v.approval_forced, approved: null };
+    if (picked) rec.pick = { p: picked.p, ms: picked.ms };
     if (!v.ok || !v.action) {
       rec.outcome = `invalid: ${v.errors[0]}`;
       history.push({ action: '?', target: null, value: '', outcome: rec.outcome });
@@ -156,13 +176,13 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
       rec.outcome = 'failed: same step three times'; steps.push(rec); deps.onStep?.(rec);
       return end('stuck', `stopped: ${a.action} ${a.target ?? ''} repeated three times`);
     }
-    const no = opts.refuse?.(a, rec.label, a.target ? snap.index[a.target] : undefined);
+    const no = picked?.sure && a.action !== 'fill' ? null : opts.refuse?.(a, rec.label, a.target ? snap.index[a.target] : undefined);
     if (no) {
       rec.outcome = `failed: ${no}`; rec.detail = no;
       history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
       steps.push(rec); deps.onStep?.(rec);
       if (++refused >= 3) return end('done', '');
-      if (!repaired) read = { page: snap.text, outcome: rec.outcome };
+      if (!repaired && !picked) read = { page: snap.text, outcome: rec.outcome };
       continue;
     }
     let approved = false;
@@ -201,9 +221,9 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
     const dt = r.ok && r.data !== undefined ? dataText(r.data) : '';
     const seen = dt ? `${rec.outcome}: ${dt}` : rec.outcome;
     history.push({ action: a.action, target: a.target, value: a.value, outcome: seen });
-    if (!repaired && !known) read = { page: snap.text, outcome: seen };
+    if (!repaired && !code) read = { page: snap.text, outcome: seen };
     steps.push(rec); deps.onStep?.(rec);
-    if (r.ok && opts.finished?.(a, rec.label)) return end('done', '');
+    if (r.ok && (picked?.ends || opts.finished?.(a, rec.label))) return end('done', '');
   }
   return end('max_steps', `reached ${maxSteps} steps`);
 }
