@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Checks that tie the model's actions to what was actually said. Pure code, no model: when a one step command is finished,
 // and whether a value about to be typed came from the person.
-import type { Action } from '../contract/contract.ts';
+import type { Action, IndexEntry } from '../contract/contract.ts';
 import { words } from '../contract/rank.ts';
 import { spokenUrl, tidy } from './intent.ts';
 
@@ -61,6 +61,24 @@ export function wasSaid(value: string, heard: string): boolean {
   const w = v.replace(/[^\p{L}\p{N}@.$%+-]+/gu, ' ').trim().split(' ').filter(Boolean);
   return w.length > 0 && w.every((x) => said.includes(` ${x} `));
 }
+
+/**
+ * Whether an answer about to be given on a form (typed, chosen or ticked) came from the person. A choice may use other
+ * words than they did ("cheapest" for "Price: low to high"), so it needs one word of theirs in the choice or its field,
+ * and every number in it. "Yes" on a question nobody mentioned has neither.
+ */
+export function answerWasSaid(a: Action, label: string, entry: IndexEntry | undefined, heard: string): boolean {
+  if (a.action === 'fill') return wasSaid(a.value, heard) || asksToWrite(heard);
+  const ticks = a.action === 'check' || (a.action === 'click' && (entry?.kind === 'checkbox' || entry?.kind === 'radio'));
+  if (a.action !== 'select' && !ticks) return true;
+  const said = new Set(words(spokenWords(heard))), choice = ticks ? label : a.value;
+  if (/\d/.test(choice) && !wasSaid(choice, heard) && !(choice.match(/\d+/g) ?? []).every((n) => said.has(n))) return false;
+  const shared = (t: string): number => new Set(words(spokenWords(t)).filter((w) => said.has(w) && !GENERIC.has(w))).size;
+  // The question around a "Yes" is long, so one word in common ("work") is not enough to have meant it.
+  return shared(choice) > 0 || shared(label) > 0 || (ticks && shared(entry?.ctx ?? '') >= 2);
+}
+/** Words too common in commands and questions to show that this one was meant. */
+const GENERIC = new Set(['set', 'fill', 'my', 'name', 'form', 'page', 'whole', 'me', 'show', 'only', 'yes', 'no', 'select', 'choose', 'add', 'all', 'have', 'do', 'will', 'can']);
 
 /** The person asked for words to be written for them, so the value will be new text. */
 export const asksToWrite = (heard: string): boolean => /\b(?:write|draft|compose|reply|respond|summari[sz]e|rewrite|describe|explain|come up with|make up|generate)\b/i.test(heard);

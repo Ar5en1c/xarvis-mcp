@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { achieves, isOneStep, pointsBack, wasSaid } from '../extension/src/live/spoken.ts';
+import { answerWasSaid, achieves, isOneStep, pointsBack, wasSaid } from '../extension/src/live/spoken.ts';
 import type { Action } from '../extension/src/contract/contract.ts';
 const A = (action: Action['action'], value = ''): Action => ({ thought: '', action, target: 'e1', value, requires_approval: false });
 
@@ -43,4 +43,20 @@ test('a field that covers only part of the sentence does not finish it', () => {
   assert.equal(achieves('Set the city to Lisbon', a, 'City'), true);
   assert.equal(achieves('set the max price to 500 dollars', { ...a, value: '500' }, 'Max price ($)'), true);
   assert.equal(achieves('show me only the overdue invoices', { ...a, action: 'select', value: 'Overdue' }, 'Status'), true);
+});
+
+test('nothing is ticked or chosen on a form that the person did not say', () => {
+  const heard = 'My first name is Sam and my last name is Rivera fill that in and set my experience to 6 to 9 years';
+  const act = (action: 'check' | 'select' | 'click', value: string) => ({ thought: '', action, target: 'e1', value, requires_approval: false });
+  const work = { kind: 'radio' as const, label: 'Yes', ctx: 'Are you authorized to work in the US? Yes No' };
+  assert.equal(answerWasSaid(act('check', 'true'), 'Yes', work, heard), false);
+  assert.equal(answerWasSaid(act('click', ''), 'Yes', work, heard), false);
+  assert.equal(answerWasSaid(act('check', 'true'), 'Yes', work, 'my work email is sam at example dot com'), false);
+  assert.equal(answerWasSaid(act('check', 'true'), 'Yes', work, 'yes I am authorized to work in the US'), true);
+  assert.equal(answerWasSaid(act('select', '3-5'), 'Years of experience', { kind: 'select', label: 'Years of experience' }, heard), false);
+  assert.equal(answerWasSaid(act('select', '6-9'), 'Years of experience', { kind: 'select', label: 'Years of experience' }, heard), true);
+  assert.equal(answerWasSaid(act('select', 'Price: low to high'), 'Sort by', { kind: 'select', label: 'Sort by' }, 'sort by the cheapest'), true);
+  assert.equal(answerWasSaid(act('select', 'Overdue'), 'Status', { kind: 'select', label: 'Status' }, 'show me only the overdue invoices'), true);
+  assert.equal(answerWasSaid(act('check', 'true'), 'Outdoor seating', { kind: 'checkbox', label: 'Outdoor seating' }, 'turn on outdoor seating'), true);
+  assert.equal(answerWasSaid(act('click', ''), 'Apply filters', { kind: 'button', label: 'Apply filters' }, 'show the cheap ones'), true);
 });

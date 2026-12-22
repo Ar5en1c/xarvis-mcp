@@ -31,7 +31,7 @@ export interface RunOptions {
   /** Code's own check that this action, which ran, is all the task asked for. */
   finished?(a: Action, label: string): boolean;
   /** A reason not to run this action, told to the model as the step's outcome. */
-  refuse?(a: Action, label: string): string | null;
+  refuse?(a: Action, label: string, entry?: SnapshotIndex[string]): string | null;
 }
 
 export interface AgentDeps {
@@ -156,7 +156,7 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12, opts
       rec.outcome = 'failed: same step three times'; steps.push(rec); deps.onStep?.(rec);
       return end('stuck', `stopped: ${a.action} ${a.target ?? ''} repeated three times`);
     }
-    const no = opts.refuse?.(a, rec.label);
+    const no = opts.refuse?.(a, rec.label, a.target ? snap.index[a.target] : undefined);
     if (no) {
       rec.outcome = `failed: ${no}`; rec.detail = no;
       history.push({ action: a.action, target: a.target, value: a.value, outcome: rec.outcome });
