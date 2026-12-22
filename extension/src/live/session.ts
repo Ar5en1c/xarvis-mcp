@@ -51,7 +51,7 @@ export class LiveSession {
   private seq = 0;
   private epoch = 0; // raised by every stop: work started under an older epoch may not act
   private pumping = false;
-  private running: { task: string; epoch: number } | null = null;
+  private running: { task: string; epoch: number; u: Utterance } | null = null;
   private settle: (() => void) | null = null;
   private wake: (() => void) | null = null;
   private on = true;
@@ -79,8 +79,9 @@ export class LiveSession {
     if (isStop(text)) { u.dead = true; this.stop(); return; }
     // A card is open: only a stop counts. Anything else would act on a page the person is being asked about.
     if (this.d.approvalOpen()) { if (final) this.d.emit({ type: 'live-say', text: 'Approve or reject this one in the panel first.' }); return; }
-    // Something is already being worked on: a finished sentence changes the task, a half one does nothing yet.
-    if (this.running) { if (final && tidy(text)) this.change(text); return; }
+    // Another sentence is already being worked on: a finished one changes the task, a half one does nothing yet. The rest
+    // of the same sentence is no change: its next commands are queued below.
+    if (this.running && this.running.u !== u) { if (final && tidy(text)) this.change(text); return; }
     const cs = clauses(text), prev = clauses(before);
     // Words added to a clause that is still waiting belong to it ("click add" ... "viper 15").
     for (const q of this.queue) if (q.u === u && cs[q.i] !== undefined) { q.text = cs[q.i]; q.closed = final || q.i < cs.length - 1; }
@@ -188,10 +189,10 @@ export class LiveSession {
 
   /** Run one command through the agent loop. False when the rest of the sentence should not go on after it. */
   private async think(first: string, clause: string, u: Utterance): Promise<boolean> {
-    let task = first, before: RunResult['history'] = [], heard = '';
+    let task = first, whole = first, before: RunResult['history'] = [], heard = '';
     for (;;) {
       const epoch = this.epoch;
-      this.running = { task, epoch };
+      this.running = { task, epoch, u };
       this.pendingChange = null;
       this.d.emit({ type: 'live-state', state: 'thinking' });
       const words = (): string => `${this.said} ${u.text} ${heard}`;
@@ -206,7 +207,11 @@ export class LiveSession {
       const change = this.pendingChange as string | null;
       if (change && this.on) {
         heard = `${heard} ${change}`;
-        task = `${first}. The user now says: ${change}`;
+        // What was still waiting from the same sentence is part of the plan being changed, so it is planned once, here.
+        const rest = this.queue.filter((x) => x.u === u).map((x) => tidy(x.text)).filter(Boolean);
+        this.queue = this.queue.filter((x) => x.u !== u);
+        whole = [whole, ...rest].join(', then ');
+        task = `${whole}. The user now says: ${change}`;
         before = r.history ?? before;
         continue;
       }

@@ -98,6 +98,15 @@ test('negated and corrected speech never acts early', async () => {
   assert.ok(q.log.some((x) => x.includes('news.ycombinator')));
 });
 
+test('a change takes over what was still waiting in the same sentence, once', async () => {
+  const r = rig({ holdRun: true });
+  await r.speak('set the maximum price to 500 dollars and apply the filters', true);
+  await r.speak('actually make that 400', true);
+  assert.ok(r.log.some((x) => /RUN set the maximum price to 500 dollars, then apply the filters\. The user now says: actually make that 400/.test(x)), r.log.join('\n'));
+  await r.finish(); await r.wait(1000);
+  assert.equal(r.log.filter((x) => /RUN apply the filters/.test(x)).length, 0, r.log.join('\n'));
+});
+
 test('follow-up turns: same page, changed values, moved elements', () => {
   const a = 'scroll: 0/900\n---\n[e1] input label="Name" val=""\n[e2] button label="Next"';
   assert.equal(followTurn(a, a, 'ok'), 'ok. Next step.');
