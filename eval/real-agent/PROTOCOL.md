@@ -50,3 +50,4 @@ Only the xarvis arm runs again, over all 48 goals, once each, with the same rule
 - 0.2.0 was changed after reading the misses of this very set. It lists clickable rows (`saas-6`), keeps prices next to their product (`store-5`) and can upload a file (`job-3`). So the new count shows that these misses are fixed. It says less about pages we haven't seen.
 - The relay gets an entry for `job-3`: yes if the prompt names an upload of `resume.pdf`. The fixed `settings-1` entry stays.
 - Those three goals run once first as a wiring check, in their own folder, and again in the full run.
+- A first full run was stopped partway, before I looked at any totals. While it ran I found that hidden text inside a link in a heading still reached the agent through the link's label. I fixed that and started all 48 again on the fixed build. The records of the stopped run stay in `eval/out/real_agent_48goals_v020_stopped/` and count for nothing.

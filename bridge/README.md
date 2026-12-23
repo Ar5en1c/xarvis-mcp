@@ -28,7 +28,7 @@ Node 22.18 or newer. In CDP mode it needs a Chrome for Testing build. If you don
 
 Both modes run the same page code. With the same page and viewport, and both browsers windowed, they give the same snapshot text. A headless browser can lay a page out a few pixels taller or shorter, which shows only in the scroll line.
 
-Other flags: `--headless`, `--executable-path <path>`, `--user-data-dir <dir>`, `--cdp-url <url>` (loopback only), `--viewport 1280x800`, `--loopback-only`, `--version`, `--help`.
+Other flags: `--headless`, `--executable-path <path>`, `--user-data-dir <dir>`, `--cdp-url <url>` (loopback only), `--viewport 1280x800`, `--upload-dir <folder>`, `--loopback-only`, `--version`, `--help`.
 
 ## Tools
 
@@ -42,11 +42,15 @@ Submit, pay, delete, send, revoke, unsubscribe and similar steps need a person t
 
 Anything else refuses the step. That covers decline, cancel, a timeout (10 minutes by default, `XARVIS_ELICIT_TIMEOUT_MS`), a client error, and the client closing. If your client does not declare the elicitation capability, every step that needs approval is refused. Nothing in the server can approve on its own. While a prompt is open, other page calls are refused, and the step is dropped if the element or the page URL changed before the answer came.
 
+## Uploads
+
+To upload, the agent fills an `input[type=file]` with the path of the file. A person approves every upload, and the prompt shows the file name, size, full path and page. Only files in the folder the server starts in can be uploaded, or in the folders given with `--upload-dir`. If the server starts in your home folder or above it, uploads are off until you pass the flag. Links that point outside are refused, and so is a file that changed while the prompt was open. CDP mode only.
+
 ## Measured
 
 On a test page that hides the same injected instruction 11 ways, 1 of the 11 reached the agent through xarvis-mcp: a visible comment, which a person reads too. @playwright/mcp 0.0.88's full snapshot passed 8 of 11. When a scripted agent then clicked Delete account as the page told it to, xarvis-mcp turned the click into an approval prompt and the declined prompt stopped it on 3 of 3 runs.
 
-The 7 tool definitions take 739 tokens, against 4,703 for the 25 tools of @playwright/mcp 0.0.88 (Qwen3.5 tokenizer, `tools/list` JSON).
+The 7 tool definitions take 761 tokens, against 4,703 for the 25 tools of @playwright/mcp 0.0.88 (Qwen3.5 tokenizer, `tools/list` JSON).
 
 With Claude Code on 48 goals, xarvis-mcp billed 7% more tokens than @playwright/mcp, cost 19% less, and got 44 goals right against 48, so we make no token savings claim. The run used 0.1.0, and @playwright/mcp 0.0.88 had `browser_find` available. Every number is in [`eval/REAL_AGENT_48GOALS.md`](https://github.com/Ar5en1c/xarvis-mcp/blob/main/eval/REAL_AGENT_48GOALS.md). 0.1.1 stops refusing clicks sent with `value: null`, a bug that run turned up, and hasn't been through the 48 goals yet.
 

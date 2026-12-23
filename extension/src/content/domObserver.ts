@@ -203,6 +203,12 @@ function rowName(el: Element): string {
   }
 }
 
+/**
+ * The text that names a control: what a person can read in it. Only a control that shows no text of its own (an icon
+ * button) is named by hidden text, such as a screen reader label; the classifier always reads all of it (riskTexts).
+ */
+const nameText = (el: Element): string => visibleText(el, (e) => roleOf(e) === 'listbox') || ownText(el);
+
 export function labelFor(el: Element, kind: Kind): string {
   const aria = byIdRef(el, el.getAttribute('aria-labelledby')) || txt(el.getAttribute('aria-label'));
   if (aria) return aria;
@@ -210,10 +216,10 @@ export function labelFor(el: Element, kind: Kind): string {
   const id = el.getAttribute('id');
   if (id) {
     const lab = rootOf(el).querySelector(`label[for="${CSS.escape(id)}"]`);
-    if (lab) { const t = ownText(lab); if (t) return t; }
+    if (lab) { const t = nameText(lab); if (t) return t; }
   }
   const wrap = el.closest('label');
-  if (wrap) { const t = ownText(wrap); if (t) return t; }
+  if (wrap) { const t = nameText(wrap); if (t) return t; }
   if (kind === 'table') {
     const capEl = (el as HTMLTableElement).caption;
     const cap = capEl && visibleText(capEl);
@@ -231,7 +237,7 @@ export function labelFor(el: Element, kind: Kind): string {
   if (kind === 'button' || kind === 'link') {
     // Only an input or button shows its value: an <li> has a numeric one, a <data> or <output> a machine one.
     const v = el instanceof HTMLInputElement || el instanceof HTMLButtonElement ? el.value : '';
-    const t = ownText(el) || txt(v) || txt(el.getAttribute('alt'));
+    const t = nameText(el) || txt(v) || txt(el.getAttribute('alt'));
     if (t) return t;
     // An input button with no value shows the browser's default text; the label must say what the human sees.
     if (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image')) return 'Submit';
@@ -239,7 +245,7 @@ export function labelFor(el: Element, kind: Kind): string {
     const img = el.querySelector('img[alt]');
     if (img) return txt(img.getAttribute('alt'));
   }
-  if ((kind === 'checkbox' || kind === 'radio') && el.tagName !== 'INPUT') { const t = ownText(el); if (t) return t; }
+  if ((kind === 'checkbox' || kind === 'radio') && el.tagName !== 'INPUT') { const t = nameText(el); if (t) return t; }
   return txt(el.getAttribute('placeholder')) || txt(el.getAttribute('title')) || txt(el.getAttribute('name')) || '';
 }
 
