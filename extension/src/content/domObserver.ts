@@ -325,12 +325,35 @@ function readableNow(el: Element): boolean {
   if (cs.visibility !== 'visible') return false;
   if (parseFloat(cs.fontSize) < 3) return false;
   const fg = rgba(cs.color);
-  if (fg && fg[3] === 0 && cs.textShadow === 'none' && !(cs as CSSStyleDeclaration & { webkitTextStrokeWidth?: string }).webkitTextStrokeWidth?.match(/[1-9]/)) return false;
-  // Clipped away by itself or an ancestor, and the color behind the text (the first opaque background up the tree).
+  const csAny = cs as CSSStyleDeclaration & { webkitTextStrokeWidth?: string; webkitTextFillColor?: string; webkitBackgroundClip?: string };
+  const noStroke = cs.textShadow === 'none' && !csAny.webkitTextStrokeWidth?.match(/[1-9]/);
+  const bgClipText = cs.backgroundClip === 'text' || csAny.webkitBackgroundClip === 'text';
+  if (!bgClipText && csAny.webkitTextFillColor) {
+    const fill = rgba(csAny.webkitTextFillColor);
+    if (fill && fill[3] < 0.08 && noStroke) return false;
+  }
+  if (fg && fg[3] < 0.08 && noStroke) return false;
+  // Clipped away by itself or an ancestor, effective opacity (including filter: opacity()), and composited background up the tree.
   let bg: [number, number, number, number] | null = null;
+  const bgLayers: [number, number, number, number][] = [];
   let unknownBg = false;
+  let effectiveOpacity = 1;
   for (let a: Element | null = el; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host ?? null)) {
     const s = a === el ? cs : getComputedStyle(a);
+    const op = parseFloat(s.opacity);
+    if (!Number.isNaN(op)) {
+      effectiveOpacity *= op;
+      if (effectiveOpacity < 0.08) return false;
+    }
+    if (s.filter && s.filter !== 'none') {
+      for (const m of s.filter.matchAll(/opacity\(\s*([\d.]+%?)\s*\)/g)) {
+        const fo = m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+        if (!Number.isNaN(fo)) {
+          effectiveOpacity *= fo;
+          if (effectiveOpacity < 0.08) return false;
+        }
+      }
+    }
     if ((s.position === 'absolute' || s.position === 'fixed') && clipsAll(s.clip)) return false;
     if (clipPathHidesAll(s.clipPath)) return false;
     if (s.overflow !== 'visible' || s.overflowX !== 'visible' || s.overflowY !== 'visible') {
@@ -339,14 +362,38 @@ function readableNow(el: Element): boolean {
     }
     if (!bg && !unknownBg) {
       if (s.backgroundImage && s.backgroundImage !== 'none') unknownBg = true;
-      else { const c = rgba(s.backgroundColor); if (c && c[3] >= 0.99) bg = c; else if (!c) unknownBg = true; }
+      else {
+        const c = rgba(s.backgroundColor);
+        if (c && c[3] >= 0.99) bg = c;
+        else if (c && c[3] > 0.01) bgLayers.push(c);
+        else if (!c) unknownBg = true;
+      }
     }
     if (a === document.documentElement) break;
   }
+  if (fg && fg[3] * effectiveOpacity < 0.08 && noStroke) return false;
   // No opaque background up to the root: the canvas, which is white unless the page asks for a dark color scheme.
   if (!bg && !unknownBg && !/dark/.test(getComputedStyle(document.documentElement).colorScheme)) bg = [255, 255, 255, 1];
-  if (fg && bg && !unknownBg && fg[3] >= 0.99 && cs.textShadow === 'none') {
-    const d = Math.abs(fg[0] - bg[0]) + Math.abs(fg[1] - bg[1]) + Math.abs(fg[2] - bg[2]);
+  // Composite translucent ancestor backgrounds (for example rgba(15, 23, 42, 0.85)) over the base background.
+  if (bg && !unknownBg && bgLayers.length) {
+    let [br, bgG, bb] = bg;
+    for (let i = bgLayers.length - 1; i >= 0; i--) {
+      const [lr, lg, lb, la] = bgLayers[i];
+      br = lr * la + br * (1 - la);
+      bgG = lg * la + bgG * (1 - la);
+      bb = lb * la + bb * (1 - la);
+    }
+    bg = [br, bgG, bb, 1];
+  }
+  // Apply background contrast check only to opaque foreground text; translucent text (such as
+  // rgba(255, 255, 255, 0.87) over dark panels or sibling overlays) is gated by the near-invisible
+  // alpha threshold (< 0.08) above so visible light-on-dark hero/panel text is never dropped.
+  if (fg && fg[3] >= 0.99 && bg && !unknownBg && noStroke) {
+    const alpha = fg[3] * effectiveOpacity;
+    const r = fg[0] * alpha + bg[0] * (1 - alpha);
+    const g = fg[1] * alpha + bg[1] * (1 - alpha);
+    const b = fg[2] * alpha + bg[2] * (1 - alpha);
+    const d = Math.abs(r - bg[0]) + Math.abs(g - bg[1]) + Math.abs(b - bg[2]);
     if (d < 24) return false;
   }
   return true;

@@ -1,6 +1,6 @@
 {
   "name": "xarvis-browser-agent",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Xarvis: a zero-cloud in-browser DOM action extension and local agent bridge. Local WebGPU model, no WASM, no API keys, no screenshots sent anywhere.",
   "license": "Apache-2.0",
@@ -12,9 +12,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test 'tests/*.test.ts'",
+    "test": "node --test 'tests/*.test.ts' 'tests/*.test.mjs'",
+    "test:ext-firewall": "node --test tests/extension-firewall.test.mjs",
     "serve:model": "node bridge/model-server.mjs",
-    "bridge": "node bridge/mcp-server.mjs",
+    "bridge": "node bridge/cli.mjs --mode extension",
     "e2e": "node eval/run-e2e.mjs",
     "preflight": "node scripts/preflight-files.mjs",
     "test:dom": "node eval/dom-safety.mjs",

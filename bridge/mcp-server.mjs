@@ -3,7 +3,7 @@
 // Xarvis local agent bridge. An MCP server over stdio (for Claude Code, Codex, or any MCP client) that drives
 // the Xarvis extension through a WebSocket on 127.0.0.1. The extension connects to us; only its own
 // chrome-extension:// origin is accepted. Destructive steps still wait for the human in the side panel:
-// nothing on this side can approve them.
+// nothing on this side can approve them. When run directly, the Intent Firewall is active by default.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -236,13 +236,32 @@ if (IS_MAIN && process.argv.includes('--print-token')) {
   process.exit(0);
 }
 if (IS_MAIN) {
+  const { resolveFirewallConfig, wrapExtensionCall } = await import('./firewall/extension-wrapper.mjs');
+  const argv = process.argv.slice(2);
+  const opt = (n) => {
+    let out;
+    for (let i = 0; i < argv.length; i++) {
+      const a = argv[i];
+      if (a === n && i + 1 < argv.length) out = argv[++i];
+      else if (a.startsWith(`${n}=`)) out = a.slice(n.length + 1);
+    }
+    return out;
+  };
+  let firewall, readOnly;
+  try {
+    ({ firewall, readOnly } = resolveFirewallConfig({ firewallArg: opt('--firewall'), argv, env: process.env }));
+  } catch (e) {
+    process.stderr.write(`[xarvis] ${e.message}\n`);
+    process.exit(2);
+  }
   const bridge = createBridge({ port: Number(process.env.XARVIS_BRIDGE_PORT ?? 17890) });
   try { await bridge.ready; } catch (e) {
     process.stderr.write(`[xarvis] cannot listen on 127.0.0.1:${process.env.XARVIS_BRIDGE_PORT ?? 17890}: ${e.message}. Is another Xarvis bridge running?\n`);
     process.exit(1);
   }
-  process.stderr.write('[xarvis] bridge listening on ws://127.0.0.1:' + (process.env.XARVIS_BRIDGE_PORT ?? 17890) + '\n');
-  const rl = serveMcp(bridge);
+  process.stderr.write('[xarvis] bridge listening on ws://127.0.0.1:' + (process.env.XARVIS_BRIDGE_PORT ?? 17890) + ` (firewall ${firewall})\n`);
+  const wrappedCall = wrapExtensionCall(bridge, { firewall, readOnly });
+  const rl = serveMcp({ callTool: (n, a, ctx) => wrappedCall(n, a, ctx) });
   // The MCP client owns this process: when it closes stdin, wait for readline to flush any final line,
   // answer what was already asked (up to 60 s, since a call can be waiting on a human approval), flush stdout,
   // then exit and free the port.

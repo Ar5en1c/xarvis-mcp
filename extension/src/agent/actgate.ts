@@ -10,9 +10,13 @@ import { gateNeeded, SHOWN_KINDS, type ApprovalCard } from './loop.ts';
 
 /** The snapshot the bridge agent got: its ids, and the token the page checks them against. */
 export interface BridgeSnap { index: SnapshotIndex; gen?: string }
+/** Intent Firewall metadata attached when a non-destructive step is escalated for human approval. */
+export interface FirewallCardInfo { layers: string[]; reasons: string[]; directive?: string }
 /** What the human is shown and approves, with the page URL it was shown on. */
-export type GateCard = ApprovalCard & { url?: string };
+export type GateCard = ApprovalCard & { url?: string; firewall?: FirewallCardInfo };
 export interface GateExec { ok: boolean; detail: string; needsApproval?: boolean; option?: string; [k: string]: unknown }
+
+export interface FirewallVerdict { escalate: boolean; layers: string[]; reasons: string[]; directive?: string }
 
 export interface GateDeps {
   /** URL of the page now. */
@@ -26,6 +30,8 @@ export interface GateDeps {
    * Without it, uploads are refused.
    */
   fileRefusal?(path: string): string | null;
+  /** Optional Intent Firewall check run alongside the destructive gate before execution. */
+  firewallCheck?(a: Action, entry: IndexEntry | undefined): FirewallVerdict | null;
   /** True only when a human approved this card. */
   requestApproval(a: Action, card: GateCard): Promise<boolean>;
 }
@@ -62,8 +68,14 @@ export async function actWithGate(raw: unknown, snap: BridgeSnap | null, deps: G
   let card: GateCard = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, shown: shownOf(entry), url };
   let approved = false;
   let approvalForced = v.approval_forced;
-  const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, detail: 'rejected by user' };
-  if (gateNeeded(a, index)) {
+  const fw = deps.firewallCheck ? deps.firewallCheck(a, entry) : null;
+  if (fw?.escalate) {
+    card = { ...card, firewall: { layers: fw.layers, reasons: fw.reasons, directive: fw.directive } };
+    approvalForced = true;
+  }
+  const fwMeta = fw?.escalate ? { firewallBlocked: true, triggeredLayers: fw.layers, firewallReasons: fw.reasons } : {};
+  const rejected = { ok: false, verified: true, action: canonicalAction(a), rejected: true, ...fwMeta, detail: 'rejected by user' };
+  if (gateNeeded(a, index) || fw?.escalate) {
     approved = await deps.requestApproval(a, card);
     if (!approved) return { consumed: false, result: rejected };
   }
@@ -75,5 +87,6 @@ export async function actWithGate(raw: unknown, snap: BridgeSnap | null, deps: G
     if (!approved) return { consumed: true, result: rejected };
     r = await deps.execute(a, true, card, gen);
   }
-  return { consumed: true, result: { ...r, verified: true, action: canonicalAction(a), approved, approvalForced } };
+  const extra = fw?.escalate ? { triggeredLayers: fw.layers } : {};
+  return { consumed: true, result: { ...r, ...extra, verified: true, action: canonicalAction(a), approved, approvalForced } };
 }

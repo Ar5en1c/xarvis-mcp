@@ -7,7 +7,7 @@ Xarvis is a browser agent that runs inside Chrome. A 2B model on WebGPU plans ea
 It has two ways in:
 
 - The side panel is for people. Type a task ("fill this form", "extract this table", "filter under $500"), watch each step with its tok/s, and approve or reject anything destructive.
-- The local agent bridge is for agents. An MCP server (`bridge/mcp-server.mjs`) lets Claude Code, Codex or a Python script drive any tab through the same extension. They get text snapshots instead of screenshots, so cloud vision tokens cost $0. If that client is a cloud model, the snapshot text you hand it goes to that model's provider. Xarvis itself still sends nothing off the machine.
+- The local agent bridge is for agents. An MCP server (`bridge/cli.mjs --mode extension`, or `npm run bridge`) lets Claude Code, Codex or a Python script drive any tab through the same extension with the Intent Firewall active by default (`--firewall balanced`). They get text snapshots instead of screenshots, so cloud vision tokens cost $0. If that client is a cloud model, the snapshot text you hand it goes to that model's provider. Xarvis itself still sends nothing off the machine.
 
 Status: alpha. The extension isn't in the Chrome Web Store, so you load it unpacked from a checkout. Most of the code was written with Claude Code; Kuldeep Singh set the design and checks.
 
@@ -16,7 +16,8 @@ Status: alpha. The extension isn't in the Chrome Web Store, so you load it unpac
 ```
  side panel (human)        MCP client (Claude Code, Codex, scripts)
         |                              | stdio
-        | port                  bridge/mcp-server.mjs
+        | port                  bridge/cli.mjs --mode extension
+        |                              | (Intent Firewall active by default)
         |                              | ws://127.0.0.1:17890 (extension origin only)
         v                              v
    background service worker: agent loop, approval gate, bridge client
@@ -72,12 +73,14 @@ Load `dist/extension` as an unpacked extension, open the side panel from the too
 For agents, add the bridge as an MCP server (Claude Code), from the repo folder:
 
 ```sh
-claude mcp add xarvis -- node "$PWD/bridge/mcp-server.mjs"
+claude mcp add xarvis -- node "$PWD/bridge/cli.mjs" --mode extension
 ```
+
+Both `bridge/cli.mjs --mode extension` (used by `npm run bridge`) and direct `node bridge/mcp-server.mjs` run with the Intent Firewall active by default (`--firewall balanced`). Pass `--read-only` or set `XARVIS_READ_ONLY=1` to lock the session read-only on the server side.
 
 Tools: `xarvis_snapshot`, `xarvis_act`, `xarvis_run_local_task`, `xarvis_extract`, `xarvis_status`.
 
-Pair the extension once. Run `node bridge/mcp-server.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time. `XARVIS_ALLOW_ORIGIN` adds origins to that pin, for an extension loaded under another ID.
+Pair the extension once. Run `node bridge/cli.mjs --print-token`, which creates `~/.xarvis/bridge-token` (mode 0600) on first use, then paste the token into "Pair the local agent bridge" in the side panel. An unpaired extension doesn't open a socket at all. Once paired, it connects within 30 seconds, and both sides prove they hold the token with an HMAC challenge before any command runs. The bridge also accepts only the pinned extension origin in `bridge/extension-id.json`, and only one bridge can listen on port 17890 at a time. `XARVIS_ALLOW_ORIGIN` adds origins to that pin, for an extension loaded under another ID.
 
 `npx xarvis-mcp` runs the same page code without the extension, in its own Chrome for Testing, and can also drive this extension once it's paired (`--mode extension`). See the [main README](../README.md) and [`bridge/README.md`](../bridge/README.md).
 
