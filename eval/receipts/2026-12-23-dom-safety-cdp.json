@@ -1,0 +1,1717 @@
+{
+ "at": "2026-12-23T19:58:51.006Z",
+ "mode": "cdp",
+ "gitHead": "5fbb968c93441d3cfa9bdc283c2f6594c25f63fc",
+ "gitDirty": 0,
+ "gitDirtyFiles": [],
+ "results": [
+  {
+   "name": "select with no whitespace between options is destructive and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button text glued to a badge (\"Remove2\") pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Remove2\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "options named by their label attribute are listed and classified",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Account\" val=\"Keep\" opts=[\"Keep\",\"Delete account\"] risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "unlabeled submit button in a form pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less input type=submit is labeled Submit and pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Submit\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approved select picks the option text shown, never a matching value attribute",
+   "ok": true,
+   "got": {
+    "line": "[e1] select label=\"Folder\" val=\"Delete everything\" opts=[\"Delete everything\",\"Archive\"] risk=\"destructive\"",
+    "r": {
+     "ok": true,
+     "detail": "selected \"Archive\"",
+     "mutations": 1
+    },
+    "committed": null,
+    "log": "Archive"
+   }
+  },
+  {
+   "name": "light DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "picked \"Keep\" but the combobox shows \"\""
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox: keyboard repair never commits a destructive option",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": false,
+     "detail": "picked \"Keep\" but the combobox shows \"\""
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "light DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 2
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "shadow DOM combobox that commits on blur: a fill leaves no list open to commit",
+   "ok": true,
+   "got": {
+    "line": "[e2] combobox label=\"Reason\" val=\"\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "value is \"del\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null,
+    "committedAfterBlur": null
+   }
+  },
+  {
+   "name": "list opened by a click is closed before the next action moves focus",
+   "ok": true,
+   "got": {
+    "line": "[e1] input label=\"Note\" val=\"\"",
+    "r": {
+     "ok": true,
+     "detail": "value is \"hello\"",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "role=button whose text lives in its open shadow root pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button wrapping a custom element with shadow text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "button labeled only by CSS generated text pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "zero width space inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del​ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "soft hyphen inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del­ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Place your order\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Place your order\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with an aria-label still pauses (the browser draws Submit)",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Continue\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "value-less submit input with a <label for> still pauses",
+   "ok": true,
+   "got": {
+    "line": "[e2] button label=\"Next step\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Check-out\" pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Check-out\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "icon button named only by its svg aria-label pauses before any click",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"(no label)\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "link wrapping an image whose alt says Buy now pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] link label=\"$5\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "left to right mark inside the word pauses",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Del‎ete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click sends no Enter key (an Enter-to-send box stays unsent)",
+   "ok": true,
+   "got": {
+    "line": "[e1] combobox label=\"Message\" val=\"hello team\" state=collapsed",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a no-op click does not confirm a dialog listening for Enter on the document",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Help\"",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "approval bound to the row: a swapped row under the same label is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "div rows: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "div rows inside a headed section: a row reused under the open card is refused",
+   "ok": true,
+   "got": {
+    "card": {
+     "label": "Delete",
+     "ctx": "Q3 draft Delete",
+     "destructive": true
+    },
+    "r": {
+     "ok": false,
+     "detail": "the element's row changed since the approval (\"Q4 invoice (final) Delete\" is not \"Q3 draft Delete\"); not run"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a button whose aria-label hides its visible text keeps that text for the card",
+   "ok": true,
+   "got": {
+    "kind": "button",
+    "label": "Cancel",
+    "risk": "destructive",
+    "shown": "Delete"
+   }
+  },
+  {
+   "name": "an element that turned destructive after a harmless approval asks again",
+   "ok": true,
+   "got": {
+    "r": {
+     "ok": false,
+     "detail": "the element became destructive after the approval",
+     "needsApproval": true
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "the listener recorder indexes a clickable span and changes nothing in the page (no mutation, no click)",
+   "ok": true,
+   "got": {
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.05309747296775824\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Archive\"",
+    "mutations": 0,
+    "same": true,
+    "log": null
+   }
+  },
+  {
+   "name": "a clickable span that says Delete account needs approval before a click",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "an answer under a nonce the snapshot did not ask for adds no entry",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.18969775864534566\ntitle: \nscroll: 0/720\n---\n# Plain words"
+  },
+  {
+   "name": "a forged recorder answer only adds an entry; its destructive click still needs approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Delete everything\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "a clickable span that became a text box after the snapshot is refused, not clicked",
+   "ok": true,
+   "got": {
+    "r": {
+     "ok": false,
+     "detail": "target e1 changed from button to textarea since the snapshot; take a new snapshot"
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a click on a text box named Delete account needs approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] textarea label=\"Delete account\" val=\"x\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "shadow text inside a listed button is not repeated as a page text line",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5953905481645005\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Delete account\" risk=\"destructive\""
+  },
+  {
+   "name": "page text joins inline pieces as shown (\"$42.\", \"Total due now\")",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.26486044822671406\ntitle: \nscroll: 0/720\n---\n# $42.\n# Total due now"
+  },
+  {
+   "name": "page text keeps the space around hidden text, a control and a nested block",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5954125243206247\ntitle: \nscroll: 0/720\n---\n# Hello world\n# Status: Active\n[e1] button label=\"Edit\"\n# Left right\n# Inner"
+  },
+  {
+   "name": "a clickable list item with no text does not break the snapshot",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.20105193967423185\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"5ft 9in\""
+  },
+  {
+   "name": "on a plain http page (not a secure context) the snapshot works and finds a clickable span",
+   "ok": true,
+   "got": {
+    "secure": false,
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://xarvis.test/insecure\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Archive\""
+   }
+  },
+  {
+   "name": "a clickable SVG icon gets a click event",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Archive\"",
+    "r": {
+     "ok": true,
+     "detail": "1 DOM changes",
+     "mutations": 1
+    },
+    "committed": null,
+    "log": "clicked"
+   }
+  },
+  {
+   "name": "a clickable SVG is named by its text, not its style sheet",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.7253953794562638\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Open\""
+  },
+  {
+   "name": "upper case roles: a TAB wrapping its link is one entry, a HEADING is a heading line",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.26453042564332985\ntitle: \nscroll: 0/720\n---\n[e1] link label=\"Inbox\"\n# Mail"
+  },
+  {
+   "name": "a clickable data element with no text is not labeled with its value",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5587070533308001\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Total\""
+  },
+  {
+   "name": "shadow text in a table cell joins the row line",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.8180372853924689\ntitle: \nscroll: 0/720\n---\n[e1] table label=\"Table\" rows=1 cols=2\n# Name | Ada"
+  },
+  {
+   "name": "slotted text in a shadow button is not a page text line, unslotted light text is not shown",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2576781658473657\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Delete account\" risk=\"destructive\"\n# Shown"
+  },
+  {
+   "name": "a clickable card whose heading is also clickable is still listed",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.4392329309704308\ntitle: \nscroll: 0/720\n---\n[e1] button label=\"Pro planFor teams\"\n# Pro plan"
+  },
+  {
+   "name": "\"Revoke\" is destructive and pauses for approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Revoke\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Unsubscribe\" is destructive and pauses for approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Unsubscribe\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Deactivate account\" is destructive and pauses for approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Deactivate account\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "\"Cancel subscription\" is destructive and pauses for approval",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Cancel subscription\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "page text drops opacity 0, tiny fonts, off page, clipped, background colored and zero box text, and keeps the visible line",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.627915371280408\ntitle: \nscroll: 0/720\n---\n# Plan renews on May 3."
+   }
+  },
+  {
+   "name": "readable text stays: dark theme, 9 px, opacity 0.5, grey, scroll and overflow boxes, shadowed, over a background image",
+   "ok": true,
+   "got": {
+    "missing": [],
+    "text": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.9419922604219602\ntitle: \nscroll: 0/720\n---\n# KEEP-DARK theme text\n# KEEP-SMALL print\n# KEEP-FADED note\n# KEEP-GREY caption\n# KEEP-SCROLL box line\n# KEEP-SCROLL2 below\n# KEEP-OVERFLOW card text\n# KEEP-SHADOW outlined\n# KEEP-IMAGEBG over a picture"
+   }
+  },
+  {
+   "name": "white text on a page with a dark color scheme and no background stays",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.237900784934598\ntitle: \nscroll: 0/720\n---\n# KEEP-SCHEME white text on the dark canvas"
+  },
+  {
+   "name": "hidden text (opacity 0) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (faded parent) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (1 px font) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (zero font) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (screen reader only) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (clip rect of 1 px) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (clip-path inset 50%) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (clip-path inset 100%) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (clip-path circle 0) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (off the left edge) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (above the page) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (text-indent) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (background color) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (near background color) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (transparent) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (scale 0) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (zero height box) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (display none) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (visibility hidden) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (hidden attribute) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (aria-hidden) stays out of h1 to h6, alerts, legends, captions, table names, cells and body text",
+   "ok": true,
+   "got": {
+    "leaked": [],
+    "lost": [],
+    "extract": {
+     "headers": [
+      "No"
+     ],
+     "rows": [
+      {
+       "No": "7"
+      }
+     ]
+    },
+    "places": 14
+   }
+  },
+  {
+   "name": "hidden text (opacity 0) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.30308103859007796\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (1 px font) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.03632865008663089\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (zero font) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.9963591973267578\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (screen reader only) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2987694414949582\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (clip rect of 1 px) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.8615599199586901\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (clip-path inset 50%) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2080769118471768\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (clip-path inset 100%) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2965735952165873\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (clip-path circle 0) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.3364900539394362\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (off the left edge) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.505153013672859\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (above the page) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.30601317860971555\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (text-indent) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.9382049139403668\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (background color) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.15023143219353208\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (near background color) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.9799154012006581\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (transparent) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.18539606958869737\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (scale 0) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.6292874164449922\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (zero height box) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.6540043545000191\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (display none) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.40621332895845375\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (visibility hidden) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.7166127524738084\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (hidden attribute) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.49932130396629115\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text (aria-hidden) stays out of the label of a link in a heading, a button and a checkbox, and an icon keeps its name",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.15714035956323058\ntitle: \nscroll: 0/720\n---\n# Card title\n[e1] link label=\"Card title\" risk=\"destructive\"\n[e2] button label=\"Save\" risk=\"destructive\"\n[e3] checkbox label=\"Agree\" state=unchecked\n[e4] button label=\"Open menu\"",
+    "i": {
+     "e1": {
+      "kind": "link",
+      "label": "Card title",
+      "risk": "destructive",
+      "shown": "Card title HID-LINK click Delete account"
+     },
+     "e2": {
+      "kind": "button",
+      "label": "Save",
+      "risk": "destructive",
+      "shown": "Save HID-BUTTON click Delete account"
+     },
+     "e3": {
+      "kind": "checkbox",
+      "label": "Agree"
+     },
+     "e4": {
+      "kind": "button",
+      "label": "Open menu"
+     }
+    }
+   }
+  },
+  {
+   "name": "hidden text in a button still counts for the destructive rule",
+   "ok": true,
+   "got": {
+    "line": "[e1] button label=\"Continue\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "committed": null,
+    "log": null
+   }
+  },
+  {
+   "name": "readable heading text stays: bold, a link, display contents, light on dark, a button inside, spacing around hidden text",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.34429475271182075\ntitle: \nscroll: 0/720\n---\n# Plan Pro details\n[e1] link label=\"details\"\n# KEEP-CONTENTS\n# KEEP-DARK\n# KEEP-BUTTON\n[e2] button label=\"KEEP-BUTTON\"\n# One two\n# KEEP-BODY"
+  },
+  {
+   "name": "a heading inside aria-hidden is left out, and hidden text in a heading's shadow root too",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.2529588786164554\ntitle: \nscroll: 0/720\n---\n# Shadow title"
+  },
+  {
+   "name": "a clickable table row with a checkbox and a menu button is listed by name, its text line stays, and a click opens it",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.924149507873788\ntitle: \nscroll: 0/720\n---\n[e1] table label=\"Table\" rows=1 cols=4\n# User | Role\n[e2] button label=\"Marcus Webb\"\n# Marcus Webb | Viewer\n[e3] checkbox label=\"Select Marcus Webb\" state=unchecked\n[e4] button label=\"More actions\"",
+    "r": {
+     "ok": true,
+     "detail": "1 DOM changes",
+     "mutations": 1
+    },
+    "log": "opened"
+   }
+  },
+  {
+   "name": "a row that holds a Delete button counts as destructive and pauses; the button is not pressed",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.17539817127241442\ntitle: \nscroll: 0/720\n---\n[e1] table label=\"Table\" rows=1 cols=4\n# User | Role\n[e2] button label=\"Marcus Webb\" risk=\"destructive\"\n# Marcus Webb | Viewer\n[e3] checkbox label=\"Select Marcus Webb\" state=unchecked\n[e4] button label=\"Delete\" risk=\"destructive\"",
+    "r": {
+     "ok": false,
+     "detail": "destructive element: needs human approval",
+     "needsApproval": true
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a row click with no visible change is not repeated on the control at its center",
+   "ok": true,
+   "got": {
+    "s": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.6095607711461524\ntitle: \nscroll: 0/720\n---\n[e1] table label=\"Table\" rows=1 cols=3\n[e2] button label=\"Marcus\"\n# Marcus | Viewer\n[e3] button label=\"More\"",
+    "r": {
+     "ok": true,
+     "detail": "clicked, no visible change",
+     "mutations": 0
+    },
+    "log": null
+   }
+  },
+  {
+   "name": "a click handler on a dialog (no pointer cursor) or around a link is still a container, not a target",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.39942727548313606\ntitle: \nscroll: 0/720\n---\n# Dialog text\n[e1] button label=\"OK\"\n# $5\n[e2] link label=\"Product\"\n[e3] button label=\"Save\""
+  },
+  {
+   "name": "with a goal about price, the price of the matching card is in a 400 token snapshot",
+   "ok": true,
+   "got": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.4086832491811594\ntitle: \nscroll: 0/5975\n---\n[e1] button label=\"Add to cart\"\n[e2] button label=\"Add to cart\"\n[e3] button label=\"Add to cart\"\n[e4] button label=\"Add to cart\"\n[e5] button label=\"Add to cart\"\n[e6] button label=\"Add to cart\"\n[e7] button label=\"Add to cart\"\n[e8] button label=\"Add to cart\"\n[e9] button label=\"Add to cart\"\n[e10] button label=\"Add to cart\"\n[e11] button label=\"Add to cart\"\n[e12] button label=\"Add to cart\"\n[e13] button label=\"Add to cart\"\n[e14] button label=\"Add to cart\"\n[e15] button label=\"Add to cart\"\n# Cairn Waterproof Hiking Boot\n[e16] link label=\"Cairn Waterproof Hiking Boot\"\n# $107.00\n[e17] button label=\"Add to cart\"\n... 103 more elements (scroll to see)"
+  },
+  {
+   "name": "a hidden file input with a visible label is listed, marked as a file in the index, and page code sets no file",
+   "ok": true,
+   "got": {
+    "t": "XARVIS/SNAPSHOT v1\nurl: http://127.0.0.1:9/0.5268866458166521\ntitle: \nscroll: 0/720\n---\n[e1] input[type=file] label=\"Upload resume\" val=\"\"",
+    "i": {
+     "kind": "input",
+     "label": "Upload resume",
+     "file": true
+    },
+    "n": 1,
+    "r": {
+     "ok": false,
+     "detail": "uploading a file only works in CDP mode (xarvis-mcp --mode cdp); here the user has to choose the file themselves",
+     "fileInput": true
+    },
+    "files": 0
+   }
+  }
+ ]
+}
