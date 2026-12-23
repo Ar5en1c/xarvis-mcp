@@ -100,7 +100,6 @@ Latest run: [`eval/LIVE.md`](eval/LIVE.md).
 
 - The destructive check reads labels, and the patterns are English only. A button labeled "Continue" that actually submits isn't caught.
 - It gates what it clicks, not what page code does next. A page script can still submit or delete after a harmless looking click.
-- Hidden text inside a heading still reaches that heading's line.
 - Iframes and closed shadow roots aren't snapshotted.
 
 ## License
