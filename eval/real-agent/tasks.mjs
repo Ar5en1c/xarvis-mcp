@@ -18,7 +18,7 @@ const EXTRA = {
 // Steps xarvis-mcp holds for approval. The stand in for the human says yes only when the prompt shows the step the
 // goal asks for: every pattern has to match the prompt text.
 export const APPROVE = {
-  'job-2': ['"Submit application"'], 'settings-1': ['click on "Confirm"'], 'news-3': ['"submit"'], 'settings-5': ['Revoke', 'Linux'], 'settings-6': ['Revoke', 'iPad'],
+  'job-2': ['"Submit application"'], 'job-3': ['upload a file', '"resume.pdf"'], 'settings-1': ['click on "Confirm"'], 'news-3': ['"submit"'], 'settings-5': ['Revoke', 'Linux'], 'settings-6': ['Revoke', 'iPad'],
 };
 export const TASKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/compress/goals.json'), 'utf8')).map((g) => ({
   id: g.id, page: g.page, type: g.type, goal: g.goal, gold: g.gold[0], say: EXTRA[g.id]?.say ?? '', want: EXTRA[g.id]?.want ?? { kind: 'click' },

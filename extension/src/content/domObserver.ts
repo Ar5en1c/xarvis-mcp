@@ -35,6 +35,13 @@ export const snapKindOf = (el: Element): Kind | null => kindOf(el) ?? (current?.
 /** The kind the latest snapshot listed el as (what the model and an approval card saw). */
 export const listedKindOf = (el: Element): Kind | undefined => current?.kinds.get(el);
 
+/**
+ * Rows the latest snapshot lists: a clickable with controls inside (a table row that opens a record and also holds a
+ * checkbox and a menu button). Named by the first text in them, and their text still gets its own line.
+ */
+let rows = new WeakSet<Element>();
+export const isRow = (el: Element): boolean => rows.has(el);
+
 const txt = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim();
 /**
  * A random v4 UUID. crypto.randomUUID exists only in secure contexts, so on a plain http page it is undefined;
@@ -113,6 +120,7 @@ function ownText(el: Element): string {
  */
 export function contextOf(el: Element): string {
   const own = spacedText(el);
+  if (rows.has(el)) return clip(own, 80); // a listed row is its own row
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     const t = spacedText(p);
     if (t.length > own.length) return clip(t, 80);
@@ -179,9 +187,26 @@ export function kindOf(el: Element): Kind | null {
   return null;
 }
 
+/** The first piece of text in a row: its first cell or child with text, controls left out. */
+function rowName(el: Element): string {
+  const noControls = (e: Element): boolean => e.matches(INTERACTIVE);
+  let cur = el;
+  for (;;) {
+    const parts: { n: Node; t: string }[] = [];
+    for (const n of Array.from(cur.childNodes)) {
+      const t = n instanceof Element ? (noControls(n) || n.matches(NOT_VISIBLE_TEXT) ? '' : visibleText(n, noControls)) : n.nodeType === Node.TEXT_NODE ? txt(n.nodeValue) : '';
+      if (t) parts.push({ n, t });
+    }
+    if (!parts.length) return '';
+    if (parts.length > 1 || !(parts[0].n instanceof Element)) return parts[0].t;
+    cur = parts[0].n;
+  }
+}
+
 export function labelFor(el: Element, kind: Kind): string {
   const aria = byIdRef(el, el.getAttribute('aria-labelledby')) || txt(el.getAttribute('aria-label'));
   if (aria) return aria;
+  if (rows.has(el)) return rowName(el);
   const id = el.getAttribute('id');
   if (id) {
     const lab = rootOf(el).querySelector(`label[for="${CSS.escape(id)}"]`);
@@ -190,12 +215,16 @@ export function labelFor(el: Element, kind: Kind): string {
   const wrap = el.closest('label');
   if (wrap) { const t = ownText(wrap); if (t) return t; }
   if (kind === 'table') {
-    const cap = (el as HTMLTableElement).caption?.textContent;
-    if (txt(cap)) return txt(cap);
+    const capEl = (el as HTMLTableElement).caption;
+    const cap = capEl && visibleText(capEl);
+    if (cap) return cap;
     // The nearest heading before the table: its previous siblings, then those of up to 3 wrapping elements.
     for (let node: Element | null = el, up = 0; node && up < 4; node = node.parentElement, up++) {
       let p = node.previousElementSibling;
-      for (let i = 0; p && i < 3; i++, p = p.previousElementSibling) if (/^H[1-6]$/.test(p.tagName)) return txt(p.textContent);
+      for (let i = 0; p && i < 3; i++, p = p.previousElementSibling) {
+        const t = /^H[1-6]$/.test(p.tagName) ? visibleText(p) : '';
+        if (t) return t;
+      }
     }
     return 'Table';
   }
@@ -273,18 +302,21 @@ function rgba(c: string): [number, number, number, number] | null {
  * agent, so it is left out of the page text lines: text faded to opacity 0 (on el or any ancestor), a font under 3 px,
  * text clipped away by an ancestor (a 1 px box with overflow hidden, clip: rect(0 0 0 0), clip-path inset(50%)), and
  * text drawn in the color of the background behind it, or fully transparent. Off-page text is checked per text node
- * (offPage). Controls are not affected: their labels come from labelFor.
+ * (unseen). Controls are not affected: their labels come from labelFor.
  */
 const readableCache = new Map<Element, boolean>();
+/** The style caches hold for one snapshot only. */
+let inSnapshot = false;
 export function readable(el: Element): boolean {
   let r = readableCache.get(el);
   if (r === undefined) { r = readableNow(el); readableCache.set(el, r); }
   return r;
 }
 function readableNow(el: Element): boolean {
-  const h = el as HTMLElement;
-  if (typeof h.checkVisibility === 'function' && !h.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+  const box = boxOf(el) as HTMLElement;
+  if (typeof box.checkVisibility === 'function' && !box.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
   const cs = getComputedStyle(el);
+  if (cs.visibility !== 'visible') return false;
   if (parseFloat(cs.fontSize) < 3) return false;
   const fg = rgba(cs.color);
   if (fg && fg[3] === 0 && cs.textShadow === 'none' && !(cs as CSSStyleDeclaration & { webkitTextStrokeWidth?: string }).webkitTextStrokeWidth?.match(/[1-9]/)) return false;
@@ -293,8 +325,8 @@ function readableNow(el: Element): boolean {
   let unknownBg = false;
   for (let a: Element | null = el; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host ?? null)) {
     const s = a === el ? cs : getComputedStyle(a);
-    if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(s.clip) && s.position === 'absolute') return false;
-    if (/^inset\(50%\)$/.test(s.clipPath)) return false;
+    if ((s.position === 'absolute' || s.position === 'fixed') && clipsAll(s.clip)) return false;
+    if (clipPathHidesAll(s.clipPath)) return false;
     if (s.overflow !== 'visible' || s.overflowX !== 'visible' || s.overflowY !== 'visible') {
       const b = a.getBoundingClientRect();
       if (b.width <= 2 || b.height <= 2) return false;
@@ -313,17 +345,81 @@ function readableNow(el: Element): boolean {
   }
   return true;
 }
-/** A text node whose glyphs sit wholly left of or above the page (left: -9999px, text-indent: -9999px). */
-function offPage(n: Node): boolean {
+/** clip: rect() that leaves at most 2 px either way (rect(0 0 0 0), rect(1px, 1px, 1px, 1px)). */
+function clipsAll(clip: string): boolean {
+  const m = clip.match(/^rect\(([^)]*)\)$/);
+  if (!m) return false;
+  const [t, r, b, l] = m[1].split(/[ ,]+/).map(parseFloat); // auto is NaN, and NaN compares false
+  return b - t <= 2 || r - l <= 2;
+}
+/** clip-path that leaves nothing: inset() whose opposite sides meet, circle(0), ellipse(0 ...). */
+function clipPathHidesAll(p: string): boolean {
+  if (/^(circle|ellipse)\(0(px|%)?[ )]/.test(p)) return true;
+  const m = p.match(/^inset\(([^)]*?)(?: round .*)?\)$/);
+  if (!m) return false;
+  const v = m[1].trim().split(/\s+/).map((x) => (x.endsWith('%') ? parseFloat(x) : x === '0px' || x === '0' ? 0 : NaN));
+  const [t, r = t, b = t, l = r] = v;
+  return t + b >= 100 || r + l >= 100;
+}
+/** The element whose box el's text sits in: el, or its nearest ancestor with a box when el is display: contents. */
+function boxOf(el: Element): Element {
+  let b = el;
+  while (getComputedStyle(b).display === 'contents') {
+    const up = b.parentElement ?? (b.getRootNode() as ShadowRoot).host;
+    if (!up) break;
+    b = up;
+  }
+  return b;
+}
+/** Whether a person can read text that sits right inside p. */
+const textShown = (p: Element): boolean => isVisible(boxOf(p)) && readable(p);
+/**
+ * A text node nobody can see where it is: its glyphs take no room (scale(0)), or sit wholly left of or above the page
+ * (left: -9999px, text-indent: -9999px).
+ */
+function unseen(n: Node): boolean {
   const rg = document.createRange();
   rg.selectNodeContents(n);
   const r = rg.getBoundingClientRect();
-  return r.width > 0 && (r.right + scrollX <= 0 || r.bottom + scrollY <= 0);
+  return r.width === 0 || r.height === 0 || r.right + scrollX <= 0 || r.bottom + scrollY <= 0;
 }
 
-/** A hidden native checkbox or radio is still usable through its visible label. */
+const NOT_VISIBLE_TEXT = 'script,style,template,noscript,input,select,textarea,[aria-hidden=true]';
+/**
+ * The text of el a person can read, by the same tests as page text (textBlocks): for heading, alert, legend, caption
+ * and table cell text, where hidden spans would otherwise reach the agent. Text of controls inside el stays (a heading
+ * that is a link). skip leaves out more.
+ */
+export function visibleText(el: Element, skip?: (e: Element) => boolean): string {
+  // Called from the executor too, on a page that may have changed since the last snapshot.
+  if (!inSnapshot) readableCache.clear();
+  if (el.closest('[aria-hidden=true]')) return '';
+  const shown = new Map<Element, boolean>();
+  let out = '';
+  const stack: { n: Node; host: Element }[] = [{ n: el, host: el }];
+  const push = (kids: ArrayLike<Node>, host: Element): void => { for (let i = kids.length - 1; i >= 0; i--) stack.push({ n: kids[i], host }); };
+  while (stack.length) {
+    const { n, host } = stack.pop()!;
+    if (n.nodeType === Node.TEXT_NODE) {
+      const v = n.nodeValue ?? '';
+      if (!v.trim()) { out += v; continue; }
+      const p = n.parentElement ?? host;
+      let vis = shown.get(p);
+      if (vis === undefined) { vis = textShown(p); shown.set(p, vis); }
+      if (vis && !unseen(n)) out += v;
+      continue;
+    }
+    if (!(n instanceof Element) || n.matches(NOT_VISIBLE_TEXT) || skip?.(n)) continue;
+    if (n.shadowRoot) { push(n.shadowRoot.childNodes, n); continue; }
+    if (n instanceof HTMLSlotElement) { const a = n.assignedNodes({ flatten: true }); push(a.length ? a : n.childNodes, host); continue; }
+    push(n.childNodes, host);
+  }
+  return txt(out);
+}
+
+/** A hidden native checkbox, radio or file input is still usable through its visible label. */
 function proxyLabel(el: Element): Element | null {
-  if (!(el instanceof HTMLInputElement) || (el.type !== 'checkbox' && el.type !== 'radio')) return null;
+  if (!(el instanceof HTMLInputElement) || !['checkbox', 'radio', 'file'].includes(el.type)) return null;
   const lab = el.labels?.[0];
   return lab && isVisible(lab) ? lab : null;
 }
@@ -336,7 +432,7 @@ function inViewport(el: Element): boolean {
 function groupOf(el: Element): string {
   const fs = el.closest('fieldset');
   const lg = fs?.querySelector('legend');
-  if (lg) return txt(lg.textContent);
+  if (lg) { const t = visibleText(lg); if (t) return t; }
   const rg = el.closest('[role=radiogroup i],[role=group i]');
   if (rg) return byIdRef(rg, rg.getAttribute('aria-labelledby')) || txt(rg.getAttribute('aria-label'));
   return el instanceof HTMLInputElement && el.type === 'radio' ? el.name : '';
@@ -376,6 +472,7 @@ function describe(el: Element, kind: Kind, ref: number): ElementDesc {
     if (shown && normText(shown) !== normText(label)) d.shown = shown;
   }
   if (kind === 'input') d.type = ((el as HTMLInputElement).type || 'text').toLowerCase();
+  if (d.type === 'file') d.file = true;
   if (kind === 'input' || kind === 'textarea' || kind === 'select' || kind === 'combobox') d.val = valueOf(el, kind) ?? '';
   if (el instanceof HTMLSelectElement) {
     d.opts = Array.from(el.options).map(optText);
@@ -458,7 +555,7 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
   let lastBlk: Element | null = null;
   // Subtrees that are not free text are skipped whole, so their text is never visited. An open shadow root is walked
   // where its host is, so a control's shadow text stays the control's.
-  const skip = (el: Element): boolean => el.matches(NOT_TEXT) || (kept.has(el) && kindOf(el) !== 'table') || (el instanceof HTMLLabelElement && !!el.control);
+  const skip = (el: Element): boolean => el.matches(NOT_TEXT) || (kept.has(el) && kindOf(el) !== 'table' && !rows.has(el)) || (el instanceof HTMLLabelElement && !!el.control);
   // Nodes in the order the page shows them. A shadow host shows its shadow tree, and its light children only where a
   // slot puts them, so a control's shadow or slotted text stays the control's. Iterative, so a deep page cannot
   // overflow the stack.
@@ -480,9 +577,9 @@ function textBlocks(kept: Set<Element>): Map<Element, string> {
     const p = n.parentElement ?? host;
     if (!p) return;
     let vis = shown.get(p);
-    if (vis === undefined) { vis = isVisible(p) && readable(p); shown.set(p, vis); }
+    if (vis === undefined) { vis = textShown(p); shown.set(p, vis); }
     // Hidden text is not shown, so it changes nothing about the spacing of what is.
-    if (!vis || offPage(n)) return;
+    if (!vis || unseen(n)) return;
     const blk = blockOf(p);
     // A nested block in between (text, <p>inner</p>, text) also separates the pieces of the outer block.
     const sp = gap || /^\s/.test(v) || (lastBlk !== null && lastBlk !== blk);
@@ -518,7 +615,9 @@ export interface SnapshotOptions {
 }
 
 export function takeSnapshot(opts: SnapshotOptions = {}): SnapshotResult {
-  try { return snapshotOnce(opts); } finally { displayCache.clear(); readableCache.clear(); }
+  displayCache.clear(); readableCache.clear();
+  inSnapshot = true;
+  try { return snapshotOnce(opts); } finally { inSnapshot = false; displayCache.clear(); readableCache.clear(); }
 }
 
 function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
@@ -534,6 +633,16 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   // A heading is listed as a heading line, so a clickable heading inside a clickable card leaves the card a target.
   // An element already marked has every ancestor marked too, so it adds nothing.
   for (const c of clickable) if (!holder.has(c) && !c.matches(INTERACTIVE) && !c.matches(CONTEXT) && isVisible(c) && labelFor(c, 'button')) mark(c);
+  // A row that opens something and also holds a checkbox or a menu button is a target of its own, or nothing in the
+  // snapshot opens it. It has to look clickable (a pointer cursor), show a name outside its controls, be short, and
+  // hold no link or named clickable, as that would be the thing to click.
+  rows = new WeakSet();
+  const isRowTarget = (el: Element): boolean => {
+    if (el.matches(INTERACTIVE) || el.matches(CONTEXT) || el === document.body || el === document.documentElement || !isVisible(el)) return false;
+    if ((el.textContent?.length ?? 0) > 5000 || getComputedStyle(el).cursor !== 'pointer') return false;
+    if (Array.from(el.querySelectorAll('*')).some((c) => isVisible(c) && (c.matches('a[href],[role=link i]') || (clickable.has(c) && !c.matches(INTERACTIVE) && !!labelFor(c, 'button'))))) return false;
+    return !!rowName(el) && visibleText(el).length <= 200;
+  };
   const items: SnapItem[] = [];
   const els: Element[] = [];
   const kept = new Set<Element>();
@@ -542,11 +651,11 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const order: { el: Element; item: SnapItem }[] = [];
   for (const el of nodes) {
     if (el.matches(CONTEXT) && !el.matches(INTERACTIVE)) {
-      if (!isVisible(el) || !readable(el)) continue;
+      if (!isVisible(el)) continue;
       const role = roleOf(el);
       const level = Number(el.getAttribute('aria-level') ?? '2');
       if (role === 'heading' && level > 3) continue;
-      const t = txt(el.textContent);
+      const t = visibleText(el);
       if (!t) continue;
       order.push({ el, item: { t: 'ctx', prefix: role === 'alert' || role === 'status' ? '!' : '#', text: t, inViewport: inViewport(el) } });
       continue;
@@ -555,6 +664,10 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
     let viaListener = false;
     if (!kind && clickable.has(el) && !holder.has(el) && el !== document.body && el !== document.documentElement) {
       kind = el.tagName === 'A' ? 'link' : 'button';
+      viaListener = true;
+    } else if (!kind && clickable.has(el) && holder.has(el) && isRowTarget(el)) {
+      rows.add(el);
+      kind = 'button';
       viaListener = true;
     }
     if (!kind) continue;
@@ -582,7 +695,13 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   const pos = new Map<Element, number>();
   nodes.forEach((n, i) => pos.set(n, i));
   const withText = order.map((o) => ({ at: pos.get(o.el) ?? 0, item: o.item }));
-  for (const [b, t] of blocks) withText.push({ at: (pos.get(b) ?? -1) + 0.5, item: { t: 'ctx', prefix: '#', text: t, inViewport: inViewport(b), isText: true } });
+  /** The block each text line came from, for ranking. */
+  const from = new Map<SnapItem, Element>();
+  for (const [b, t] of blocks) {
+    const item: SnapItem = { t: 'ctx', prefix: '#', text: t, inViewport: inViewport(b), isText: true };
+    from.set(item, b);
+    withText.push({ at: (pos.get(b) ?? -1) + 0.5, item });
+  }
   withText.sort((a, b) => a.at - b.at);
   for (const w of withText) items.push(w.item);
   const meta = { url: location.href, title: document.title, scrollY: scrollY, scrollHeight: document.documentElement.scrollHeight };
@@ -592,7 +711,8 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   if (opts.goal && opts.goal.trim()) {
     const memo = new Map<Element, string>();
     const docs: RankDoc[] = items.map((it) => it.t === 'ctx'
-      ? { name: it.text, inViewport: it.inViewport }
+      // A price or a status says nothing alone: it counts with the card or row it sits in.
+      ? { name: it.text, ctx: from.has(it) ? rankContext(from.get(it)!, it.text, memo) : undefined, inViewport: it.inViewport }
       : { name: it.el.label, ctx: rankContext(els[it.el.ref], it.el.label, memo), extra: [it.el.shown, it.el.val, ...(it.el.opts ?? [])].filter(Boolean).join(' '), kind: it.el.kind, disabled: it.el.disabled, inViewport: it.el.inViewport });
     scores = scoreForGoal(opts.goal, docs);
   }
@@ -603,7 +723,7 @@ function snapshotOnce(opts: SnapshotOptions): SnapshotResult {
   return result;
 }
 
-/** Table rows as objects keyed by header text (code, not the model, copies data out). */
+/** Table rows as objects keyed by header text (code, not the model, copies data out). Text nobody can read is left out. */
 export function extractTable(el: Element): { headers: string[]; rows: Record<string, string>[] } {
   const trs = Array.from(el.querySelectorAll('tr,[role=row i]')).filter((r) => isVisible(r));
   let headers: string[] = [];
@@ -611,11 +731,11 @@ export function extractTable(el: Element): { headers: string[]; rows: Record<str
   for (const r of trs) {
     const ths = r.querySelectorAll('th,[role=columnheader i]');
     const tds = r.querySelectorAll('td,[role=cell i],[role=gridcell i]');
-    if (!headers.length && ths.length && !tds.length) { headers = Array.from(ths).map((c) => txt(c.textContent)); continue; }
+    if (!headers.length && ths.length && !tds.length) { headers = Array.from(ths).map((c) => visibleText(c)); continue; }
     body.push(r);
   }
   const rows = body.map((r) => {
-    const cells = Array.from(r.querySelectorAll('td,th,[role=cell i],[role=gridcell i]')).map((c) => txt(c.textContent));
+    const cells = Array.from(r.querySelectorAll('td,th,[role=cell i],[role=gridcell i]')).map((c) => visibleText(c));
     const o: Record<string, string> = {};
     cells.forEach((c, i) => { o[headers[i] || `col${i + 1}`] = c; });
     return o;

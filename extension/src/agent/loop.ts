@@ -120,7 +120,8 @@ export async function runTask(task: string, deps: AgentDeps, maxSteps = 12): Pro
     const entry = a.target ? snap.index[a.target] : undefined;
     // The card also names what the page shows when the label comes from elsewhere (an aria-label).
     let card: ApprovalCard = { label: rec.label, destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, shown: entry && SHOWN_KINDS.has(entry.kind) ? entry.shown ?? entry.label : undefined };
-    if (gateNeeded(a, snap.index)) {
+    // A file input takes no file here (the executor says so), so there is nothing to approve.
+    if (gateNeeded(a, snap.index) && !(a.action === 'fill' && entry?.file)) {
       approved = await deps.requestApproval(a, card);
       rec.approved = approved;
       if (!approved) return reject();

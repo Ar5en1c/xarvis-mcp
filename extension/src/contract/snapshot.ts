@@ -27,6 +27,8 @@ export interface ElementDesc {
   /** Option texts where they differ from the shown labels in opts (index only). */
   optText?: string[];
   inViewport: boolean;
+  /** An input[type=file]: fill takes a file path (index only). */
+  file?: boolean;
   /** Opaque handle the caller maps back to its element (index in its own list). */
   ref: number;
 }
@@ -164,6 +166,7 @@ export function formatSnapshot(meta: PageMeta, items: SnapItem[], maxChars = SNA
     if (it.el.disabled) entry.disabled = true;
     if (it.el.ctx) entry.ctx = it.el.ctx;
     if (it.el.shown) entry.shown = it.el.shown;
+    if (it.el.file) entry.file = true;
     if (it.el.optText) entry.optText = it.el.optText.slice();
     index[id] = entry;
     refs[id] = it.el.ref;

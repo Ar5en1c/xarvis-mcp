@@ -89,6 +89,9 @@ test('click and targeted scroll take a null or missing value as empty; other act
     assert.match(verifyAction(J({ ...o, value: undefined }), index).errors.join(), /missing key "value"/);
   }
   assert.equal(verifyAction(J({ ...base, value: 5 }), index).ok, false);
+  // check: a JSON true or false is clear.
+  for (const v of [true, false]) assert.equal(verifyAction(J({ ...base, action: 'check', target: 'e3', value: v }), index).action?.value, String(v));
+  assert.equal(verifyAction(J({ ...base, action: 'fill', target: 'e1', value: true }), index).ok, false);
 });
 
 test('select matches options case insensitively and trimmed', () => {

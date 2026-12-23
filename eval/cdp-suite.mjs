@@ -9,6 +9,7 @@
 //   3. E2E Phase A (the 5 scripted fixtures of eval/run-e2e.mjs) with approvals through elicitation
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { execSync } from 'node:child_process';
@@ -42,6 +43,8 @@ const PAGES = {
   rows: `<h1>Files</h1><table><tr><td>Q3 draft</td><td><button onclick="document.documentElement.dataset.done = 'deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr>
     <tr><td>Q4 invoice (final)</td><td><button onclick="document.documentElement.dataset.done = 'deleted ' + this.closest('tr').cells[0].textContent">Delete</button></td></tr></table>`,
   shown: `<h1>Checkout</h1><button aria-label="Pay" onclick="document.documentElement.dataset.done = 'paid ' + this.textContent">Pay $10</button>`,
+  upload: `<h1>Apply</h1><label for="f">Resume</label><input id="f" type="file"><label for="h">Cover letter</label><input id="h" type="file" style="display:none">
+    <script>for (const i of document.querySelectorAll('input')) i.addEventListener('change', async () => { const f = i.files[0]; document.documentElement.dataset.done = i.id + ' ' + f.name + ' ' + await f.text(); });</script>`,
   external: `<h1>External refs</h1><img src="http://example.com/pixel.png" width="1" height="1"><script>fetch('https://example.org/beacon').catch(() => {});</script>`,
 };
 const server = http.createServer((req, res) => {
@@ -56,7 +59,9 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const FX = `http://127.0.0.1:${server.address().port}`;
 
 // ---- the driver, and MCP sessions on top of it (each its own serveMcp, as each client would get its own process)
-const driver = await createCdpDriver({ executablePath: CFT, headless: true, loopbackOnly: true, log: (m) => receipt.prompts.push({ log: m }) });
+const upDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xarvis-suite-up-'));
+fs.writeFileSync(path.join(upDir, 'resume.txt'), 'my resume');
+const driver = await createCdpDriver({ executablePath: CFT, headless: true, loopbackOnly: true, uploadDirs: [upDir], log: (m) => receipt.prompts.push({ log: m }) });
 receipt.browser = driver.version;
 const profile = driver.profile();
 async function session({ elicitation, elicitTimeoutMs } = {}) {
@@ -102,6 +107,38 @@ try {
     check(S, 'page builtins patched in the main world do not reach the bundle (destructive still marked, text real)', /\[e1\] button label="Delete account" risk="destructive"/.test(snap.text) && !/FORGED/.test(snap.text) && /# Settings/.test(snap.text), snap.text);
     const r = await toolNoAsk('xarvis_act', { action: click('e1') }).catch((e) => ({ thrown: e.message }));
     check(S, 'on the tampered page the destructive click is still refused without elicitation', r.rejected && r.approvalVia === 'none' && (await done('/x/tamper')) === null, r);
+  }
+
+  // ======================================================== uploads
+  {
+    const S = 'upload';
+    const file = path.join(upDir, 'resume.txt');
+    const open = async (label = /^Resume$/) => { await tool('xarvis_navigate', { url: `${FX}/x/upload` }); const s = await tool('xarvis_snapshot', {}); return idOf(s.text, /^input\[type=file\]$/, label); };
+    const up = (target, value) => ({ action: { thought: 'Upload.', action: 'fill', target, value, requires_approval: false } });
+    const yes = () => ({ action: 'accept', content: { approve: true } });
+    const n = () => main.prompts.length;
+    let id = await open(), p0 = n();
+    answer = yes;
+    let r = await tool('xarvis_act', up(id, file));
+    await sleep(100);
+    check(S, 'approved: one prompt naming the file, and the page gets it', r.ok && r.approved && n() === p0 + 1 && /upload a file to .*\/x\/upload\nFile: "resume\.txt" \(9 bytes\)/.test(main.prompts.at(-1).message) && (await done('/x/upload')) === 'f resume.txt my resume', { r, prompt: main.prompts.at(-1) });
+    id = await open(/^Cover letter$/);
+    r = await tool('xarvis_act', up(id, file));
+    await sleep(100);
+    check(S, 'a hidden file input is filled through its visible label', r.ok && (await done('/x/upload')) === 'h resume.txt my resume', r);
+    id = await open(); answer = () => ({ action: 'decline' });
+    r = await tool('xarvis_act', up(id, file));
+    check(S, 'declined: the page gets nothing', r.rejected && (await done('/x/upload')) === null, r);
+    r = await toolNoAsk('xarvis_act', up(id, file));
+    check(S, 'a client that cannot ask: refused', r.rejected && r.approvalVia === 'none' && (await done('/x/upload')) === null, r);
+    id = await open(); answer = yes; p0 = n();
+    r = await tool('xarvis_act', up(id, '/etc/hosts'));
+    check(S, 'a file outside the folder: refused with no prompt', !r.ok && /can be uploaded/.test(r.detail) && n() === p0 && (await done('/x/upload')) === null, r);
+    answer = () => { fs.writeFileSync(file, 'swapped while the prompt was open'); return yes(); };
+    r = await tool('xarvis_act', up(id, file));
+    check(S, 'the file changed while the prompt was open: not uploaded', !r.ok && /changed since the approval/.test(r.detail) && (await done('/x/upload')) === null, r);
+    fs.rmSync(upDir, { recursive: true, force: true });
+    answer = () => ({ action: 'decline' });
   }
 
   // ======================================================== 2. approvals
@@ -446,18 +483,18 @@ check('cleanup', 'temp browser profile deleted', receipt.profileDeleted === true
 // The CLI on a signal: while Chrome is still starting, and once serving. Neither may leave a temp profile behind.
 {
   const { spawn } = await import('node:child_process');
-  const os = await import('node:os');
   const ours = () => new Set(fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('xarvis-mcp-')));
+  // On a busy machine 150 ms can be before Node has the handler, and then the signal itself ends it: fine, nothing had started.
   for (const [what, delay] of [['during startup', 150], ['while serving', 4000]]) {
     const before = ours();
     const child = spawn(process.execPath, [path.join(ROOT, 'bridge/cli.mjs'), '--mode', 'cdp', '--headless', '--loopback-only', '--executable-path', CFT], { stdio: ['pipe', 'pipe', 'pipe'] });
     let err = ''; child.stderr.on('data', (d) => { err += d; });
     await sleep(delay);
     child.kill('SIGINT');
-    const code = await new Promise((r) => child.on('exit', (c) => r(c)));
+    const { code, signal } = await new Promise((r) => child.on('exit', (c, s) => r({ code: c, signal: s })));
     await sleep(300);
     const left = [...ours()].filter((f) => !before.has(f));
-    check('cleanup', `SIGINT ${what}: exits and leaves no temp profile`, code === 130 && left.length === 0, { code, left, err: err.slice(-300) });
+    check('cleanup', `SIGINT ${what}: exits and leaves no temp profile`, (code === 130 || (what === 'during startup' && signal === 'SIGINT')) && left.length === 0, { code, signal, left, err: err.slice(-300) });
   }
 }
 

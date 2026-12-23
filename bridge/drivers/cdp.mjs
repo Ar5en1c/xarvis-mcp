@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkUpload, sameFile, sizeText, uploadRoots } from './upload.mjs';
 import { actWithGate } from '../../extension/src/agent/actgate.ts';
 
 const WORLD = 'xarvis';
@@ -55,7 +56,7 @@ export function cdpTools(base) {
       inputSchema: { type: 'object', properties: { url: { type: 'string' }, tab, newTab: { type: 'boolean' } }, required: ['url'], additionalProperties: false } },
     { name: 'xarvis_tabs', description: 'List the tabs of the Xarvis browser: URL and title.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     by.xarvis_snapshot,
-    { ...by.xarvis_act, description: 'Run one action on the tab, checked against its latest snapshot. action is a contract v1 object: {"thought","action":"click|fill|select|check|scroll|extract|ask_user|done","target":"e12"|null,"value","requires_approval"}. A destructive step (submit, pay, delete, send, post, ...) is shown to the human as an approval prompt through your MCP client and runs only if they approve; if the client cannot show prompts it is refused. This tool cannot approve anything.' },
+    { ...by.xarvis_act, description: 'Run one action on the tab, checked against its latest snapshot. action is a contract v1 object: {"thought","action":"click|fill|select|check|scroll|extract|ask_user|done","target":"e12"|null,"value","requires_approval"}. A destructive step (submit, pay, delete, send, post, ...) is shown to the human as an approval prompt through your MCP client and runs only if they approve; if the client cannot show prompts it is refused. To upload, fill an input[type=file] with the path of the file; the human approves that too. This tool cannot approve anything.' },
     by.xarvis_extract,
     { ...by.xarvis_status, description: 'Browser, tab and mode status. In CDP mode there is no local model yet (load and unload say so).' },
     { ...by.xarvis_run_local_task, description: 'Needs the local model, which runs in the Xarvis extension: available in extension mode (xarvis-mcp --mode extension). In CDP mode it returns an error.' },
@@ -67,7 +68,12 @@ export const CDP_INSTRUCTIONS = 'Xarvis drives a browser with compact, goal awar
 export const cdpServer = (driver, base) => ({ tools: cdpTools(base), instructions: CDP_INSTRUCTIONS, callTool: driver.callTool });
 
 /** The approval prompt: what the side panel card shows (label, shown text when it differs, row, page). */
-export function approvalMessage(a, card) {
+export function approvalMessage(a, card, file) {
+  if (file) {
+    const lines = [`Xarvis needs your approval to upload a file to ${clip(card.url, 120)}`, `File: "${clip(file.name, 80)}" (${sizeText(file.size)})`, `From: ${clip(file.path, 300)}`, `Into: "${clip(card.label, 80)}"`];
+    lines.push('The page can read the whole file once you approve. Approve only if you asked for this.');
+    return lines.join('\n');
+  }
   const lines = [`Xarvis needs your approval for a ${card.destructive ? 'destructive ' : ''}step on ${clip(card.url, 120)}`];
   const val = a.value && a.action !== 'click' ? ` with "${clip(a.value, 60)}"` : '';
   lines.push(`Action: ${a.action}${val} on "${clip(card.label, 80)}"`);
@@ -78,7 +84,8 @@ export function approvalMessage(a, card) {
 }
 export const APPROVAL_SCHEMA = { type: 'object', properties: { approve: { type: 'boolean', title: 'Approve this step', description: 'true runs it once; false or no answer refuses it' } }, required: ['approve'] };
 
-export async function createCdpDriver({ executablePath, headless = false, userDataDir, cdpUrl, viewport = { width: 1280, height: 800 }, loopbackOnly = false, log = () => {} } = {}) {
+export async function createCdpDriver({ executablePath, headless = false, userDataDir, cdpUrl, viewport = { width: 1280, height: 800 }, loopbackOnly = false, uploadDirs = [], log = () => {} } = {}) {
+  const roots = uploadRoots(uploadDirs);
   const { chromium } = await import('playwright-core');
   const RECORDER = pageAsset('recorder.js');
   const BUNDLE = pageAsset('content.js');
@@ -234,15 +241,21 @@ export async function createCdpDriver({ executablePath, headless = false, userDa
       current = page;
       let refusal = null;
       let asked = false;
+      /** The file the prompt showed. Only that one, unchanged, is uploaded. */
+      let shownFile = null;
+      const index = snap?.page === page ? snap.index : null;
+      const isUpload = (a) => a.action === 'fill' && !!index?.[a.target]?.file;
       const { result, consumed } = await actWithGate(raw, snap?.page === page ? snap : null, {
         url: async () => page.url(),
         snapshot: async () => { const r = await snapshotOf(page); return { index: r.index, gen: r.gen }; },
+        fileRefusal: (p) => checkUpload(p, roots).error ?? null,
         execute: async (a, approved, card, gen) => {
           const url0 = page.url();
           // The page the human approved on, or nothing: an app can change route under the same DOM nodes.
           if (approved && card?.url !== undefined && url0 !== card.url) return { ok: false, detail: `the page changed since the approval (${url0}); not run` };
           try {
-            return (await call(page, { to: 'content', type: 'execute', action: a, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, approvedShown: approved ? card?.shown : undefined, approvedUrl: approved ? card?.url : undefined, gen })) ?? { ok: false, detail: 'no reply from the page' };
+            const r = (await call(page, { to: 'content', type: 'execute', action: a, approved, approvedLabel: approved ? card?.label : undefined, approvedOption: approved ? card?.option : undefined, approvedCtx: approved ? card?.ctx : undefined, approvedDestructive: approved ? card?.destructive : undefined, approvedShown: approved ? card?.shown : undefined, approvedUrl: approved ? card?.url : undefined, gen })) ?? { ok: false, detail: 'no reply from the page' };
+            return r.fileInput ? await upload(page, a, approved ? shownFile : null, gen) : r;
           } catch (e) {
             // A click that navigates tears down the isolated world before it can answer.
             await sleep(300);
@@ -254,9 +267,14 @@ export async function createCdpDriver({ executablePath, headless = false, userDa
           asked = true;
           const entry = { at: new Date().toISOString(), action: a.action, target: a.target, label: clip(card.label, 80), url: clip(card.url, 160) };
           if (!elicit) { refusal = 'no-elicitation'; audit.push({ ...entry, answer: 'refused: client cannot ask' }); log(`refused ${a.action} on "${clip(card.label, 60)}": the MCP client cannot show approval prompts`); return false; }
+          if (isUpload(a)) {
+            shownFile = checkUpload(a.value, roots);
+            if (shownFile.error) { shownFile = null; refusal = 'file'; return false; }
+            entry.file = shownFile.path;
+          }
           prompting = true;
           let res;
-          try { res = await elicit({ message: approvalMessage(a, card), requestedSchema: APPROVAL_SCHEMA }); } finally { prompting = false; }
+          try { res = await elicit({ message: approvalMessage(a, card, shownFile), requestedSchema: APPROVAL_SCHEMA }); } finally { prompting = false; }
           const ok = res?.action === 'accept' && res?.content?.approve === true;
           refusal = ok ? null : (res?.action === 'accept' ? 'declined' : (res?.action ?? 'cancel'));
           audit.push({ ...entry, answer: ok ? 'approved' : refusal, reason: res?.reason });
@@ -270,9 +288,24 @@ export async function createCdpDriver({ executablePath, headless = false, userDa
         if (refusal === 'no-elicitation') {
           result.approvalVia = 'none';
           result.detail = 'refused: this step needs a human approval and this MCP client cannot show approval prompts (it did not declare the elicitation capability); nothing was run';
-        } else if (refusal === 'cancel') result.detail = 'not approved (the prompt was cancelled, timed out or the client went away); nothing was run';
+        } else if (refusal === 'file') result.detail = 'the file changed or went away; nothing was uploaded';
+        else if (refusal === 'cancel') result.detail = 'not approved (the prompt was cancelled, timed out or the client went away); nothing was run';
       }
       return result;
+    }
+
+    /** Put the approved file in the input. shown is what the human saw; without it, or if the file changed since, nothing happens. */
+    async function upload(page, a, shown, gen) {
+      if (!shown) return { ok: false, detail: 'an upload needs a human approval; nothing was uploaded' };
+      if (!sameFile(shown, checkUpload(shown.path, roots))) return { ok: false, detail: 'the file changed since the approval; nothing was uploaded' };
+      const st = await world(page);
+      const h = await st.cdp.send('Runtime.evaluate', { expression: `globalThis.__xarvisFileInput(${JSON.stringify(gen)}, ${JSON.stringify(a.target)})`, contextId: st.ctxId });
+      const objectId = h.result?.objectId;
+      if (!objectId) return { ok: false, detail: `target ${a.target} is no longer that file input; take a new snapshot` };
+      await st.cdp.send('DOM.setFileInputFiles', { files: [shown.path], objectId });
+      const has = await st.cdp.send('Runtime.callFunctionOn', { objectId, functionDeclaration: 'function () { return Array.from(this.files ?? [], (f) => f.name); }', returnByValue: true }).catch(() => null);
+      const names = has?.result?.value ?? [];
+      return { ok: true, detail: names.includes(shown.name) ? `file "${clip(shown.name, 80)}" is in the input` : `file "${clip(shown.name, 80)}" was given to the page, which has cleared the input since (some pages do that when they upload at once)` };
     }
 
     async function navigate({ url, tab, newTab }) {

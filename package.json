@@ -1,6 +1,6 @@
 {
   "name": "xarvis-browser-agent",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Xarvis: a zero-cloud in-browser DOM action extension and local agent bridge. Local WebGPU model, no WASM, no API keys, no screenshots sent anywhere.",
   "license": "Apache-2.0",

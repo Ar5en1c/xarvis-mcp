@@ -2,9 +2,9 @@
 // Content script, part 2: run one verified action on the live page, then check that it took effect
 // (verify-and-repair). The destructive gate is re-checked here on the live element, independent of the model.
 import type { Action, Kind } from '../contract/contract.ts';
-import { classifyRisk, needsApproval, normText } from '../contract/risk.ts';
+import { classifyRisk, needsApproval, normText, NO_UPLOAD } from '../contract/risk.ts';
 import { clip, LABEL_MAX } from '../contract/snapshot.ts';
-import { contextOf, deepAll, elementFor, shownText, extractTable, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, snapKindOf, listedKindOf, valueOf } from './domObserver.ts';
+import { contextOf, deepAll, elementFor, shownText, extractTable, isRow, isVisible, kindOf, labelFor, listboxOf, optionTexts, riskTexts, snapshotGen, snapKindOf, listedKindOf, valueOf } from './domObserver.ts';
 import { toTime24 } from './values.ts';
 
 export interface ExecResult {
@@ -16,6 +16,8 @@ export interface ExecResult {
   mutations?: number;
   data?: unknown;
   needsApproval?: boolean;
+  /** A fill on a file input: every check passed, and the caller has to set the file. */
+  fileInput?: boolean;
   /** With needsApproval: the destructive listbox option the executor would click, shown on the approval card. */
   option?: string;
 }
@@ -312,6 +314,8 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       return { ok: true, detail: `extracted ${data.rows.length} rows`, data };
     }
     case 'fill': {
+      // Page code cannot set a file. The CDP driver sees fileInput and hands the browser the approved file itself.
+      if (el instanceof HTMLInputElement && el.type === 'file') return { ok: false, detail: NO_UPLOAD, fileInput: true };
       const value = fillValue(el, a.value);
       const w = await watch(() => fillOnce(el, value), 600);
       if (fillOk(el, kind, value)) return { ok: true, detail: `value is "${txt(currentValue(el, kind)).slice(0, 40)}"`, mutations: w.mutations };
@@ -376,7 +380,8 @@ async function run(a: Action, approved: boolean, bind: Binding): Promise<ExecRes
       // Repair: the handler may sit on an inner element (hit test at the center), or listen to keys only.
       const { x, y } = center(target);
       const hit = document.elementFromPoint(x, y);
-      if (hit && hit !== target && target.contains(hit)) {
+      // Not in a row: its center can be one of its own controls, which nobody asked to click.
+      if (hit && hit !== target && target.contains(hit) && !isRow(target)) {
         const w2 = await watch(() => click(hit), 1200);
         if (changed(w2)) return { ok: true, repaired: true, detail: `clicked inner <${hit.tagName.toLowerCase()}>`, mutations: w2.mutations };
       }

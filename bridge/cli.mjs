@@ -19,6 +19,8 @@ const HELP = `xarvis-mcp ${VERSION}: compact, goal aware browser snapshots and g
   --user-data-dir <dir>       cdp: keep this profile (default: a temp profile deleted on exit)
   --cdp-url <ws or http url>  cdp: attach to a browser you started with remote debugging (loopback addresses only)
   --viewport <W>x<H>          cdp: page size, default 1280x800
+  --upload-dir <folder>       cdp: files may be uploaded from here only, and each one needs your approval (repeat for more;
+                              default: the folder xarvis-mcp starts in, off if that is your home folder or above)
   --loopback-only             cdp: the browser may only load 127.0.0.1, localhost or ::1 (for tests)
   --print-token               print the extension pairing token and exit
   --version, --help
@@ -28,6 +30,7 @@ Snapshots go only to the MCP client that asked. If that client is a cloud model,
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(n);
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
+const opts = (n) => argv.flatMap((a, i) => (a === n && argv[i + 1] !== undefined ? [argv[i + 1]] : []));
 const say = (m) => process.stderr.write(`[xarvis] ${m}\n`);
 
 if (flag('--help') || flag('-h')) { process.stdout.write(HELP + '\n'); process.exit(0); }
@@ -39,10 +42,10 @@ if (!['auto', 'cdp', 'extension'].includes(mode)) { say(`unknown --mode ${mode} 
 const vp = (opt('--viewport') ?? '1280x800').match(/^(\d+)x(\d+)$/);
 if (!vp) { say('--viewport takes WIDTHxHEIGHT, for example 1280x800'); process.exit(2); }
 const cdpOpts = { executablePath: opt('--executable-path'), headless: flag('--headless'), userDataDir: opt('--user-data-dir'), cdpUrl: opt('--cdp-url'),
-  viewport: { width: Number(vp[1]), height: Number(vp[2]) }, loopbackOnly: flag('--loopback-only'), log: say };
+  viewport: { width: Number(vp[1]), height: Number(vp[2]) }, loopbackOnly: flag('--loopback-only'), uploadDirs: opts('--upload-dir'), log: say };
 const PORT = Number(process.env.XARVIS_BRIDGE_PORT ?? 17890);
 // Flags that only mean something for a browser this server starts or attaches to: with any of them, auto means cdp.
-const CDP_FLAGS = ['--headless', '--executable-path', '--user-data-dir', '--cdp-url', '--viewport', '--loopback-only'].filter(flag);
+const CDP_FLAGS = ['--headless', '--executable-path', '--user-data-dir', '--cdp-url', '--viewport', '--loopback-only', '--upload-dir'].filter(flag);
 if (mode === 'extension' && CDP_FLAGS.length) { say(`${CDP_FLAGS.join(', ')} only apply to --mode cdp`); process.exit(2); }
 
 let driver = null;      // the CDP driver, once started

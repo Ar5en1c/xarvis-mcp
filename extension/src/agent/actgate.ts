@@ -5,6 +5,7 @@
 import type { Action, IndexEntry, SnapshotIndex } from '../contract/contract.ts';
 import { canonicalAction } from '../contract/contract.ts';
 import { firstJsonObject, verifyAction } from '../contract/verify.ts';
+import { NO_UPLOAD } from '../contract/risk.ts';
 import { gateNeeded, SHOWN_KINDS, type ApprovalCard } from './loop.ts';
 
 /** The snapshot the bridge agent got: its ids, and the token the page checks them against. */
@@ -20,6 +21,11 @@ export interface GateDeps {
   snapshot(): Promise<BridgeSnap>;
   /** Run on the page. approved with card: the page refuses if the target no longer matches what the human saw. */
   execute(a: Action, approved: boolean, card: GateCard | undefined, gen: string | undefined): Promise<GateExec>;
+  /**
+   * Whether this mode can upload the file at path (a fill on a file input): why not, or null. Asked before the human is.
+   * Without it, uploads are refused.
+   */
+  fileRefusal?(path: string): string | null;
   /** True only when a human approved this card. */
   requestApproval(a: Action, card: GateCard): Promise<boolean>;
 }
@@ -49,6 +55,10 @@ export async function actWithGate(raw: unknown, snap: BridgeSnap | null, deps: G
   if (!v.ok || !v.action) return { consumed: false, result: { ok: false, verified: false, errors: v.errors } };
   const a = v.action;
   const entry = a.target ? index[a.target] : undefined;
+  if (a.action === 'fill' && entry?.file) {
+    const why = deps.fileRefusal ? deps.fileRefusal(a.value) : NO_UPLOAD;
+    if (why) return { consumed: false, result: { ok: false, verified: true, action: canonicalAction(a), detail: why } };
+  }
   let card: GateCard = { label: entry?.label ?? '', destructive: entry?.risk === 'destructive', ctx: entry?.ctx, option: entry?.shown, shown: shownOf(entry), url };
   let approved = false;
   let approvalForced = v.approval_forced;

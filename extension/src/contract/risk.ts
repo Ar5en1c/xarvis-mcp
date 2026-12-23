@@ -4,6 +4,8 @@ import { CONTRACT, type Kind } from './contract.ts';
 
 const PATTERNS: RegExp[] = CONTRACT.safety.destructive_patterns.map((p) => new RegExp(p, CONTRACT.safety.pattern_flags));
 const KINDS = new Set<string>(CONTRACT.safety.applies_to_kinds);
+/** Why a fill on a file input does nothing outside CDP mode: an extension page cannot open a local file by path. */
+export const NO_UPLOAD = 'uploading a file only works in CDP mode (xarvis-mcp --mode cdp); here the user has to choose the file themselves';
 export const APPROVAL_ACTIONS = new Set<string>(CONTRACT.safety.approval_actions);
 
 /** Lower case, whitespace collapsed, invisible format characters (Unicode Cf: soft hyphen, zero width, bidi marks, BOM) removed. */

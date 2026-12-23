@@ -3,7 +3,7 @@
 // worker only (chrome.runtime messages; pages cannot reach this). In CDP mode (xarvis-mcp) it is injected into a CDP
 // isolated world, where page scripts cannot see or patch it, and the driver calls globalThis.__xarvis(request) with the
 // same request and reply shapes.
-import { snapshotGen, takeSnapshot } from './domObserver.ts';
+import { elementFor, snapshotGen, takeSnapshot } from './domObserver.ts';
 import { execute } from './actionExecutor.ts';
 import type { ContentRequest } from '../shared/messages.ts';
 
@@ -35,6 +35,8 @@ if (!window.__xarvisContent) {
     });
   } else {
     // CDP mode: the driver evaluates in this isolated world only. Not writable, so nothing here can swap it.
+    // The file input an id names, for DOM.setFileInputFiles: only for the snapshot the id came from.
+    Object.defineProperty(globalThis, '__xarvisFileInput', { value: (gen: string, id: string) => { const el = gen === snapshotGen() ? elementFor(id) : undefined; return el instanceof HTMLInputElement && el.type === 'file' && el.isConnected ? el : null; }, enumerable: false, writable: false, configurable: false });
     Object.defineProperty(globalThis, '__xarvis', { value: (msg: ContentRequest) => dispatch(msg), enumerable: false, writable: false, configurable: false });
   }
 }

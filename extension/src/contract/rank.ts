@@ -10,6 +10,11 @@ const STOP = new Set('a an the to of in on for and or is are be it this that wit
 export const words = (s: string | undefined): string[] => (s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9$ ]+/g, ' ').split(/\s+/)
   .filter((w) => w && !STOP.has(w)).map((w) => w.replace(/(ies)$/, 'y').replace(/(ing|ed|es|s)$/, '') || w);
 
+/** A goal about price ("cheapest", "under $50") should find amounts, which share no word with it: both get this word. */
+const PRICE = 'price';
+const PRICE_GOAL = /\b(cheap\w*|price\w*|pricing|cost\w*|expensive|least|lowest|budget|afford\w*)\b|[$\u20ac\u00a3]\s?\d/i;
+const AMOUNT = /[$\u20ac\u00a3]\s?\d|\d\s?(?:\u20ac|USD|EUR|GBP)\b/;
+
 const VERB_KINDS: [RegExp, Kind[]][] = [
   [/\b(type|enter|fill|write|search|put|set (?:the )?(?:name|email|phone))\b/, ['input', 'textarea', 'combobox']],
   [/\b(check|tick|toggle|enable|disable|turn on|turn off|opt|subscribe|unsubscribe)\b/, ['checkbox', 'radio']],
@@ -23,8 +28,10 @@ export interface RankDoc { name: string; ctx?: string; extra?: string; kind?: Ki
 
 /** A score per doc, same order as docs. Higher is more relevant to the goal; 0 means no word in common. */
 export function scoreForGoal(goal: string, docs: RankDoc[], k1 = 1.2, b = 0.75): number[] {
+  const priced = PRICE_GOAL.test(goal);
   const tfs = docs.map((d) => {
     const t = [...words(d.name), ...words(d.name), ...words(d.ctx), ...words(d.extra), ...words(d.kind)];
+    if (priced && AMOUNT.test(d.name)) t.push(PRICE, PRICE);
     const tf = new Map<string, number>();
     for (const w of t) tf.set(w, (tf.get(w) ?? 0) + 1);
     return { tf, len: t.length };
@@ -33,7 +40,7 @@ export function scoreForGoal(goal: string, docs: RankDoc[], k1 = 1.2, b = 0.75):
   const avg = tfs.reduce((s, d) => s + d.len, 0) / Math.max(1, N);
   const df = new Map<string, number>();
   for (const d of tfs) for (const w of d.tf.keys()) df.set(w, (df.get(w) ?? 0) + 1);
-  const q = [...new Set(words(goal))];
+  const q = [...new Set([...words(goal), ...(priced ? [PRICE] : [])])];
   const g = goal.toLowerCase();
   const fit = new Set(VERB_KINDS.filter(([re]) => re.test(g)).flatMap(([, k]) => k));
   return docs.map((d, i) => {

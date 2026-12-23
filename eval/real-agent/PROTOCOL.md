@@ -42,3 +42,11 @@ Also reported, and not part of the gate: input tokens up to the right step, the 
 ## Correction after the run (Dec 21, 2026)
 
 The relay had no entry for `settings-1` ("Click Confirm to apply the change."), so it said no to the step the goal asks for, which breaks the rule above. The full run keeps that miss. The entry is fixed, that one xarvis session was run once more into `eval/out/real_agent_48goals_rerun/`, and the report gives both counts. The other two refusals were right: the agent wanted to press Confirm after `settings-4` was already done, and to tick an extra checkbox in `settings-6`.
+
+## Rerun on 0.2.0 (written Dec 23, 2026, before the run)
+
+Only the xarvis arm runs again, over all 48 goals, once each, with the same rules, model, caps, Chrome for Testing and grading. The records go in `eval/out/real_agent_48goals_v020/`. The other arms keep their December 21 numbers. The gate is the same.
+
+- 0.2.0 was changed after reading the misses of this very set. It lists clickable rows (`saas-6`), keeps prices next to their product (`store-5`) and can upload a file (`job-3`). So the new count shows that these misses are fixed. It says less about pages we haven't seen.
+- The relay gets an entry for `job-3`: yes if the prompt names an upload of `resume.pdf`. The fixed `settings-1` entry stays.
+- Those three goals run once first as a wiring check, in their own folder, and again in the full run.

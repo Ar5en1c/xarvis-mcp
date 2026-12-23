@@ -46,6 +46,8 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
   const errors: string[] = [];
   // click and targeted scroll ignore their value, so null or a missing one is "" (1.0.4). Agents often send null there.
   if ((obj.action === 'click' || (obj.action === 'scroll' && typeof obj.target === 'string')) && (obj.value === null || obj.value === undefined)) obj.value = '';
+  // check with a JSON true or false says the same as the text (1.1.0).
+  if (obj.action === 'check' && typeof obj.value === 'boolean') obj.value = String(obj.value);
   for (const k of Object.keys(obj)) if (!(KEY_ORDER as string[]).includes(k)) errors.push(`unknown key "${k}"`);
   for (const k of KEY_ORDER) if (!(k in obj)) errors.push(`missing key "${k}"`);
   if (errors.length) return fail(...errors);
@@ -88,9 +90,12 @@ export function verifyAction(text: string, index: SnapshotIndex): VerifyResult {
   // click and targeted scroll take value ""; anything else there is ignored and normalized away (1.0.2).
   if (a.action === 'click' || (a.action === 'scroll' && a.target !== null)) a.value = '';
   if (a.action === 'fill' && entry && (entry.kind === 'input' || entry.kind === 'combobox') && /[\r\n]/.test(a.value)) errors.push('fill value for an input may not contain a newline');
+  const upload = a.action === 'fill' && !!entry?.file;
+  if (upload && !a.value.trim()) errors.push('fill on a file input needs the path of a file');
   if (errors.length) return fail(...errors);
 
   let forced = false;
-  if (needsApproval(a.action, entry?.risk) && !a.requires_approval) { a.requires_approval = true; forced = true; }
+  // Handing a page a local file is sending it: always the human's call.
+  if ((upload || needsApproval(a.action, entry?.risk)) && !a.requires_approval) { a.requires_approval = true; forced = true; }
   return { ok: true, action: a, errors: [], approval_forced: forced };
 }
