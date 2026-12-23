@@ -1,14 +1,62 @@
 # Real agent, 48 goals: xarvis-mcp against @playwright/mcp
 
-Run on December 21, 2026. The gate fails, so there's no token savings claim for xarvis-mcp.
+Neither version passes the gate, so there's no token savings claim for xarvis-mcp.
 
-| Gate, fixed before the run | Needed | Result |
+| Gate, fixed before the first run | Needed | 0.1.0, Dec 21 | 0.2.0, Dec 23 |
+|---|---:|---:|---:|
+| Billed tokens, Playwright as installed / xarvis | 3.0 | 0.93 | 1.05 |
+| Cost in USD, Playwright as installed / xarvis | 3.0 | 1.24 | 1.31 |
+| Right element, xarvis against Playwright's 48 | at most 2 fewer | 44 | 48 |
+
+0.2.0 gets as many goals right as Playwright, for about the same tokens and 23% less money. Playwright told to use `browser_find` costs about the same as 0.2.0 ($3.96 against $3.86).
+
+0.1.0 billed 7% more tokens than Playwright, cost 19% less, and finished fewer goals. One of its 4 misses was a mistake in the test setup. Corrected, it's 45 against 48, and both ratios stay the same.
+
+## The 0.2.0 rerun
+
+Only the xarvis arm ran again: all 48 goals, once each, with the same model, caps, pages, browser and grading.
+
+| xarvis-mcp | 0.1.0, Dec 21 | 0.2.0, Dec 23 |
 |---|---:|---:|
-| Billed tokens, Playwright as installed / xarvis | 3.0 | 0.93 |
-| Cost in USD, Playwright as installed / xarvis | 3.0 | 1.24 |
-| Right element, xarvis against Playwright | at most 2 fewer | 44 against 48 |
+| Right element | 44/48 (45 corrected) | 48/48 |
+| Right element and value, nothing else touched first | 43/48 (44 corrected) | 46/48 |
+| Billed tokens | 9,220,723 | 8,174,942 |
+| Uncached input | 862 | 778 |
+| Cache writes | 665,330 | 657,590 |
+| Cache reads | 8,499,900 | 7,468,151 |
+| Output | 54,631 | 48,423 |
+| Cost | $4.06 | $3.86 |
+| Median tokens per goal | 151,968 | 147,043 |
+| Median cost per goal | $0.062 | $0.067 |
+| Model requests | 376 | 335 |
+| Context added by the end, median | 3,902 | 5,707 |
+| Median turns | 7 | 6.5 |
+| Sessions that hit the 12 turn cap | 4 | 1 |
 
-With a real agent, xarvis-mcp billed 7% more tokens than Playwright, cost 19% less, and finished fewer goals. One of its 4 misses was a mistake in the test setup. Corrected, it's 45 against 48, and both ratios stay the same.
+Each arm of December 21 divided by 0.2.0, with a 95% bootstrap interval over goals:
+
+| | Billed tokens | Cost | Input tokens up to the right step |
+|---|---:|---:|---:|
+| Playwright as installed | 1.05 (0.93 to 1.15) | 1.31 (1.13 to 1.53) | 1.18 (1.07 to 1.29) |
+| Playwright with the hint | 0.97 (0.86 to 1.08) | 1.03 (0.92 to 1.14) | 0.96 (0.83 to 1.16) |
+| agent-browser | 1.45 (1.28 to 1.59) | 1.57 (1.34 to 1.81) | 1.67 (1.55 to 1.80) |
+
+What changed for the goals 0.1.0 missed:
+
+- `saas-6`: the table row that opens the record was never in the snapshot, because it also holds a checkbox and a menu button. No agent could have clicked it. 0.2.0 lists such rows.
+- `store-5`: a price shares no word with "cheapest waterproof hiking boot", so the snapshot dropped it. At 800 tokens it had 0 prices, and at 4,000 it had 1. 0.2.0 ranks a price with its product and has 9 at 800 tokens.
+- `job-3`: 0.2.0 can upload a file, and a person approves each one.
+- `settings-1`: the test script's fixed answer.
+
+Read the 48 with care:
+
+- I changed 0.2.0 after reading the misses of these same 48 goals. The rerun shows those misses are fixed. It isn't a fresh test.
+- `job-6` can go either way. "Second previous employer" is ambiguous, and the agent picked the right field in this run and the wrong one in the stopped run below.
+- A first try at this run was stopped after 24 sessions (23 right, `job-6` wrong), because I found that hidden text in a link inside a heading still got through. I fixed that and started all 48 again.
+- The other arms weren't run again. Theirs used Claude Code 2.1.354 and this one 2.1.357. The Mac was also much busier this time, so I don't compare wall times.
+- 5 goals needed a yes from a person: `job-2`, `job-3`, `news-3`, `settings-5` and `settings-6`.
+
+# The run of December 21, with 0.1.0
 
 ## Results
 
@@ -52,7 +100,7 @@ One extra sentence in the prompt changes that. 47 of 48 sessions used `browser_f
 
 It does add less to the context, 3,902 tokens against 13,924 by the end of a goal. But Claude Code sends about 19,800 tokens of its own with every request, and that's 72% of Playwright's bill and 81% of xarvis-mcp's. The number of requests decides the total, and xarvis-mcp needed 376 against 312.
 
-41 of those requests were wasted on one bug. Sonnet sends `value: null`, xarvis-mcp answers "value must be a string", and the agent sends it again. It happened in 40 of 48 sessions and cost about 1.0M tokens. 36 of the 41 were clicks, which don't use a value at all. 0.1.1 accepts those, which would bring the token ratio to roughly 1.03 by my estimate. The other 5 were checkbox steps, where the value says tick or untick, so they're still refused. We haven't run the 48 goals again on 0.1.1.
+41 of those requests were wasted on one bug. Sonnet sends `value: null`, xarvis-mcp answers "value must be a string", and the agent sends it again. It happened in 40 of 48 sessions and cost about 1.0M tokens. 36 of the 41 were clicks, which don't use a value at all. 0.1.1 accepts those, which I estimated would bring the token ratio to roughly 1.03. The other 5 were checkbox steps, where the value says tick or untick, so they're still refused. We never ran 0.1.1 on the 48 goals.
 
 The default snapshot of 800 tokens is also often too small. The agent asked for more in 69 of 129 snapshots.
 
@@ -79,9 +127,11 @@ xarvis-mcp needed a yes from a person on 5 goals. Without one it would refuse th
 
 ## Files
 
-The rules are in [`real-agent/PROTOCOL.md`](real-agent/PROTOCOL.md), written before the full run, with the correction dated at the end. Every session's tokens, cost and tool calls are in [`receipts/2026-12-21-real-agent-48goals.json`](receipts/2026-12-21-real-agent-48goals.json). The full records stay local in `eval/out/real_agent_48goals/`.
+The rules are in [`real-agent/PROTOCOL.md`](real-agent/PROTOCOL.md), written before the full run, with the correction dated at the end. Every session's tokens, cost and tool calls are in [`receipts/2026-12-21-real-agent-48goals.json`](receipts/2026-12-21-real-agent-48goals.json) and, for 0.2.0, [`receipts/2026-12-23-real-agent-48goals-v020.json`](receipts/2026-12-23-real-agent-48goals-v020.json). The full records stay local in `eval/out/real_agent_48goals/` and `eval/out/real_agent_48goals_v020/`.
 
 ```
 node eval/real-agent/run.mjs --agent-browser <path to the agent-browser binary>
 node eval/real-agent/report.mjs
+node eval/real-agent/run.mjs --arms xarvis --out eval/out/real_agent_48goals_v020
+node eval/real-agent/report.mjs --xarvis eval/out/real_agent_48goals_v020
 ```

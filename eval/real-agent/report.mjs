@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 // Summary of a real agent run: node eval/real-agent/report.mjs [--in <dir>] [--receipt <file>] -> <dir>/summary.json and
-// the tables on stdout. --receipt also writes the summary plus one row per session, and any session in <dir>_rerun.
+// the tables on stdout. --xarvis <dir> takes the xarvis arm from another run (a rerun of that arm only) and writes the
+// summary there. --receipt also writes the summary plus one row per session, and any session in <dir>_rerun.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../scripts/lib/paths.mjs';
@@ -9,8 +10,11 @@ import { TASKS, APPROVE } from './tasks.mjs';
 
 const i = process.argv.indexOf('--in');
 const DIR = i >= 0 ? path.resolve(process.argv[i + 1]) : path.join(ROOT, 'eval/out/real_agent_48goals');
-const ARMS = ['playwright', 'playwright-find', 'agent-browser', 'xarvis'].filter((a) => fs.existsSync(path.join(DIR, a)));
-const load = (a) => Object.fromEntries(fs.readdirSync(path.join(DIR, a)).filter((f) => f.endsWith('.json')).map((f) => { const r = JSON.parse(fs.readFileSync(path.join(DIR, a, f), 'utf8')); return [r.goal, r]; }));
+const x = process.argv.indexOf('--xarvis');
+const XDIR = x >= 0 ? path.resolve(process.argv[x + 1]) : DIR;
+const dirOf = (a) => path.join(a === 'xarvis' ? XDIR : DIR, a);
+const ARMS = ['playwright', 'playwright-find', 'agent-browser', 'xarvis'].filter((a) => fs.existsSync(dirOf(a)));
+const load = (a) => Object.fromEntries(fs.readdirSync(dirOf(a)).filter((f) => f.endsWith('.json')).map((f) => { const r = JSON.parse(fs.readFileSync(path.join(dirOf(a), f), 'utf8')); return [r.goal, r]; }));
 const R = Object.fromEntries(ARMS.map((a) => [a, load(a)]));
 const ids = TASKS.map((t) => t.id).filter((id) => ARMS.every((a) => R[a][id])); // goals every arm finished
 const sum = (v) => v.reduce((a, b) => a + b, 0);
@@ -49,14 +53,15 @@ const g = S.ratios['playwright / xarvis'];
 const equal = S.arms.xarvis.gold >= S.arms.playwright.gold - 2;
 S.gate = { need: 3, tokens: g.tokens.ratio, cost: g.cost.ratio, equalSuccess: equal, pass: S.complete && g.tokens.ratio >= 3 && g.cost.ratio >= 3 && equal };
 S.approvalGoals = Object.keys(APPROVE);
-fs.writeFileSync(path.join(DIR, 'summary.json'), JSON.stringify(S, null, 1));
+fs.writeFileSync(path.join(XDIR, 'summary.json'), JSON.stringify(S, null, 1));
 const o = process.argv.indexOf('--receipt');
 if (o >= 0) {
   const count = (r) => r.calls.reduce((t, c) => ({ ...t, [short(c.name)]: (t[short(c.name)] ?? 0) + 1 }), {});
   const row = (r) => ({ goal: r.goal, arm: r.arm, gold: r.grade.gold, done: r.grade.done, billed: r.billed, costUsd: +r.costUsd.toFixed(5), requests: r.requests, turns: r.turns, end: r.end, wallMs: r.wallMs, contextFirst: r.contextFirst, contextLast: r.contextLast, contextToGold: r.contextToGold, tools: count(r), approvals: r.approvals.map((p) => p.answer).filter(Boolean) });
-  const again = `${DIR}_rerun`, info = JSON.parse(fs.readFileSync(path.join(DIR, 'run-info.json'), 'utf8'));
+  const again = `${XDIR}_rerun`, info = JSON.parse(fs.readFileSync(path.join(XDIR, 'run-info.json'), 'utf8'));
   const rerun = fs.existsSync(again) ? ARMS.filter((a) => fs.existsSync(path.join(again, a))).flatMap((a) => fs.readdirSync(path.join(again, a)).map((f) => row(JSON.parse(fs.readFileSync(path.join(again, a, f), 'utf8'))))) : [];
-  const rows = ARMS.flatMap((a) => ids.map((id) => row(R[a][id])));
+  // With --xarvis the other arms already have their receipt.
+  const rows = ARMS.filter((a) => XDIR === DIR || a === 'xarvis').flatMap((a) => ids.map((id) => row(R[a][id])));
   fs.writeFileSync(process.argv[o + 1], `{"run":${JSON.stringify(info)},\n"summary":${JSON.stringify(S)},\n"rerun":${JSON.stringify(rerun)},\n"sessions":[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`);
 }
 console.log(JSON.stringify(S, null, 1));

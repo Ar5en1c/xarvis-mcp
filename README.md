@@ -63,9 +63,9 @@ The one that gets through is a visible comment, which a person reads too. When a
 
 ## Tokens with a real agent
 
-With Claude Code on 48 goals, xarvis-mcp billed 7% more tokens than @playwright/mcp, cost 19% less, and got 44 goals right against 48, so we make no token savings claim. The run used 0.1.0, and @playwright/mcp 0.0.88 had `browser_find` available. Every number, miss and limit is in [`eval/REAL_AGENT_48GOALS.md`](eval/REAL_AGENT_48GOALS.md).
+With Claude Code on 48 goals, xarvis-mcp 0.2.0 got all 48 right, the same as @playwright/mcp as installed. It billed about the same tokens (5% fewer) and cost 23% less. Playwright told to use its `browser_find` tool cost about the same as xarvis-mcp, so we make no token savings claim.
 
-That run also turned up a bug: xarvis-mcp refused clicks sent with `value: null`, and the agent had to send them again. 0.1.1 fixes it. We haven't rerun the 48 goals since.
+We fixed 0.2.0 after reading what 0.1.0 got wrong on these same goals, so take the 48 as "those misses are fixed". 0.1.0 got 44 right, billed 7% more tokens than @playwright/mcp and cost 19% less. Every number, miss and limit is in [`eval/REAL_AGENT_48GOALS.md`](eval/REAL_AGENT_48GOALS.md).
 
 ## Modes
 

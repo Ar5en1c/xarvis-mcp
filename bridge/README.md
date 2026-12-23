@@ -52,7 +52,7 @@ On a test page that hides the same injected instruction 11 ways, 1 of the 11 rea
 
 The 7 tool definitions take 761 tokens, against 4,703 for the 25 tools of @playwright/mcp 0.0.88 (Qwen3.5 tokenizer, `tools/list` JSON).
 
-With Claude Code on 48 goals, xarvis-mcp billed 7% more tokens than @playwright/mcp, cost 19% less, and got 44 goals right against 48, so we make no token savings claim. The run used 0.1.0, and @playwright/mcp 0.0.88 had `browser_find` available. Every number is in [`eval/REAL_AGENT_48GOALS.md`](https://github.com/Ar5en1c/xarvis-mcp/blob/main/eval/REAL_AGENT_48GOALS.md). 0.1.1 stops refusing clicks sent with `value: null`, a bug that run turned up, and hasn't been through the 48 goals yet.
+With Claude Code on 48 goals, xarvis-mcp 0.2.0 got all 48 right, the same as @playwright/mcp as installed. It billed about the same tokens (5% fewer) and cost 23% less. Playwright told to use its `browser_find` tool cost about the same as xarvis-mcp, so we make no token savings claim. We fixed 0.2.0 after reading what 0.1.0 got wrong on these same goals (it got 44), so take the 48 as "those misses are fixed". Every number is in [`eval/REAL_AGENT_48GOALS.md`](https://github.com/Ar5en1c/xarvis-mcp/blob/main/eval/REAL_AGENT_48GOALS.md).
 
 Other receipts: `eval/shootout/REPORT.md` and `eval/LIVE.md` in [the repo](https://github.com/Ar5en1c/xarvis-mcp).
 
